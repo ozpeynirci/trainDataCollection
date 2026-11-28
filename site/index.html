@@ -81,6 +81,7 @@
   .pop .pr span:first-child{color:var(--mute)}
   .pop .px{position:absolute;right:8px;top:6px;border:0;background:none;font-size:20px;color:var(--mute);cursor:pointer;line-height:1}
   .pop .pgo{margin-top:10px;width:100%;border:0;background:var(--done);color:#fff;border-radius:9px;padding:8px;font-weight:600;cursor:pointer}
+  .ovm,.ovd{transition:opacity .15s}.ovdim{opacity:.18}.titem.hov{border-color:var(--done);box-shadow:0 0 0 2px var(--done)}
   .ovl{font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-linejoin:round;pointer-events:none}
   /* ---- tren ---- */
   #trainView{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
@@ -412,7 +413,7 @@ function applyVB(){
   halo.setAttribute("r",16/z); core.setAttribute("r",7/z); core.setAttribute("stroke-width",2.5/z); tArrow.setAttribute("transform",`rotate(${trainAng}) scale(${1/z})`);
   ghostG.querySelectorAll("circle").forEach(c=>c.setAttribute("r",6/z));
   ovMarks.querySelectorAll(".mk").forEach(m=>m.setAttribute("transform",`translate(${m.dataset.x},${m.dataset.y}) rotate(${m.dataset.a}) scale(${(m.dataset.big?1.35:1)/z})`));
-  ovMarks.querySelectorAll("text").forEach(t=>{ t.setAttribute("font-size",12/z); t.setAttribute("stroke-width",3/z); t.setAttribute("dx",(t.dataset.big?14:11)/z); t.setAttribute("dy",4/z); t.style.display = z>0.3 ? "" : "none"; });
+  ovMarks.querySelectorAll("text").forEach(t=>{ t.setAttribute("font-size",12/z); t.setAttribute("stroke-width",3/z); t.setAttribute("dx",(t.dataset.big?14:11)/z); t.setAttribute("dy",4/z); t.style.display = (z>0.3 || t.dataset.big) ? "" : "none"; t.setAttribute("font-weight", t.dataset.big?800:600); });
 }
 const btnF=$("follow");
 function setFollow(v){follow=v;btnF.classList.toggle("on",v);}
@@ -579,17 +580,21 @@ function renderOverview(){
   const active=new Set(all.map(S=>S.T.line)), hide = ONLY_RUN && active.size>0;
   $("onlyRun").classList.toggle("on", ONLY_RUN);
   const tracked=new Set(TRAINS.map(T=>T.line));
+  const hT=hoverSlug && TRAINS.find(T=>T.slug===hoverSlug), hoverLine=hT && hT.line;
   for(const id in ovBase){ const on=active.has(id), b=ovBase[id];
     b.style.display = (!tracked.has(id) || (!on && hide)) ? "none" : "";
     b.setAttribute("stroke", on ? LINE_COLOR[id] : "var(--idle)");
-    b.setAttribute("opacity", on ? .3 : 1); b.setAttribute("stroke-width", on ? 4 : 2.5); }
+    b.setAttribute("opacity", on ? .3 : 1); b.setAttribute("stroke-width", on ? 4 : 2.5);
+    if(hoverLine){ if(id===hoverLine){ b.setAttribute("opacity",.55); b.setAttribute("stroke-width",6); } else b.setAttribute("opacity", on ? .12 : .35); } }
   // gidilen kısım koyu
-  all.forEach(S=>{ const T=S.T;
-    el("polyline",{points:sliceLine(T.line,T.st[0].s,S.sPos),fill:"none",stroke:LINE_COLOR[T.line],"stroke-width":4.5,"stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke"},ovDoneG); });
+  all.forEach(S=>{ const T=S.T, hv=T.slug===hoverSlug;
+    el("polyline",{class:"ovd"+(hoverSlug&&!hv?" ovdim":""),points:sliceLine(T.line,T.st[0].s,S.sPos),fill:"none",stroke:LINE_COLOR[T.line],"stroke-width":hv?7:4.5,"stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke"},ovDoneG); });
+  all.sort((a,b)=>(a.T.slug===hoverSlug)-(b.T.slug===hoverSlug));
   all.forEach(S=>{
     const T=S.T, p=atLine(T.line,S.sPos), key=T.slug+"|"+S.service, big = key===popKey || T.slug===hoverSlug;
     const ang=angOf(atLine(T.line,S.sPos-T.dir*25), atLine(T.line,S.sPos+T.dir*25));
-    const g=el("g",{class:"ovm",style:"cursor:pointer"},ovMarks);
+    const g=el("g",{class:"ovm"+(hoverSlug&&T.slug!==hoverSlug?" ovdim":""),style:"cursor:pointer"},ovMarks);
+    g.addEventListener("mouseenter",()=>cardHov(T.slug,true)); g.addEventListener("mouseleave",()=>cardHov(T.slug,false));
     const m=el("g",{class:"mk"},g); m.dataset.x=p.x; m.dataset.y=p.y; m.dataset.a=ang; if(big) m.dataset.big=1;
     const c=el("circle",{r:7,fill:LINE_COLOR[T.line],stroke:"#fff","stroke-width":2.5},m);
     el("path",{d:ARROW,fill:"#fff"},m);
@@ -603,6 +608,7 @@ function renderOverview(){
   if(popKey){ const S=all.find(S=>S.T.slug+"|"+S.service===popKey); if(S) showPop(S); else { popKey=null; $("pop").hidden=true; } }
   applyVB();
 }
+function cardHov(slug,on){ const c=tlist.querySelector(`[data-slug="${slug}"]`); if(c) c.classList.toggle("hov",on); }
 $("onlyRun").onclick=()=>{ ONLY_RUN=!ONLY_RUN; try{ localStorage.setItem("vg_onlyrun",ONLY_RUN?"1":"0"); }catch(e){} renderOverview(); };
 const isMob = () => matchMedia("(max-width:760px)").matches;
 function setFull(v){ if(document.body.classList.contains("mapfull")===v) return;
