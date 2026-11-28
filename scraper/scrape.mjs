@@ -1,9 +1,11 @@
 // TCDD "Trenim Nerede" sayfasını sıradan bir ziyaretçi gibi açar; o an yolda olan seferler için
 // birkaç istasyon sorgular, GİTTİ / beklenen saat sınırından konum ve rötarı bulur.
+// Akıllı zamanlama: TCDD verisi yalnızca tren bir istasyondan geçince değişir. Bu yüzden her sefer,
+// sıradaki istasyondan geçmesi beklenen saatte (tarife + son rötar) tek sorguyla kontrol edilir.
 // Sonuç siteye canlı durum olarak gönderilir (POST /api/push). Kalıcı kayıt tutulmaz.
 //
-//   node scrape.mjs            # bir tur
-//   node scrape.mjs --loop     # LOOP_MIN dk boyunca INTERVAL_MIN dk'da bir tur (Actions böyle çağırır)
+//   node scrape.mjs            # tüm aktif seferlere bir kez bak
+//   node scrape.mjs --loop     # LOOP_MIN dk boyunca, vakti gelen seferleri kontrol ederek çalışır (Actions böyle çağırır)
 //   node scrape.mjs --dry      # sadece ekrana yaz, gönderme/kaydetme
 // Ortam: SITE_URL, PUSH_SECRET, TCDD_URL (test için), CHROME_PATH (test için)
 
@@ -38,7 +40,8 @@ let page, lastQueryAt = 0;
 const cache = new Map();   // "İSTASYON|mod" -> { trenNo: [hücreler] }
 async function stationRows(browser, name, mode) {
   const key = `${name}|${mode}`;
-  if (cache.has(key)) return cache.get(key);
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < 60000) return hit.rows;
   const wait = MIN_GAP_MS - (Date.now() - lastQueryAt); if (wait > 0) await sleep(wait);
   lastQueryAt = Date.now();
   if (!page) {
@@ -47,7 +50,7 @@ async function stationRows(browser, name, mode) {
     // görsel, font ve medya indirme: sayfa daha hızlı açılsın, TCDD'ye daha az yük
     await page.route("**/*", r => ["image", "font", "media"].includes(r.request().resourceType()) ? r.abort() : r.continue());
   }
-  const term = name.replace(/^İZMİR \(BASMANE\)$/, "BASMANE").replace(/\s*A\.ÇETİNKAYA$/, "").replace(/ GAR$/, "");
+  const term = name.replace(/^İZMİR \(BASMANE\)$/, "BASMANE").replace(/^İSTANBUL\((.+)\)$/, "$1").replace(/ YHT$/, "").replace(/\s*A\.ÇETİNKAYA$/, "").replace(/ GAR$/, "");
   await page.goto(PAGE, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Sorgula" }).waitFor();
   const box = page.locator("input.dropdown-toggle").first();
@@ -71,7 +74,7 @@ async function stationRows(browser, name, mode) {
     }
     return out;
   });
-  cache.set(key, rows);
+  cache.set(key, { rows, at: Date.now() });
   log(`  ${name} (${mode}): ${Object.keys(rows).length} tren`);
   return rows;
 }
@@ -107,65 +110,94 @@ function makeQuery(browser, T) {
 }
 
 // ---- ana akış ----
-// --loop: aynı iş içinde LOOP_MIN dakika boyunca her INTERVAL_MIN dakikada bir tur atar
-// (GitHub'ın zamanlanmış işleri sık sık gecikip atlandığı için tazelik buna bağlı kalmasın)
 const LOOP = process.argv.includes("--loop");
-const LOOP_MIN = Number(process.env.LOOP_MIN || 50), INTERVAL_MIN = Number(process.env.INTERVAL_MIN || 15);
+const LOOP_MIN = Number(process.env.LOOP_MIN || 50);
+const RECHECK_MIN = 45;          // istasyon geçişi gelmese de en geç bu kadar dakikada bir bak
+const AFTER_PASS_MIN = 2;        // TCDD "GİTTİ"yi geçişten 1–2 dk sonra yazıyor
 
 const CHROME = process.env.CHROME_PATH || ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser",
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"].find(p => fileExists(p));
 
-async function pass(browser) {
-  cache.clear();
-  const now = new Date(), nowIso = now.toISOString();
-  const prev = await previousStatus();
-  const enabled = await enabledSlugs();
-  const services = activeServices(now, prev).filter(x => !enabled || enabled.has(x.T.slug));
-  log(`${services.length} aktif sefer:`, services.map(s => `${s.T.no}/${s.service}`).join(" "));
-  const statuses = [];
-  for (const { T, service, elapsed, delay } of services) {
-    const { lo, hi } = queryableRange(T, service, now);
-    if (lo === null) { log(`${T.no}/${service}: bugün listelenen istasyonu yok, atlandı`); continue; }
-    const start = Math.max(lo, Math.min(hi, estimateIndex(T, elapsed, delay)));
-    log(`${T.no} ${T.name} ${T.from}→${T.to} [${service}] başlangıç: ${T.stops[start].tcdd}`);
-    const r = await findBoundary(T, makeQuery(browser, T), start, lo, hi, 5);
-    const p = prev[`${T.no}|${service}`];
-    const s = {
-      trainNo: T.no, slug: T.slug, service, updatedAt: new Date().toISOString(), ok: r.ok,
-      lastPassedIdx: r.lastPassedIdx, nextIdx: r.nextIdx,
-      lastPassed: r.lastPassedIdx != null ? T.stops[r.lastPassedIdx].tcdd : null,
-      next: r.nextIdx != null ? T.stops[r.nextIdx].tcdd : null,
-      nextExpected: r.nextExpected, delayMin: r.delayMin,
-      lastDelay: Number.isFinite(r.delayMin) ? r.delayMin : (p && Number.isFinite(p.lastDelay) ? p.lastDelay : null),
-      arrived: r.arrived, queries: r.queries,
-      // istasyon gözlemleri: site tarafında planlanan / gerçekleşen geçmişi bunlardan kurulur
-      obs: r.observations.filter(o => o.kind === "passed" || o.kind === "expected")
-        .map(o => ({ idx: o.idx, sched: o.sched, kind: o.kind, time: o.time, inferred: o.inferred })),
-    };
-    log(`  -> geçti: ${s.lastPassed ?? "-"} | sıradaki: ${s.next ?? "-"} ${s.nextExpected ?? ""} | rötar: ${s.delayMin ?? "?"} | ${r.queries} sorgu`);
-    if (r.ok) statuses.push(s);
-    // her seferi bitince hemen gönder: uzun turlarda site beklemesin
-    if (r.ok && !DRY && SITE && SECRET) {
-      try {
-        const res = await fetch(SITE + "/api/push", { method: "POST", headers: { "content-type": "application/json", "x-push-secret": SECRET }, body: JSON.stringify({ statuses: [s] }) });
-        log(`  siteye gönderildi: ${res.status}`);
-      } catch (e) { log("  siteye gönderilemedi:", e.message); }
-    }
+// sefer günü + tarifedeki dakika -> mutlak zaman (İstanbul, UTC+3)
+const absMs = (service, minFromMidnight) => Date.parse(service + "T00:00:00+03:00") + minFromMidnight * 60000;
+// "HH:MM" -> tarifedeki geçişe en yakın gerçek an
+function clockNear(hhmm, nearMs) {
+  const [h, m] = hhmm.split(":").map(Number), d = new Date(nearMs + 180 * 60000);
+  let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h, m) - 180 * 60000;
+  while (t - nearMs > 720 * 60000) t -= 86400000;
+  while (nearMs - t > 720 * 60000) t += 86400000;
+  return t;
+}
+const STATE = new Map();         // "trenNo|seferGünü" -> son durum
+const fresh = st => st && (st.lastPassedIdx != null || st.nextIdx != null) && Date.now() - Date.parse(st.updatedAt) < 90 * 60000;
+
+// bu sefere ne zaman bakılmalı?
+function dueAt(T, service, st) {
+  if (!fresh(st)) return 0;                                           // durum yok/eski: hemen tam arama
+  if (st.arrived) return Infinity;
+  const upd = Date.parse(st.updatedAt);
+  if (st.nextIdx == null) return upd + 20 * 60000;
+  const i = st.nextIdx, sched = absMs(service, T.DEP + (i === T.LAST ? T.st[i].arr : T.st[i].dep));
+  const at = st.nextExpected ? clockNear(st.nextExpected, sched) : sched + Math.max(0, st.delayMin || 0) * 60000;
+  return Math.min(at + AFTER_PASS_MIN * 60000, upd + RECHECK_MIN * 60000);
+}
+
+async function check(browser, { T, service, elapsed, delay }) {
+  const now = new Date(), key = `${T.no}|${service}`, st = STATE.get(key);
+  const { lo, hi } = queryableRange(T, service, now);
+  if (lo === null) { log(`${T.no}/${service}: bugün listelenen istasyonu yok, atlandı`); STATE.set(key, { ...(st || {}), updatedAt: now.toISOString(), skipUntil: Date.now() + 30 * 60000 }); return; }
+  const known = fresh(st) && st.nextIdx != null;
+  const start = Math.max(lo, Math.min(hi, known ? st.nextIdx : estimateIndex(T, elapsed, delay)));
+  log(`${T.no} ${T.name} ${T.from}→${T.to} [${service}] ${known ? "sıradaki" : "tahmini"}: ${T.stops[start].tcdd}`);
+  const r = await findBoundary(T, makeQuery(browser, T), start, lo, hi, known ? 3 : 5);
+  const s = {
+    trainNo: T.no, slug: T.slug, service, updatedAt: new Date().toISOString(), ok: r.ok,
+    lastPassedIdx: r.lastPassedIdx, nextIdx: r.nextIdx,
+    lastPassed: r.lastPassedIdx != null ? T.stops[r.lastPassedIdx].tcdd : null,
+    next: r.nextIdx != null ? T.stops[r.nextIdx].tcdd : null,
+    nextExpected: r.nextExpected, delayMin: r.delayMin,
+    lastDelay: Number.isFinite(r.delayMin) ? r.delayMin : (st && Number.isFinite(st.lastDelay) ? st.lastDelay : null),
+    arrived: r.arrived, queries: r.queries,
+    obs: r.observations.filter(o => o.kind === "passed" || o.kind === "expected")
+      .map(o => ({ idx: o.idx, sched: o.sched, kind: o.kind, time: o.time, inferred: o.inferred })),
+  };
+  log(`  -> geçti: ${s.lastPassed ?? "-"} | sıradaki: ${s.next ?? "-"} ${s.nextExpected ?? ""} | rötar: ${s.delayMin ?? "?"} | ${r.queries} sorgu`);
+  if (!r.ok) { STATE.set(key, { ...(st || {}), skipUntil: Date.now() + 10 * 60000 }); return; }
+  if (!Number.isFinite(s.delayMin) && st && Number.isFinite(st.delayMin)) s.delayMin = st.delayMin;  // yeni bilgi yoksa eski rötar
+  STATE.set(key, s);
+  if (!DRY && SITE && SECRET) {
+    try {
+      const res = await fetch(SITE + "/api/push", { method: "POST", headers: { "content-type": "application/json", "x-push-secret": SECRET }, body: JSON.stringify({ statuses: [s] }) });
+      log(`  siteye gönderildi: ${res.status}`);
+    } catch (e) { log("  siteye gönderilemedi:", e.message); }
   }
-  log(`tur bitti: ${statuses.length} sefer${DRY ? " (dry-run, gönderilmedi)" : ""}`);
 }
 
 const browser = await chromium.launch({ args: ["--no-sandbox"], ...(CHROME ? { executablePath: CHROME } : {}) });
-const t0 = Date.now();
+const t0 = Date.now(), deadline = t0 + LOOP_MIN * 60000;
+let enabled = null, enabledAt = 0, queriesAtStart = 0;
 try {
+  for (const [k, v] of Object.entries(await previousStatus())) STATE.set(k, v);
+  let firstRound = true;
   while (true) {
-    const ts = Date.now();
-    await pass(browser);
-    if (!LOOP) break;
-    const nextAt = ts + INTERVAL_MIN * 60000;
-    if (nextAt > t0 + LOOP_MIN * 60000) break;
-    log(`sonraki tur ${Math.round((nextAt - Date.now()) / 60000)} dk sonra`);
-    await sleep(Math.max(0, nextAt - Date.now()));
+    if (Date.now() - enabledAt > 5 * 60000) { enabled = await enabledSlugs(); enabledAt = Date.now(); }
+    const prevObj = Object.fromEntries(STATE);
+    const services = activeServices(new Date(), prevObj).filter(x => !enabled || enabled.has(x.T.slug));
+    const now = Date.now();
+    const plan = services.map(x => { const st = STATE.get(`${x.T.no}|${x.service}`);
+      const due = st && st.skipUntil > now ? st.skipUntil : dueAt(x.T, x.service, st);
+      return { x, due: LOOP ? due : 0 }; }).sort((a, b) => a.due - b.due);
+    if (firstRound) { log(`${services.length} aktif sefer`); firstRound = false; }
+    const todo = plan.filter(p => p.due <= now);
+    for (const { x } of todo) {
+      if (LOOP && Date.now() > deadline) break;
+      try { await check(browser, x); } catch (e) { log(`  ${x.T.no}: beklenmeyen hata ${e.message}`); }
+    }
+    if (!LOOP || Date.now() > deadline) break;
+    const next = plan.find(p => p.due > now)?.due ?? now + 60000;
+    const wait = Math.max(15000, Math.min(next, now + 60000, deadline) - Date.now());
+    if (!todo.length) log(`sıradaki kontrol ${Math.max(0, Math.round((next - Date.now()) / 60000))} dk sonra`);
+    await sleep(wait);
   }
-} finally { await browser.close(); }
+} finally { await browser.close(); log("bitti"); }

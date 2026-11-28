@@ -32,6 +32,7 @@ export function activeServices(now = new Date(), prevStatus = {}) {
     const maxK = Math.ceil((T.DEP + T.TOTAL) / 1440) + 1;
     for (let k = maxK; k >= 0; k--) {
       const service = addDays(ymd, -k);
+      if (T.wd && !T.wd.includes(new Date(service + "T12:00:00Z").getUTCDay())) continue;  // o gün sefer yok
       const prev = prevStatus[`${T.no}|${service}`];
       if (prev && prev.arrived) continue;
       const delay = prev && Number.isFinite(prev.delayMin) ? prev.delayMin : 0;
