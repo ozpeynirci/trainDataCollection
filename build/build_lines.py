@@ -40,12 +40,40 @@ ANCHORS = {  # (lat, lon) yaklaşık
   "ILICA": (39.9500, 41.1000), "ERZURUM": (39.9100, 41.2700), "HASANKALE": (39.9800, 41.6800),
   "KÖPRÜKÖY": (39.9700, 41.8700), "HORASAN": (40.0400, 42.1700), "SARIKAMIŞ": (40.3300, 42.5900),
   "KARS": (40.6100, 43.1000),
+  # İstanbul – Eskişehir (Ankara Ekspresi)
+  "BOZÜYÜK": (39.9070, 30.0370), "BİLECİK": (40.1430, 29.9790), "ARİFİYE": (40.7130, 30.3630),
+  "İZMİT YHT": (40.7630, 29.9270), "GEBZE": (40.8020, 29.4320), "İSTANBUL(PENDİK)": (40.8780, 29.2330),
+  "İSTANBUL(BOSTANCI)": (40.9510, 29.0940), "İSTANBUL(SÖĞÜTLÜÇEŞME)": (40.9910, 29.0390),
+  "İSTANBUL(BAKIRKÖY)": (40.9790, 28.8730), "İSTANBUL(HALKALI)": (41.0220, 28.7700),
+  # Denizli – Afyon – Kütahya (Pamukkale) ve İzmir – Aydın – Denizli – Isparta (Göller/Güller)
+  "GAZİEMİR": (38.3230, 27.1320), "ADNANMENDERES HAVAALANI": (38.2920, 27.1520), "TORBALI": (38.1550, 27.3620),
+  "SELÇUK": (37.9500, 27.3700), "ORTAKLAR": (37.8880, 27.5050), "GERMENCİK": (37.8700, 27.6050),
+  "AYDIN": (37.8430, 27.8400), "NAZİLLİ": (37.9120, 28.3220), "KUYUCAK": (37.9120, 28.4600),
+  "BUHARKENT": (37.9620, 28.7400), "SARAYKÖY": (37.9220, 28.9230), "GONCALI": (37.8100, 29.0250),
+  "DENİZLİ": (37.7770, 29.0870), "KAKLIK": (37.8550, 29.3870), "ÇARDAK": (37.8250, 29.6620),
+  "DAZKIRI": (37.9180, 29.8600), "DİNAR": (38.0650, 30.1650), "KARAKUYU": (38.1050, 30.3680),
+  "SANDIKLI": (38.4650, 30.2700), "İHSANİYE": (39.0300, 30.4150), "KEÇİBORLU": (37.9400, 30.3000),
+  "BURDUR": (37.7230, 30.2890), "ISPARTA": (37.7650, 30.5530),
+  # Ankara – Malatya – Elazığ – Tatvan / Diyarbakır – Kurtalan
+  "HEKİMHAN": (38.8150, 37.9300), "YAZIHAN": (38.5970, 38.1800), "MALATYA": (38.3550, 38.2830),
+  "BASKİL": (38.5700, 38.8200), "YOLÇATI": (38.5300, 39.0500), "ELAZIĞ": (38.6740, 39.2230),
+  "PALU": (38.6900, 39.9300), "GENÇ": (38.7500, 40.5600), "MUŞ": (38.7450, 41.4950), "TATVAN GAR": (38.5030, 42.2800),
+  "GÖLCÜK": (38.4900, 39.3200), "MADEN": (38.3900, 39.6700), "ERGANİ": (38.2700, 39.7600),
+  "DİYARBAKIR": (37.9300, 40.2050), "BİSMİL": (37.8500, 40.6600), "BATMAN": (37.8830, 41.1300), "KURTALAN": (37.9270, 41.7000),
 }
 
 LINES = {  # hat -> (ileri yön treni, geri yön treni)
   "konya-mavi": ("32007", "72008"),
   "izmir-mavi": ("32005", "22006"),
   "dogu": ("22010", "92009"),
+  "ankara-eks": ("22001", "12002"),
+  "ege": ("32011", "72018"),
+  "pamukkale": ("72014", "72013"),
+  "goller": ("32015", "72016"),
+  "guller": ("32013", "72012"),
+  "4-eylul": ("52019", None),
+  "guney": ("52013", None),
+  "van-golu": ("22012", None),
 }
 
 def is_km(n): return n.startswith("KM.")
@@ -86,7 +114,7 @@ def tmin(s):
     h, m = map(int, s.split(":")); return h * 60 + m
 
 def build_line(fwd_no, back_no):
-    fwd = parse(fwd_no); back = parse(back_no)
+    fwd = parse(fwd_no); back = parse(back_no) if back_no else list(reversed(fwd))
     order = [n for n, _, _ in fwd]
     # geri yöndeki ekstra istasyonları (ileri yönde yoksa) sıraya yerleştir
     bnames = [n for n, _, _ in back][::-1]

@@ -267,6 +267,8 @@ async function loadConfig(){
   catch(_) { ENABLED = new Set(CATALOG.map(t=>t.slug)); }
   SAVED = [...ENABLED].sort().join(","); renderTrains();
 }
+const GUN=["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
+const daysTxt = t => !t.wd ? "her gün" : [1,2,3,4,5,6,0].filter(d=>t.wd.includes(d)).map(d=>GUN[d]).join(", ");
 const hm = m => `${Math.floor(m/60)} sa${m%60?` ${m%60} dk`:""}`;
 function capacity(){
   // günün her dakikasında yolda olan açık sefer sayısı (24 saati aşan seferler aynı anda iki kez yolda olabilir)
@@ -284,14 +286,15 @@ function renderTrains(){
     return `<div class="card line"><div class="lhead"><h3><span class="ldot" style="background:${ts[0].color}"></span>${esc(ts[0].lineName)}</h3>
       <label class="sw" title="Hattın tüm seferleri"><input type="checkbox" data-line="${L}" ${on===ts.length?"checked":""}><span></span></label></div>
       ${ts.map(t=>`<div class="trow"><div class="ti"><div class="tn">${esc(t.from)} → ${esc(t.to)}</div>
-        <div class="tm">${t.no} · her gün ${t.depS} kalkış · ${hm(t.dur)}</div></div>
+        <div class="tm">${t.no} · ${daysTxt(t)} ${t.depS} kalkış · ${hm(t.dur)}</div></div>
         <label class="sw"><input type="checkbox" data-slug="${t.slug}" ${ENABLED.has(t.slug)?"checked":""}><span></span></label></div>`).join("")}</div>`; }).join("");
   $("lines").querySelectorAll("input[data-slug]").forEach(c => c.onchange = () => { c.checked ? ENABLED.add(c.dataset.slug) : ENABLED.delete(c.dataset.slug); renderTrains(); });
   $("lines").querySelectorAll("input[data-line]").forEach(c => c.onchange = () => { CATALOG.filter(t=>t.line===c.dataset.line).forEach(t => c.checked ? ENABLED.add(t.slug) : ENABLED.delete(t.slug)); renderTrains(); });
-  const { max, at } = capacity(), tour = Math.round(max * 1.5);
+  // akıllı zamanlama: her sefer istasyon geçişlerinde kontrol edilir (~saatte 2,5 sorgu); bir sorgu ~30 sn
+  const { max, at } = capacity(), qph = Math.round(max * 2.5), busy = Math.round(qph * 0.5);
   $("capN").textContent = `${ENABLED.size} / ${CATALOG.length} sefer açık`;
-  $("capD").innerHTML = max ? `Aynı anda en çok ${max} sefer yolda (${String(Math.floor(at/60)).padStart(2,"0")}:${String(at%60).padStart(2,"0")} civarı) · tahmini tur süresi ≈ ${tour} dk`
-    + (tour > 15 ? ` · <span class="warn">15 dakikayı aşıyor, güncellemeler seyrekleşir</span>` : "") : "Hiç sefer açık değil.";
+  $("capD").innerHTML = max ? `Aynı anda en çok ${max} sefer yolda (${String(Math.floor(at/60)).padStart(2,"0")}:${String(at%60).padStart(2,"0")} civarı) · TCDD'ye saatte ~${qph} sorgu, ~${busy} dk iş`
+    + (busy > 45 ? ` · <span class="warn">saatlik kapasiteye yakın, istasyon geçişleri gecikmeli yakalanabilir</span>` : "") : "Hiç sefer açık değil.";
   const dirty = [...ENABLED].sort().join(",") !== SAVED;
   $("save").disabled = !dirty; if (dirty) $("saveMsg").textContent = "Kaydedilmemiş değişiklik var";
 }

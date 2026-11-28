@@ -297,12 +297,17 @@ function serviceState(T, service){
           pct: arrived?1: running? Math.min(1,t/T.TOTAL):0};
 }
 // O an ilgilenilen seferler: yolda olanlar; yoksa sıradaki kalkış
+const runsOn = (T, ymd) => !T.wd || T.wd.includes(new Date(ymd+"T12:00:00Z").getUTCDay());
+const GUN = ["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
+const daysText = T => !T.wd ? "her gün" : [1,2,3,4,5,6,0].filter(d=>T.wd.includes(d)).map(d=>GUN[d]).join(", ");
 function servicesFor(T){
   const {ymd,min}=trNow(), out=[];
-  for(let k=T.days+1;k>=0;k--){ const sv=addDays(ymd,-k); const s=serviceState(T,sv); if(s.running) out.push(s); }
+  for(let k=T.days+1;k>=0;k--){ const sv=addDays(ymd,-k); if(!runsOn(T,sv)) continue; const s=serviceState(T,sv); if(s.running) out.push(s); }
   return out;
 }
-function nextDeparture(T){ const {ymd,min}=trNow(); return min < T.DEP ? {service:ymd, inMin:T.DEP-min} : {service:addDays(ymd,1), inMin:T.DEP+1440-min}; }
+function nextDeparture(T){ const {ymd,min}=trNow();
+  for(let k=0;k<8;k++){ const sv=addDays(ymd,k); if(!runsOn(T,sv)) continue; const m=T.DEP+k*1440-min; if(m>0) return {service:sv, inMin:m}; }
+  return {service:addDays(ymd,1), inMin:T.DEP+1440-min}; }
 
 // ---------- liste ----------
 const qI=$("q"), tlist=$("tlist");
@@ -322,7 +327,7 @@ function renderList(){
     const r=run[0], liveOn = run.some(s=>s.live);
     const badge = r ? `<span class="badge ${liveOn?"live":"run"}">Yolda${run.length>1?" ×"+run.length:""}</span>` : `<span class="badge">${soonTxt(nd.inMin)} sonra kalkıyor</span>`;
     const meta = r ? `<span>${r.atStation? short(r.T.st[r.atIdx].name) : short(r.T.st[r.atIdx].name)+" → "+short(r.T.st[Math.min(r.nextIdx,r.T.st.length-1)].name)}</span><span>%${Math.round(r.pct*100)}${delayChip(r)}</span>`
-                   : `<span>Kalkış ${T.stops[0].d} · varış ${T.stops[T.stops.length-1].a}</span><span>her gün</span>`;
+                   : `<span>Kalkış ${T.stops[0].d} · varış ${T.stops[T.stops.length-1].a}</span><span>${daysText(T)}</span>`;
     const sel = popKey && popKey.startsWith(T.slug+"|");
     return `<button class="titem${sel?" sel":""}" data-slug="${T.slug}"><div class="top"><span class="nm"><span class="ldot" style="background:${LINE_COLOR[T.line]}"></span>${T.name}</span>${badge}</div>
       <div class="rt">${T.from} → ${T.to}</div>${r?`<div class="mini"><i style="width:${r.pct*100}%"></i></div>`:""}
@@ -347,7 +352,7 @@ el("path",{d:BM.rivers,fill:"none",stroke:"var(--river)","stroke-width":1,"vecto
 el("path",{d:BM.rail,fill:"none",stroke:"var(--rail)","stroke-width":1.2,"stroke-dasharray":"4 3","vector-effect":"non-scaling-stroke"},root);
 const plTexts = BM.labels.map(([n,x,y])=>{const t=el("text",{x,y,"text-anchor":"middle",class:"pl"},root); t.textContent=n; return t;});
 // ---- genel görünüm: tüm hatlar ve yoldaki trenler ----
-const LINE_COLOR = {"konya-mavi":"#2563eb","izmir-mavi":"#9333ea","dogu":"#d97706"};
+const LINE_COLOR = __LINECOLORS__;
 const ovG = el("g",{},root), ovBaseG = el("g",{},ovG), ovDoneG = el("g",{},ovG), ovMarks = el("g",{});
 const LCUM = {}, ovBase = {};
 for(const [id,L] of Object.entries(LINES)){
@@ -543,7 +548,7 @@ function route(){
     if(VIEW!==T){ VIEW=T; track("train",{s:T.slug}); setupMap(T); chosenService=pendingService; pendingService=null; lastStopsKey=""; firstFrame=true; allPanel.hidden=true; allBtn.setAttribute("aria-expanded",false); }
     setFull(false); $("trainMapSlot").appendChild($("mapcard")); setMode("train");
     $("home").hidden=true; $("trainView").hidden=false; $("backBtn").hidden=false;
-    $("hTitle").textContent=T.name; $("hSub").innerHTML=`${T.from} → ${T.to}<span class="dsk"> · her gün ${T.stops[0].d}</span>`;
+    $("hTitle").textContent=T.name; $("hSub").innerHTML=`${T.from} → ${T.to}<span class="dsk"> · ${daysText(T)} ${T.stops[0].d}</span>`;
     document.title=`${T.name} · ${short(T.from)} → ${short(T.to)} · Peronda`;
   } else {
     const wasTrain = VIEW!==null || !ovInit;
@@ -590,7 +595,8 @@ function renderOverview(){
     el("path",{d:ARROW,fill:"#fff"},m);
     el("title",{},c).textContent=`${T.name} · ${T.from} → ${T.to}`;
     const t=el("text",{x:p.x,y:p.y,class:"ovl"},g); if(big) t.dataset.big=1;
-    t.textContent=`${short(T.name.replace(" Treni","").replace(" Ekspresi",""))} → ${short(T.to)}${S.live&&S.rawDelay>=1?" · +"+S.rawDelay+" dk":""}`;
+    const nm=short(T.name.replace(" Treni","").replace(" Ekspresi","")), nmS=norm(short(T.to)).startsWith(norm(nm)) ? T.name.replace(" Ekspresi"," Eks.") : nm;
+    t.textContent=`${nmS} → ${short(T.to)}${S.live&&S.rawDelay>=1?" · +"+S.rawDelay+" dk":""}`;
     g.addEventListener("click",e=>{ e.stopPropagation(); popKey=key; render();
       const card=tlist.querySelector(`[data-slug="${T.slug}"]`); if(card) card.scrollIntoView({block:"nearest",behavior:"smooth"}); });
   });

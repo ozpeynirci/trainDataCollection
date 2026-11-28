@@ -9,8 +9,25 @@ META = [  # slug, trenNo, ad, hat, yön(+1 ileri / -1 geri)
   ("izmir-mavi-ankara-izmir", "22006", "İzmir Mavi Treni", "izmir-mavi", -1),
   ("dogu-ankara-kars", "22010", "Doğu Ekspresi", "dogu", 1),
   ("dogu-kars-ankara", "92009", "Doğu Ekspresi", "dogu", -1),
+  ("ankara-eks-ankara-istanbul", "22001", "Ankara Ekspresi", "ankara-eks", 1),
+  ("ankara-eks-istanbul-ankara", "12002", "Ankara Ekspresi", "ankara-eks", -1),
+  ("ege-izmir-eskisehir", "32011", "Ege Ekspresi", "ege", 1),
+  ("ege-eskisehir-izmir", "72018", "Ege Ekspresi", "ege", -1),
+  ("pamukkale-eskisehir-denizli", "72014", "Pamukkale Ekspresi", "pamukkale", 1),
+  ("pamukkale-denizli-eskisehir", "72013", "Pamukkale Ekspresi", "pamukkale", -1),
+  ("goller-izmir-isparta", "32015", "Göller Ekspresi", "goller", 1),
+  ("goller-isparta-izmir", "72016", "Göller Ekspresi", "goller", -1),
+  ("guller-izmir-isparta", "32013", "Güller Ekspresi", "guller", 1),
+  ("guller-isparta-izmir", "72012", "Güller Ekspresi", "guller", -1),
+  ("4-eylul-malatya-ankara", "52019", "4 Eylül Mavi Treni", "4-eylul", 1),
+  ("guney-kurtalan-ankara", "52013", "Güney Ekspresi", "guney", 1),
+  ("van-golu-ankara-tatvan", "22012", "Van Gölü Ekspresi", "van-golu", 1),
 ]
+# kalkış günleri (0=Pazar … 6=Cumartesi); yazılmayanlar her gün
+WEEKDAYS = {"52019": [5, 0], "52013": [1, 3, 5, 6, 0], "22012": [2, 0]}
 def title(n):
+    import re
+    n = re.sub(r"^İSTANBUL\((.+)\)$", r"İSTANBUL (\1)", n).replace("İZMİT YHT", "İZMİT")
     s = n.lower().replace("i̇", "i")
     s = n.translate(str.maketrans("İIÇŞĞÜÖ", "iıçşğüö")).lower()
     out, up = [], True
@@ -28,7 +45,7 @@ for slug, no, name, line, d in META:
         n, a, dep = row.split(",")
         if n.startswith("KM."): continue
         stops.append({"tcdd": n, "name": title(n), "a": a or None, "d": dep or None})
-    trains.append({"slug": slug, "no": no, "name": name, "line": line, "dir": d,
+    trains.append({"slug": slug, "no": no, "name": name, "line": line, "dir": d, "wd": WEEKDAYS.get(no),
                    "from": stops[0]["name"], "to": stops[-1]["name"], "stops": stops})
 json.dump(trains, open("trains.json", "w"), ensure_ascii=False, indent=1)
 for t in trains: print(t["no"], t["name"], t["from"], "→", t["to"], len(t["stops"]), t["stops"][0]["d"], t["stops"][-1]["a"])
