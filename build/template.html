@@ -72,6 +72,18 @@
   .homegrid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:10px}
   .homegrid .tlist{grid-template-columns:1fr;overflow:auto;min-height:0}
   .mapslot{display:flex;min-height:0;flex:1 1 auto}
+  .nextstops{flex:none;margin-top:10px;padding:10px 14px;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .nextstops::-webkit-scrollbar{display:none}
+  .nextstops .nk{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-right:6px;flex:none}
+  .ns{flex:1 0 auto;min-width:0;display:flex;align-items:center;gap:9px;padding:4px 10px 4px 4px;border-radius:10px;cursor:pointer;background:none;border:0;color:inherit;font:inherit;text-align:left}
+  .ns:hover{background:color-mix(in srgb,var(--lc) 8%,transparent)}
+  .ns .pn{width:11px;height:11px;border-radius:50%;border:2.5px solid var(--lc);flex:none}
+  .ns.first .pn{background:var(--lc)}
+  .ns .nn{font-weight:600;font-size:14px;white-space:nowrap}
+  .ns .nt{font-size:12.5px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .ns .nt b{color:var(--accent);font-weight:600}
+  .ns+.ns{border-left:1px solid var(--line);border-radius:0 10px 10px 0;padding-left:12px}
+  .nsall{flex:none;margin-left:auto;font-size:12.5px;color:var(--done);background:none;border:0;cursor:pointer;white-space:nowrap}
   .mapslot>.mapcard{flex:1 1 auto}
   .ldot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:1px}
   .pop{position:absolute;left:10px;bottom:10px;width:min(330px,calc(100% - 20px));background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px 14px;z-index:6;font-size:14px}
@@ -148,6 +160,7 @@
     .homegrid .tlist{flex:1 1 auto}
     .pop{bottom:56px}
     .status{grid-template-columns:1fr 1fr;gap:10px 12px;padding:11px 13px}
+    .nextstops{padding:8px 10px;gap:2px} .nextstops .nk{display:none} .ns{flex:0 0 auto}
     .v{font-size:15px}
     .k{font-size:10.5px}
     .status .v small{font-size:12.5px}
@@ -195,6 +208,7 @@
       <div class="allpanel" id="allPanel" hidden><div class="alllist" id="allList"></div></div>
     </div>
     <div class="mapslot" id="trainMapSlot"></div>
+    <div class="card nextstops" id="nextStops" hidden></div>
   </div>
 
   <div id="mapHolder" hidden>
@@ -231,6 +245,7 @@ const toMin = s => { const [h,m]=s.split(":").map(Number); return h*60+m; };
 const fmt = m => { m=((Math.round(m)%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); };
 const dur = m => { m=Math.max(0,Math.round(m)); const h=Math.floor(m/60); return h ? `${h} sa ${m%60} dk` : `${m} dk`; };
 const norm = s => s.toLocaleLowerCase("tr-TR").replace(/[çğıöşüâî]/g,c=>({ç:"c",ğ:"g",ı:"i",ö:"o",ş:"s",ü:"u",â:"a",î:"i"}[c])).replace(/[^a-z0-9 ]/g," ");
+const isMob = () => matchMedia("(max-width:760px)").matches;
 const short = n => n.replace(" A.Çetinkaya","").replace(" (Basmane)","").replace(" Gar","");
 
 // ---------- tren modelleri ----------
@@ -326,7 +341,7 @@ function renderList(){
   }).filter(Boolean).sort((a,b)=>(b.run.length>0)-(a.run.length>0) || (a.nd&&b.nd ? a.nd.inMin-b.nd.inMin : 0));
   tlist.innerHTML = items.length ? items.map(({T,run,hit,nd})=>{
     const r=run[0], liveOn = run.some(s=>s.live);
-    const badge = r ? `<span class="badge ${liveOn?"live":"run"}">Yolda${run.length>1?" ×"+run.length:""}</span>` : `<span class="badge">${soonTxt(nd.inMin)} sonra kalkıyor</span>`;
+    const badge = r ? `<span class="badge ${liveOn?"live":"run"}" title="${liveOn?"TCDD'den alınan canlı konum":"Canlı veri yok; tarifeye göre tahmini konum"}">${liveOn?"Canlı":"Tahmini"}${run.length>1?" ×"+run.length:""}</span>` : `<span class="badge">${soonTxt(nd.inMin)} sonra kalkıyor</span>`;
     const meta = r ? `<span>${r.atStation? short(r.T.st[r.atIdx].name) : short(r.T.st[r.atIdx].name)+" → "+short(r.T.st[Math.min(r.nextIdx,r.T.st.length-1)].name)}</span><span>%${Math.round(r.pct*100)}${delayChip(r)}</span>`
                    : `<span>Kalkış ${T.stops[0].d} · varış ${T.stops[T.stops.length-1].a}</span><span>${daysText(T)}</span>`;
     const sel = popKey && popKey.startsWith(T.slug+"|");
@@ -370,8 +385,8 @@ function sliceLine(id,a,b){ if(a>b) [a,b]=[b,a]; const R=LINES[id].route, c=LCUM
   pts.push(atLine(id,b)); return pts.map(p=>p.x+","+p.y).join(" "); }
 const angOf = (p1,p2) => Math.atan2(p2.y-p1.y,p2.x-p1.x)*180/Math.PI;
 const ARROW = "M4.3,0 L-2.7,-3.8 L-1.1,0 L-2.7,3.8 Z";
-const routeLine = el("polyline",{fill:"none",stroke:"var(--route)","stroke-width":5,"stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke"},root);
-const doneLine = el("polyline",{fill:"none",stroke:"var(--done)","stroke-width":5,"stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke"},root);
+const routeLine = el("polyline",{fill:"none",stroke:"var(--lc)",opacity:.35,"stroke-width":5,"stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke"},root);
+const doneLine = el("polyline",{fill:"none",stroke:"var(--lc)","stroke-width":5,"stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke"},root);
 const stG = el("g",{},root), lblG = el("g",{},root), ghostG = el("g",{},root), trainG = el("g",{},root);
 const halo = el("circle",{fill:"var(--accent)",opacity:.2},trainG);
 const core = el("circle",{fill:"var(--accent)",stroke:"#fff"},trainG);
@@ -382,10 +397,11 @@ function setupMap(T){
   const L=LINES[T.line], R=L.route, cum=[0];
   for(let i=1;i<R.length;i++) cum.push(cum[i-1]+Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]));
   routeLine.setAttribute("points",R.map(p=>p.join(",")).join(" "));
+  svg.style.setProperty("--lc", LINE_COLOR[T.line]||"var(--done)"); $("trainView").style.setProperty("--lc", LINE_COLOR[T.line]||"var(--done)");
   stG.innerHTML=""; lblG.innerHTML="";
   const MAJOR=new Set(); T.st.forEach((s,i)=>{ if(i===0||i===T.st.length-1||(s.dep-s.arr)>=6) MAJOR.add(i); });
   const dots=T.st.map((s,i)=>{ const [x,y]=s.xy, major=MAJOR.has(i);
-    const c=el("circle",{cx:x,cy:y,fill:"var(--stfill)",stroke:"var(--done)","stroke-width":2,"vector-effect":"non-scaling-stroke"},stG);
+    const c=el("circle",{cx:x,cy:y,fill:"var(--stfill)",stroke:"var(--lc)","stroke-width":2,"vector-effect":"non-scaling-stroke"},stG);
     el("title",{},c).textContent=s.name;
     const t=el("text",{x,y,"text-anchor":"middle",class:"stl"+(major?"":" minor")},lblG); t.textContent=short(s.name); t._up=(i%2===0);
     return {c,t,major}; });
@@ -413,7 +429,21 @@ function applyVB(){
   halo.setAttribute("r",16/z); core.setAttribute("r",7/z); core.setAttribute("stroke-width",2.5/z); tArrow.setAttribute("transform",`rotate(${trainAng}) scale(${1/z})`);
   ghostG.querySelectorAll("circle").forEach(c=>c.setAttribute("r",6/z));
   ovMarks.querySelectorAll(".mk").forEach(m=>m.setAttribute("transform",`translate(${m.dataset.x},${m.dataset.y}) rotate(${m.dataset.a}) scale(${(m.dataset.big?1.35:1)/z})`));
-  ovMarks.querySelectorAll("text").forEach(t=>{ t.setAttribute("font-size",12/z); t.setAttribute("stroke-width",3/z); t.setAttribute("dx",(t.dataset.big?14:11)/z); t.setAttribute("dy",4/z); t.style.display = (z>0.3 || t.dataset.big) ? "" : "none"; t.setAttribute("font-weight", t.dataset.big?800:600); });
+  const mob=isMob(), fs=mob?11:12;
+  const texts=[...ovMarks.querySelectorAll("text")].sort((a,b)=>(b.dataset.big?1:0)-(a.dataset.big?1:0));
+  const taken=[], mr=svg.getBoundingClientRect();
+  // işaretlerin kendisi de dolu alan sayılır
+  ovMarks.querySelectorAll(".mk circle").forEach(c=>{ const r=c.getBoundingClientRect(); if(r.width) taken.push(r); });
+  texts.forEach(t=>{ t.textContent = (mob && !t.dataset.big) ? t.dataset.s : t.dataset.l;
+    t.setAttribute("font-size",fs/z); t.setAttribute("stroke-width",3/z); t.setAttribute("dx",(t.dataset.big?14:11)/z); t.setAttribute("dy",4/z); t.setAttribute("font-weight", t.dataset.big?800:600);
+    t.style.display="";
+    if(!t.dataset.big && z<=0.3 && !mob){ t.style.display="none"; return; }
+    const pad=2, coll = r => r.left<mr.left+2 || r.right>mr.right-2 || taken.some(q=>!(r.right+pad<q.left || r.left-pad>q.right || r.bottom+pad<q.top || r.top-pad>q.bottom));
+    t.setAttribute("text-anchor","start");
+    let r=t.getBoundingClientRect();
+    if(!t.dataset.big && coll(r)){ t.setAttribute("text-anchor","end"); t.setAttribute("dx",-11/z); r=t.getBoundingClientRect();
+      if(coll(r)){ t.style.display="none"; return; } }
+    taken.push(r); });
 }
 const btnF=$("follow");
 function setFollow(v){follow=v;btnF.classList.toggle("on",v);}
@@ -472,6 +502,17 @@ function renderStops(S){
       act = S.delay>0 ? `<b>${eta}</b>${badge(S.delay)}` : `<span class="na">${eta}</span>`; }
     return `<div class="stop ${cls}" data-i="${i}"><span class="pin"></span><div class="name">${s.name}</div><div class="t">${plan(i)}</div><div class="t act">${act}</div></div>`;
   }).join("");
+  // sıradaki 3 durak (haritanın altında hep açık)
+  const ns=$("nextStops"), from = S.arrived ? -1 : !S.running ? 0 : (S.atStation ? S.atIdx : S.nextIdx);
+  if(from<0){ ns.hidden=true; } else {
+    const ids=[]; for(let i=from;i<N && ids.length<3;i++) ids.push(i);
+    ns.hidden=false;
+    ns.innerHTML = `<span class="nk">Sıradaki</span>` + ids.map((i,k)=>{ const pl=(S.running&&!(S.atStation&&i===S.atIdx)) ? (st[i].a||st[i].d) : plan(i), eta=fmt(toMin(pl)+S.delay), late=S.running&&S.delay>=1;
+      return `<button class="ns${k===0?" first":""}" data-i="${i}"><span class="pn"></span><span><div class="nn">${short(st[i].name)}</div><div class="nt">${late?`<b>${eta}</b> · tarife ${pl}`:pl}</div></span></button>`; }).join("")
+      + `<button class="nsall" type="button">Tümü ›</button>`;
+    ns.querySelectorAll(".ns").forEach(b=>b.onclick=()=>{ const s=st[+b.dataset.i]; setFollow(false); if(vb.w>closeW()) vb.w=closeW()*0.8; centerOn(s.xy[0],s.xy[1]); });
+    ns.querySelector(".nsall").onclick=e=>{ e.stopPropagation(); window.scrollTo({top:0,behavior:"smooth"}); allBtn.click(); };
+  }
   allList.querySelectorAll(".stop").forEach(r=>r.addEventListener("click",()=>{ const s=st[+r.dataset.i]; setFollow(false); if(vb.w>closeW()) vb.w=closeW()*0.8; centerOn(s.xy[0],s.xy[1]); }));
 }
 function renderTrain(T){
@@ -498,7 +539,7 @@ function renderTrain(T){
   const done = !S.running && !S.arrived ? [] : T.dir>0 ? [...R.slice(0,p.i+1),[p.x,p.y]] : [[p.x,p.y],...R.slice(p.i+1)];
   doneLine.setAttribute("points", done.map(q=>q.join(",")).join(" "));
   const passedUpTo = S.arrived ? N-1 : S.running ? S.atIdx : -1;
-  CUR.dots.forEach((d,i)=>d.c.setAttribute("fill", i<=passedUpTo ? "var(--done)" : "var(--stfill)"));
+  CUR.dots.forEach((d,i)=>d.c.setAttribute("fill", i<=passedUpTo ? "var(--lc)" : "var(--stfill)"));
   ghostG.innerHTML=""; run.filter(s=>s!==S).forEach(o=>{ const q=atS(o.sPos); const c=el("circle",{cx:q.x,cy:q.y,fill:"var(--accent)",opacity:.45,stroke:"#fff","stroke-width":1.5,"vector-effect":"non-scaling-stroke"},ghostG); el("title",{},c).textContent=`${dayLabel(o.service)} kalkışlı sefer`; });
 
   // durum kartı
@@ -601,7 +642,8 @@ function renderOverview(){
     el("title",{},c).textContent=`${T.name} · ${T.from} → ${T.to}`;
     const t=el("text",{x:p.x,y:p.y,class:"ovl"},g); if(big) t.dataset.big=1;
     const nm=short(T.name.replace(" Treni","").replace(" Ekspresi","")), nmS=norm(short(T.to)).startsWith(norm(nm)) ? T.name.replace(" Ekspresi"," Eks.") : nm;
-    t.textContent=`${nmS} → ${short(T.to)}${S.live&&S.rawDelay>=1?" · +"+S.rawDelay+" dk":""}`;
+    const dl=S.live&&S.rawDelay>=1?" · +"+S.rawDelay+" dk":"";
+    t.dataset.l=`${nmS} → ${short(T.to)}${dl}`; t.dataset.s=`${nmS}${dl}`; t.textContent=t.dataset.l;
     g.addEventListener("click",e=>{ e.stopPropagation(); popKey=key; render();
       const card=tlist.querySelector(`[data-slug="${T.slug}"]`); if(card) card.scrollIntoView({block:"nearest",behavior:"smooth"}); });
   });
@@ -610,10 +652,13 @@ function renderOverview(){
 }
 function cardHov(slug,on){ const c=tlist.querySelector(`[data-slug="${slug}"]`); if(c) c.classList.toggle("hov",on); }
 $("onlyRun").onclick=()=>{ ONLY_RUN=!ONLY_RUN; try{ localStorage.setItem("vg_onlyrun",ONLY_RUN?"1":"0"); }catch(e){} renderOverview(); };
-const isMob = () => matchMedia("(max-width:760px)").matches;
 function setFull(v){ if(document.body.classList.contains("mapfull")===v) return;
   document.body.classList.toggle("mapfull",v); $("expand").textContent = v ? "Küçült" : "Büyüt";
-  if(!VIEW) requestAnimationFrame(()=>{ setFollow(false); fitBox(ALLBOX.x0,ALLBOX.y0,ALLBOX.x1,ALLBOX.y1,1.08); }); }
+  if(!VIEW) requestAnimationFrame(()=>{ setFollow(false); if(v) fitRunning(); else fitBox(ALLBOX.x0,ALLBOX.y0,ALLBOX.x1,ALLBOX.y1,1.08); }); }
+function fitRunning(){ const ms=[...ovMarks.querySelectorAll(".mk")].map(m=>[+m.dataset.x,+m.dataset.y]);
+  if(ms.length<2) return fitBox(ALLBOX.x0,ALLBOX.y0,ALLBOX.x1,ALLBOX.y1,1.08);
+  const xs=ms.map(p=>p[0]), ys=ms.map(p=>p[1]), m=40;
+  fitBox(Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m*4,Math.max(...ys)+m,1.15); }
 $("expand").onclick=e=>{ e.stopPropagation(); setFull(!document.body.classList.contains("mapfull")); };
 svg.addEventListener("click",()=>{ if(!VIEW && isMob() && !lastMoved) setFull(true); });
 function showPop(S){
