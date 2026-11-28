@@ -5,6 +5,7 @@
   "name": "Konya Mavi Treni",
   "line": "konya-mavi",
   "dir": 1,
+  "wd": null,
   "from": "İzmir (Basmane)",
   "to": "Konya",
   "stops": [
@@ -214,6 +215,7 @@
   "name": "Konya Mavi Treni",
   "line": "konya-mavi",
   "dir": -1,
+  "wd": null,
   "from": "Konya",
   "to": "İzmir (Basmane)",
   "stops": [
@@ -423,6 +425,7 @@
   "name": "İzmir Mavi Treni",
   "line": "izmir-mavi",
   "dir": 1,
+  "wd": null,
   "from": "İzmir (Basmane)",
   "to": "Ankara Gar",
   "stops": [
@@ -590,6 +593,7 @@
   "name": "İzmir Mavi Treni",
   "line": "izmir-mavi",
   "dir": -1,
+  "wd": null,
   "from": "Ankara Gar",
   "to": "İzmir (Basmane)",
   "stops": [
@@ -757,6 +761,7 @@
   "name": "Doğu Ekspresi",
   "line": "dogu",
   "dir": 1,
+  "wd": null,
   "from": "Ankara Gar",
   "to": "Kars",
   "stops": [
@@ -1092,6 +1097,7 @@
   "name": "Doğu Ekspresi",
   "line": "dogu",
   "dir": -1,
+  "wd": null,
   "from": "Kars",
   "to": "Ankara Gar",
   "stops": [
@@ -1387,6 +1393,2838 @@
     "tcdd": "ANKARA GAR",
     "name": "Ankara Gar",
     "a": "10:27",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "ankara-eks-ankara-istanbul",
+  "no": "22001",
+  "name": "Ankara Ekspresi",
+  "line": "ankara-eks",
+  "dir": 1,
+  "wd": null,
+  "from": "Ankara Gar",
+  "to": "İstanbul (Halkalı)",
+  "stops": [
+   {
+    "tcdd": "ANKARA GAR",
+    "name": "Ankara Gar",
+    "a": null,
+    "d": "22:00"
+   },
+   {
+    "tcdd": "SİNCAN",
+    "name": "Sincan",
+    "a": "22:18",
+    "d": "22:21"
+   },
+   {
+    "tcdd": "POLATLI",
+    "name": "Polatlı",
+    "a": "23:07",
+    "d": "23:09"
+   },
+   {
+    "tcdd": "ESKİŞEHİR",
+    "name": "Eskişehir",
+    "a": "01:18",
+    "d": "01:28"
+   },
+   {
+    "tcdd": "BOZÜYÜK",
+    "name": "Bozüyük",
+    "a": "02:05",
+    "d": "02:07"
+   },
+   {
+    "tcdd": "KARAKÖY",
+    "name": "Karaköy",
+    "a": "02:20",
+    "d": "02:33"
+   },
+   {
+    "tcdd": "YAYLA",
+    "name": "Yayla",
+    "a": "02:43",
+    "d": "02:45"
+   },
+   {
+    "tcdd": "BİLECİK",
+    "name": "Bilecik",
+    "a": "02:54",
+    "d": "02:55"
+   },
+   {
+    "tcdd": "ARİFİYE",
+    "name": "Arifiye",
+    "a": "04:24",
+    "d": "04:27"
+   },
+   {
+    "tcdd": "İZMİT YHT",
+    "name": "İzmit",
+    "a": "04:51",
+    "d": "04:53"
+   },
+   {
+    "tcdd": "GEBZE",
+    "name": "Gebze",
+    "a": "05:24",
+    "d": "05:31"
+   },
+   {
+    "tcdd": "İSTANBUL(PENDİK)",
+    "name": "İstanbul (Pendik)",
+    "a": "05:50",
+    "d": "05:52"
+   },
+   {
+    "tcdd": "İSTANBUL(BOSTANCI)",
+    "name": "İstanbul (Bostancı)",
+    "a": "06:15",
+    "d": "06:17"
+   },
+   {
+    "tcdd": "İSTANBUL(SÖĞÜTLÜÇEŞME)",
+    "name": "İstanbul (Söğütlüçeşme)",
+    "a": "06:26",
+    "d": "06:39"
+   },
+   {
+    "tcdd": "İSTANBUL(BAKIRKÖY)",
+    "name": "İstanbul (Bakırköy)",
+    "a": "07:05",
+    "d": "07:07"
+   },
+   {
+    "tcdd": "İSTANBUL(HALKALI)",
+    "name": "İstanbul (Halkalı)",
+    "a": "07:27",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "ankara-eks-istanbul-ankara",
+  "no": "12002",
+  "name": "Ankara Ekspresi",
+  "line": "ankara-eks",
+  "dir": -1,
+  "wd": null,
+  "from": "İstanbul (Halkalı)",
+  "to": "Ankara Gar",
+  "stops": [
+   {
+    "tcdd": "İSTANBUL(HALKALI)",
+    "name": "İstanbul (Halkalı)",
+    "a": null,
+    "d": "22:00"
+   },
+   {
+    "tcdd": "İSTANBUL(BAKIRKÖY)",
+    "name": "İstanbul (Bakırköy)",
+    "a": "22:16",
+    "d": "22:17"
+   },
+   {
+    "tcdd": "İSTANBUL(SÖĞÜTLÜÇEŞME)",
+    "name": "İstanbul (Söğütlüçeşme)",
+    "a": "22:42",
+    "d": "22:47"
+   },
+   {
+    "tcdd": "İSTANBUL(BOSTANCI)",
+    "name": "İstanbul (Bostancı)",
+    "a": "22:56",
+    "d": "22:59"
+   },
+   {
+    "tcdd": "İSTANBUL(PENDİK)",
+    "name": "İstanbul (Pendik)",
+    "a": "23:16",
+    "d": "23:18"
+   },
+   {
+    "tcdd": "GEBZE",
+    "name": "Gebze",
+    "a": "23:40",
+    "d": "23:42"
+   },
+   {
+    "tcdd": "İZMİT YHT",
+    "name": "İzmit",
+    "a": "00:13",
+    "d": "00:15"
+   },
+   {
+    "tcdd": "ARİFİYE",
+    "name": "Arifiye",
+    "a": "00:41",
+    "d": "00:44"
+   },
+   {
+    "tcdd": "BİLECİK",
+    "name": "Bilecik",
+    "a": "02:12",
+    "d": "02:15"
+   },
+   {
+    "tcdd": "BOZÜYÜK",
+    "name": "Bozüyük",
+    "a": "02:45",
+    "d": "02:46"
+   },
+   {
+    "tcdd": "ESKİŞEHİR",
+    "name": "Eskişehir",
+    "a": "03:19",
+    "d": "03:24"
+   },
+   {
+    "tcdd": "POLATLI",
+    "name": "Polatlı",
+    "a": "05:29",
+    "d": "05:31"
+   },
+   {
+    "tcdd": "SİNCAN",
+    "name": "Sincan",
+    "a": "06:17",
+    "d": "06:20"
+   },
+   {
+    "tcdd": "ANKARA GAR",
+    "name": "Ankara Gar",
+    "a": "06:37",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "ege-izmir-eskisehir",
+  "no": "32011",
+  "name": "Ege Ekspresi",
+  "line": "ege",
+  "dir": 1,
+  "wd": null,
+  "from": "İzmir (Basmane)",
+  "to": "Eskişehir",
+  "stops": [
+   {
+    "tcdd": "İZMİR (BASMANE)",
+    "name": "İzmir (Basmane)",
+    "a": null,
+    "d": "06:40"
+   },
+   {
+    "tcdd": "ÇİĞLİ",
+    "name": "Çiğli",
+    "a": "07:09",
+    "d": "07:11"
+   },
+   {
+    "tcdd": "MENEMEN",
+    "name": "Menemen",
+    "a": "07:29",
+    "d": "07:30"
+   },
+   {
+    "tcdd": "EMİRALEM",
+    "name": "Emiralem",
+    "a": "07:39",
+    "d": "07:40"
+   },
+   {
+    "tcdd": "MURADİYE",
+    "name": "Muradiye",
+    "a": "08:00",
+    "d": "08:02"
+   },
+   {
+    "tcdd": "HOROZKÖY",
+    "name": "Horozköy",
+    "a": "08:11",
+    "d": "08:12"
+   },
+   {
+    "tcdd": "MANİSA",
+    "name": "Manisa",
+    "a": "08:17",
+    "d": "08:22"
+   },
+   {
+    "tcdd": "KARAAĞAÇLI",
+    "name": "Karaağaçlı",
+    "a": "08:35",
+    "d": "08:37"
+   },
+   {
+    "tcdd": "SARUHANLI",
+    "name": "Saruhanlı",
+    "a": "08:44",
+    "d": "08:46"
+   },
+   {
+    "tcdd": "HACIRAHMANLI",
+    "name": "Hacırahmanlı",
+    "a": "08:49",
+    "d": "08:51"
+   },
+   {
+    "tcdd": "İSHAKÇELEBİ",
+    "name": "İshakçelebi",
+    "a": "08:54",
+    "d": "08:56"
+   },
+   {
+    "tcdd": "KAYIŞLAR",
+    "name": "Kayışlar",
+    "a": "09:06",
+    "d": "09:08"
+   },
+   {
+    "tcdd": "KAPAKLI",
+    "name": "Kapaklı",
+    "a": "09:12",
+    "d": "09:14"
+   },
+   {
+    "tcdd": "AKHİSAR",
+    "name": "Akhisar",
+    "a": "09:19",
+    "d": "09:23"
+   },
+   {
+    "tcdd": "SÜNNETÇİLER",
+    "name": "Sünnetçiler",
+    "a": "09:31",
+    "d": "09:33"
+   },
+   {
+    "tcdd": "ÇOBANHASAN",
+    "name": "Çobanhasan",
+    "a": "09:38",
+    "d": "09:40"
+   },
+   {
+    "tcdd": "BAKIR",
+    "name": "Bakır",
+    "a": "09:44",
+    "d": "09:46"
+   },
+   {
+    "tcdd": "KIRKAĞAÇ",
+    "name": "Kırkağaç",
+    "a": "09:54",
+    "d": "09:57"
+   },
+   {
+    "tcdd": "SOMA",
+    "name": "Soma",
+    "a": "10:06",
+    "d": "10:10"
+   },
+   {
+    "tcdd": "SAVAŞTEPE",
+    "name": "Savaştepe",
+    "a": "10:33",
+    "d": "10:35"
+   },
+   {
+    "tcdd": "ÇALIKÖY",
+    "name": "Çalıköy",
+    "a": "10:42",
+    "d": "10:44"
+   },
+   {
+    "tcdd": "SOĞUCAK",
+    "name": "Soğucak",
+    "a": "10:57",
+    "d": "10:59"
+   },
+   {
+    "tcdd": "ÇUKURHÜSEYİN",
+    "name": "Çukurhüseyin",
+    "a": "11:15",
+    "d": "11:17"
+   },
+   {
+    "tcdd": "BALIKESİR (GÖKKÖY)",
+    "name": "Balıkesir (Gökköy)",
+    "a": "11:24",
+    "d": "11:26"
+   },
+   {
+    "tcdd": "BALIKESİR",
+    "name": "Balıkesir",
+    "a": "11:36",
+    "d": "11:53"
+   },
+   {
+    "tcdd": "GAZELLİDERE",
+    "name": "Gazellidere",
+    "a": "13:06",
+    "d": "13:08"
+   },
+   {
+    "tcdd": "DURSUNBEY",
+    "name": "Dursunbey",
+    "a": "13:30",
+    "d": "13:31"
+   },
+   {
+    "tcdd": "BALIKÖY",
+    "name": "Balıköy",
+    "a": "14:36",
+    "d": "14:37"
+   },
+   {
+    "tcdd": "TAVŞANLI",
+    "name": "Tavşanlı",
+    "a": "15:25",
+    "d": "15:28"
+   },
+   {
+    "tcdd": "KÜTAHYA",
+    "name": "Kütahya",
+    "a": "16:10",
+    "d": "16:15"
+   },
+   {
+    "tcdd": "ALAYUNT",
+    "name": "Alayunt",
+    "a": "16:24",
+    "d": "16:25"
+   },
+   {
+    "tcdd": "SABUNCUPINAR",
+    "name": "Sabuncupınar",
+    "a": "16:43",
+    "d": "16:44"
+   },
+   {
+    "tcdd": "ESKİŞEHİR",
+    "name": "Eskişehir",
+    "a": "17:29",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "ege-eskisehir-izmir",
+  "no": "72018",
+  "name": "Ege Ekspresi",
+  "line": "ege",
+  "dir": -1,
+  "wd": null,
+  "from": "Eskişehir",
+  "to": "İzmir (Basmane)",
+  "stops": [
+   {
+    "tcdd": "ESKİŞEHİR",
+    "name": "Eskişehir",
+    "a": null,
+    "d": "08:45"
+   },
+   {
+    "tcdd": "SABUNCUPINAR",
+    "name": "Sabuncupınar",
+    "a": "09:27",
+    "d": "09:28"
+   },
+   {
+    "tcdd": "ALAYUNT",
+    "name": "Alayunt",
+    "a": "09:46",
+    "d": "09:47"
+   },
+   {
+    "tcdd": "KÜTAHYA",
+    "name": "Kütahya",
+    "a": "09:56",
+    "d": "10:01"
+   },
+   {
+    "tcdd": "TAVŞANLI",
+    "name": "Tavşanlı",
+    "a": "10:43",
+    "d": "10:46"
+   },
+   {
+    "tcdd": "DEMİRLİ",
+    "name": "Demirli",
+    "a": "11:12",
+    "d": "11:15"
+   },
+   {
+    "tcdd": "BALIKÖY",
+    "name": "Balıköy",
+    "a": "11:38",
+    "d": "11:39"
+   },
+   {
+    "tcdd": "DURSUNBEY",
+    "name": "Dursunbey",
+    "a": "12:44",
+    "d": "12:45"
+   },
+   {
+    "tcdd": "BALIKESİR",
+    "name": "Balıkesir",
+    "a": "14:20",
+    "d": "14:35"
+   },
+   {
+    "tcdd": "BALIKESİR (GÖKKÖY)",
+    "name": "Balıkesir (Gökköy)",
+    "a": "14:45",
+    "d": "14:46"
+   },
+   {
+    "tcdd": "ÇUKURHÜSEYİN",
+    "name": "Çukurhüseyin",
+    "a": "14:53",
+    "d": "14:54"
+   },
+   {
+    "tcdd": "SOĞUCAK",
+    "name": "Soğucak",
+    "a": "15:10",
+    "d": "15:11"
+   },
+   {
+    "tcdd": "ÇALIKÖY",
+    "name": "Çalıköy",
+    "a": "15:24",
+    "d": "15:25"
+   },
+   {
+    "tcdd": "SAVAŞTEPE",
+    "name": "Savaştepe",
+    "a": "15:32",
+    "d": "15:33"
+   },
+   {
+    "tcdd": "SOMA",
+    "name": "Soma",
+    "a": "15:56",
+    "d": "16:00"
+   },
+   {
+    "tcdd": "KIRKAĞAÇ",
+    "name": "Kırkağaç",
+    "a": "16:09",
+    "d": "16:10"
+   },
+   {
+    "tcdd": "BAKIR",
+    "name": "Bakır",
+    "a": "16:18",
+    "d": "16:19"
+   },
+   {
+    "tcdd": "ÇOBANHASAN",
+    "name": "Çobanhasan",
+    "a": "16:23",
+    "d": "16:24"
+   },
+   {
+    "tcdd": "SÜNNETÇİLER",
+    "name": "Sünnetçiler",
+    "a": "16:28",
+    "d": "16:29"
+   },
+   {
+    "tcdd": "AKHİSAR",
+    "name": "Akhisar",
+    "a": "16:37",
+    "d": "16:41"
+   },
+   {
+    "tcdd": "KAPAKLI",
+    "name": "Kapaklı",
+    "a": "16:46",
+    "d": "16:47"
+   },
+   {
+    "tcdd": "KAYIŞLAR",
+    "name": "Kayışlar",
+    "a": "16:51",
+    "d": "16:52"
+   },
+   {
+    "tcdd": "İSHAKÇELEBİ",
+    "name": "İshakçelebi",
+    "a": "17:02",
+    "d": "17:03"
+   },
+   {
+    "tcdd": "HACIRAHMANLI",
+    "name": "Hacırahmanlı",
+    "a": "17:06",
+    "d": "17:07"
+   },
+   {
+    "tcdd": "SARUHANLI",
+    "name": "Saruhanlı",
+    "a": "17:10",
+    "d": "17:11"
+   },
+   {
+    "tcdd": "KARAAĞAÇLI",
+    "name": "Karaağaçlı",
+    "a": "17:18",
+    "d": "17:19"
+   },
+   {
+    "tcdd": "MANİSA",
+    "name": "Manisa",
+    "a": "17:32",
+    "d": "17:37"
+   },
+   {
+    "tcdd": "HOROZKÖY",
+    "name": "Horozköy",
+    "a": "17:42",
+    "d": "17:43"
+   },
+   {
+    "tcdd": "MURADİYE",
+    "name": "Muradiye",
+    "a": "17:52",
+    "d": "17:55"
+   },
+   {
+    "tcdd": "EMİRALEM",
+    "name": "Emiralem",
+    "a": "18:15",
+    "d": "18:18"
+   },
+   {
+    "tcdd": "MENEMEN",
+    "name": "Menemen",
+    "a": "18:26",
+    "d": "18:30"
+   },
+   {
+    "tcdd": "ÇİĞLİ",
+    "name": "Çiğli",
+    "a": "18:48",
+    "d": "18:50"
+   },
+   {
+    "tcdd": "İZMİR (BASMANE)",
+    "name": "İzmir (Basmane)",
+    "a": "19:17",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "pamukkale-eskisehir-denizli",
+  "no": "72014",
+  "name": "Pamukkale Ekspresi",
+  "line": "pamukkale",
+  "dir": 1,
+  "wd": null,
+  "from": "Eskişehir",
+  "to": "Denizli",
+  "stops": [
+   {
+    "tcdd": "ESKİŞEHİR",
+    "name": "Eskişehir",
+    "a": null,
+    "d": "11:10"
+   },
+   {
+    "tcdd": "SABUNCUPINAR",
+    "name": "Sabuncupınar",
+    "a": "11:52",
+    "d": "11:53"
+   },
+   {
+    "tcdd": "ALAYUNT",
+    "name": "Alayunt",
+    "a": "12:11",
+    "d": "12:13"
+   },
+   {
+    "tcdd": "KÜTAHYA",
+    "name": "Kütahya",
+    "a": "12:26",
+    "d": "12:30"
+   },
+   {
+    "tcdd": "ÇÖĞÜRLER",
+    "name": "Çöğürler",
+    "a": "12:59",
+    "d": "13:00"
+   },
+   {
+    "tcdd": "DEĞİRMENÖZÜ",
+    "name": "Değirmenözü",
+    "a": "13:14",
+    "d": "13:15"
+   },
+   {
+    "tcdd": "DÖĞER",
+    "name": "Döğer",
+    "a": "13:26",
+    "d": "13:27"
+   },
+   {
+    "tcdd": "İHSANİYE",
+    "name": "İhsaniye",
+    "a": "13:42",
+    "d": "13:43"
+   },
+   {
+    "tcdd": "GAZLIGÖL",
+    "name": "Gazlıgöl",
+    "a": "13:55",
+    "d": "13:56"
+   },
+   {
+    "tcdd": "AFYON A.ÇETİNKAYA",
+    "name": "Afyon A.Çetinkaya",
+    "a": "14:18",
+    "d": "14:38"
+   },
+   {
+    "tcdd": "TINAZTEPE",
+    "name": "Tınaztepe",
+    "a": "15:05",
+    "d": "15:07"
+   },
+   {
+    "tcdd": "KOCATEPE",
+    "name": "Kocatepe",
+    "a": "15:21",
+    "d": "15:22"
+   },
+   {
+    "tcdd": "SANDIKLI",
+    "name": "Sandıklı",
+    "a": "15:55",
+    "d": "15:59"
+   },
+   {
+    "tcdd": "EKİNOVA",
+    "name": "Ekinova",
+    "a": "16:16",
+    "d": "16:18"
+   },
+   {
+    "tcdd": "KARAKUYU",
+    "name": "Karakuyu",
+    "a": "16:45",
+    "d": "16:48"
+   },
+   {
+    "tcdd": "DİNAR",
+    "name": "Dinar",
+    "a": "17:06",
+    "d": "17:21"
+   },
+   {
+    "tcdd": "SÜTLAÇ",
+    "name": "Sütlaç",
+    "a": "17:37",
+    "d": "17:39"
+   },
+   {
+    "tcdd": "BARAKLI",
+    "name": "Baraklı",
+    "a": "17:43",
+    "d": "17:44"
+   },
+   {
+    "tcdd": "EVCİLER",
+    "name": "Evciler",
+    "a": "17:51",
+    "d": "17:52"
+   },
+   {
+    "tcdd": "DAZKIRI",
+    "name": "Dazkırı",
+    "a": "18:03",
+    "d": "18:05"
+   },
+   {
+    "tcdd": "ÇARDAK",
+    "name": "Çardak",
+    "a": "18:20",
+    "d": "18:21"
+   },
+   {
+    "tcdd": "BOZKURT",
+    "name": "Bozkurt",
+    "a": "18:26",
+    "d": "18:28"
+   },
+   {
+    "tcdd": "KAKLIK",
+    "name": "Kaklık",
+    "a": "18:44",
+    "d": "18:47"
+   },
+   {
+    "tcdd": "GONCALI",
+    "name": "Goncalı",
+    "a": "19:22",
+    "d": "19:34"
+   },
+   {
+    "tcdd": "DENİZLİ",
+    "name": "Denizli",
+    "a": "19:47",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "pamukkale-denizli-eskisehir",
+  "no": "72013",
+  "name": "Pamukkale Ekspresi",
+  "line": "pamukkale",
+  "dir": -1,
+  "wd": null,
+  "from": "Denizli",
+  "to": "Eskişehir",
+  "stops": [
+   {
+    "tcdd": "DENİZLİ",
+    "name": "Denizli",
+    "a": null,
+    "d": "09:50"
+   },
+   {
+    "tcdd": "KAKLIK",
+    "name": "Kaklık",
+    "a": "10:41",
+    "d": "10:42"
+   },
+   {
+    "tcdd": "BOZKURT",
+    "name": "Bozkurt",
+    "a": "11:03",
+    "d": "11:04"
+   },
+   {
+    "tcdd": "ÇARDAK",
+    "name": "Çardak",
+    "a": "11:09",
+    "d": "11:10"
+   },
+   {
+    "tcdd": "DAZKIRI",
+    "name": "Dazkırı",
+    "a": "11:26",
+    "d": "11:27"
+   },
+   {
+    "tcdd": "EVCİLER",
+    "name": "Evciler",
+    "a": "11:38",
+    "d": "11:39"
+   },
+   {
+    "tcdd": "BARAKLI",
+    "name": "Baraklı",
+    "a": "11:46",
+    "d": "11:47"
+   },
+   {
+    "tcdd": "SÜTLAÇ",
+    "name": "Sütlaç",
+    "a": "11:51",
+    "d": "11:52"
+   },
+   {
+    "tcdd": "DİNAR",
+    "name": "Dinar",
+    "a": "12:08",
+    "d": "12:13"
+   },
+   {
+    "tcdd": "KARAKUYU",
+    "name": "Karakuyu",
+    "a": "12:32",
+    "d": "12:33"
+   },
+   {
+    "tcdd": "EKİNOVA",
+    "name": "Ekinova",
+    "a": "13:00",
+    "d": "13:01"
+   },
+   {
+    "tcdd": "SANDIKLI",
+    "name": "Sandıklı",
+    "a": "13:18",
+    "d": "13:21"
+   },
+   {
+    "tcdd": "KOCATEPE",
+    "name": "Kocatepe",
+    "a": "13:56",
+    "d": "13:57"
+   },
+   {
+    "tcdd": "TINAZTEPE",
+    "name": "Tınaztepe",
+    "a": "14:11",
+    "d": "14:12"
+   },
+   {
+    "tcdd": "AFYON A.ÇETİNKAYA",
+    "name": "Afyon A.Çetinkaya",
+    "a": "14:35",
+    "d": "14:54"
+   },
+   {
+    "tcdd": "GAZLIGÖL",
+    "name": "Gazlıgöl",
+    "a": "15:21",
+    "d": "15:22"
+   },
+   {
+    "tcdd": "İHSANİYE",
+    "name": "İhsaniye",
+    "a": "15:34",
+    "d": "15:35"
+   },
+   {
+    "tcdd": "DÖĞER",
+    "name": "Döğer",
+    "a": "15:49",
+    "d": "15:50"
+   },
+   {
+    "tcdd": "DEĞİRMENÖZÜ",
+    "name": "Değirmenözü",
+    "a": "16:01",
+    "d": "16:02"
+   },
+   {
+    "tcdd": "ÇÖĞÜRLER",
+    "name": "Çöğürler",
+    "a": "16:16",
+    "d": "16:17"
+   },
+   {
+    "tcdd": "KÜTAHYA",
+    "name": "Kütahya",
+    "a": "16:49",
+    "d": "16:54"
+   },
+   {
+    "tcdd": "ALAYUNT",
+    "name": "Alayunt",
+    "a": "17:03",
+    "d": "17:04"
+   },
+   {
+    "tcdd": "SABUNCUPINAR",
+    "name": "Sabuncupınar",
+    "a": "17:23",
+    "d": "17:24"
+   },
+   {
+    "tcdd": "ESKİŞEHİR",
+    "name": "Eskişehir",
+    "a": "18:07",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "goller-izmir-isparta",
+  "no": "32015",
+  "name": "Göller Ekspresi",
+  "line": "goller",
+  "dir": 1,
+  "wd": null,
+  "from": "İzmir (Basmane)",
+  "to": "Isparta",
+  "stops": [
+   {
+    "tcdd": "İZMİR (BASMANE)",
+    "name": "İzmir (Basmane)",
+    "a": null,
+    "d": "23:10"
+   },
+   {
+    "tcdd": "GAZİEMİR",
+    "name": "Gaziemir",
+    "a": "23:27",
+    "d": "23:28"
+   },
+   {
+    "tcdd": "ADNANMENDERES HAVAALANI",
+    "name": "Adnanmenderes Havaalanı",
+    "a": "23:33",
+    "d": "23:34"
+   },
+   {
+    "tcdd": "TORBALI",
+    "name": "Torbalı",
+    "a": "00:02",
+    "d": "00:04"
+   },
+   {
+    "tcdd": "TEPEKÖY",
+    "name": "Tepeköy",
+    "a": "00:07",
+    "d": "00:09"
+   },
+   {
+    "tcdd": "SELÇUK",
+    "name": "Selçuk",
+    "a": "00:35",
+    "d": "00:37"
+   },
+   {
+    "tcdd": "ÇAMLIK",
+    "name": "Çamlık",
+    "a": "00:49",
+    "d": "00:50"
+   },
+   {
+    "tcdd": "ORTAKLAR",
+    "name": "Ortaklar",
+    "a": "01:07",
+    "d": "01:09"
+   },
+   {
+    "tcdd": "GERMENCİK",
+    "name": "Germencik",
+    "a": "01:18",
+    "d": "01:19"
+   },
+   {
+    "tcdd": "İNCİRLİOVA",
+    "name": "İncirliova",
+    "a": "01:26",
+    "d": "01:27"
+   },
+   {
+    "tcdd": "AYDIN",
+    "name": "Aydın",
+    "a": "01:36",
+    "d": "01:40"
+   },
+   {
+    "tcdd": "KÖŞK",
+    "name": "Köşk",
+    "a": "01:58",
+    "d": "02:03"
+   },
+   {
+    "tcdd": "SULTANHİSAR",
+    "name": "Sultanhisar",
+    "a": "02:11",
+    "d": "02:12"
+   },
+   {
+    "tcdd": "ATÇA",
+    "name": "Atça",
+    "a": "02:16",
+    "d": "02:17"
+   },
+   {
+    "tcdd": "NAZİLLİ",
+    "name": "Nazilli",
+    "a": "02:26",
+    "d": "02:31"
+   },
+   {
+    "tcdd": "KUYUCAK",
+    "name": "Kuyucak",
+    "a": "02:40",
+    "d": "02:41"
+   },
+   {
+    "tcdd": "HORSUNLU",
+    "name": "Horsunlu",
+    "a": "02:50",
+    "d": "02:51"
+   },
+   {
+    "tcdd": "BUHARKENT",
+    "name": "Buharkent",
+    "a": "03:00",
+    "d": "03:02"
+   },
+   {
+    "tcdd": "SARAYKÖY",
+    "name": "Sarayköy",
+    "a": "03:15",
+    "d": "03:16"
+   },
+   {
+    "tcdd": "GONCALI",
+    "name": "Goncalı",
+    "a": "03:44",
+    "d": "03:45"
+   },
+   {
+    "tcdd": "DENİZLİ",
+    "name": "Denizli",
+    "a": "03:57",
+    "d": "04:10"
+   },
+   {
+    "tcdd": "KAKLIK",
+    "name": "Kaklık",
+    "a": "05:01",
+    "d": "05:02"
+   },
+   {
+    "tcdd": "BOZKURT",
+    "name": "Bozkurt",
+    "a": "05:17",
+    "d": "05:18"
+   },
+   {
+    "tcdd": "ÇARDAK",
+    "name": "Çardak",
+    "a": "05:23",
+    "d": "05:24"
+   },
+   {
+    "tcdd": "DAZKIRI",
+    "name": "Dazkırı",
+    "a": "05:39",
+    "d": "05:40"
+   },
+   {
+    "tcdd": "EVCİLER",
+    "name": "Evciler",
+    "a": "05:51",
+    "d": "05:52"
+   },
+   {
+    "tcdd": "BARAKLI",
+    "name": "Baraklı",
+    "a": "05:59",
+    "d": "06:00"
+   },
+   {
+    "tcdd": "SÜTLAÇ",
+    "name": "Sütlaç",
+    "a": "06:04",
+    "d": "06:05"
+   },
+   {
+    "tcdd": "DİNAR",
+    "name": "Dinar",
+    "a": "06:19",
+    "d": "06:22"
+   },
+   {
+    "tcdd": "KARAKUYU",
+    "name": "Karakuyu",
+    "a": "06:40",
+    "d": "06:41"
+   },
+   {
+    "tcdd": "KEÇİBORLU",
+    "name": "Keçiborlu",
+    "a": "07:02",
+    "d": "07:03"
+   },
+   {
+    "tcdd": "GÜMÜŞGÜN",
+    "name": "Gümüşgün",
+    "a": "07:13",
+    "d": "07:14"
+   },
+   {
+    "tcdd": "ISPARTA",
+    "name": "Isparta",
+    "a": "07:42",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "goller-isparta-izmir",
+  "no": "72016",
+  "name": "Göller Ekspresi",
+  "line": "goller",
+  "dir": -1,
+  "wd": null,
+  "from": "Isparta",
+  "to": "İzmir (Basmane)",
+  "stops": [
+   {
+    "tcdd": "ISPARTA",
+    "name": "Isparta",
+    "a": null,
+    "d": "22:20"
+   },
+   {
+    "tcdd": "GÜMÜŞGÜN",
+    "name": "Gümüşgün",
+    "a": "22:48",
+    "d": "22:49"
+   },
+   {
+    "tcdd": "KEÇİBORLU",
+    "name": "Keçiborlu",
+    "a": "22:59",
+    "d": "23:00"
+   },
+   {
+    "tcdd": "KARAKUYU",
+    "name": "Karakuyu",
+    "a": "23:20",
+    "d": "23:22"
+   },
+   {
+    "tcdd": "DİNAR",
+    "name": "Dinar",
+    "a": "23:40",
+    "d": "23:43"
+   },
+   {
+    "tcdd": "SÜTLAÇ",
+    "name": "Sütlaç",
+    "a": "23:57",
+    "d": "23:58"
+   },
+   {
+    "tcdd": "BARAKLI",
+    "name": "Baraklı",
+    "a": "00:02",
+    "d": "00:03"
+   },
+   {
+    "tcdd": "EVCİLER",
+    "name": "Evciler",
+    "a": "00:10",
+    "d": "00:11"
+   },
+   {
+    "tcdd": "DAZKIRI",
+    "name": "Dazkırı",
+    "a": "00:22",
+    "d": "00:23"
+   },
+   {
+    "tcdd": "ÇARDAK",
+    "name": "Çardak",
+    "a": "00:38",
+    "d": "00:39"
+   },
+   {
+    "tcdd": "BOZKURT",
+    "name": "Bozkurt",
+    "a": "00:44",
+    "d": "00:45"
+   },
+   {
+    "tcdd": "KAKLIK",
+    "name": "Kaklık",
+    "a": "01:00",
+    "d": "01:01"
+   },
+   {
+    "tcdd": "DENİZLİ",
+    "name": "Denizli",
+    "a": "01:52",
+    "d": "02:05"
+   },
+   {
+    "tcdd": "GONCALI",
+    "name": "Goncalı",
+    "a": "02:17",
+    "d": "02:18"
+   },
+   {
+    "tcdd": "SARAYKÖY",
+    "name": "Sarayköy",
+    "a": "02:46",
+    "d": "02:48"
+   },
+   {
+    "tcdd": "BUHARKENT",
+    "name": "Buharkent",
+    "a": "03:01",
+    "d": "03:03"
+   },
+   {
+    "tcdd": "HORSUNLU",
+    "name": "Horsunlu",
+    "a": "03:12",
+    "d": "03:13"
+   },
+   {
+    "tcdd": "KUYUCAK",
+    "name": "Kuyucak",
+    "a": "03:21",
+    "d": "03:22"
+   },
+   {
+    "tcdd": "NAZİLLİ",
+    "name": "Nazilli",
+    "a": "03:31",
+    "d": "03:35"
+   },
+   {
+    "tcdd": "ATÇA",
+    "name": "Atça",
+    "a": "03:44",
+    "d": "03:45"
+   },
+   {
+    "tcdd": "SULTANHİSAR",
+    "name": "Sultanhisar",
+    "a": "03:49",
+    "d": "03:50"
+   },
+   {
+    "tcdd": "KÖŞK",
+    "name": "Köşk",
+    "a": "03:58",
+    "d": "03:59"
+   },
+   {
+    "tcdd": "AYDIN",
+    "name": "Aydın",
+    "a": "04:14",
+    "d": "04:19"
+   },
+   {
+    "tcdd": "İNCİRLİOVA",
+    "name": "İncirliova",
+    "a": "04:28",
+    "d": "04:29"
+   },
+   {
+    "tcdd": "GERMENCİK",
+    "name": "Germencik",
+    "a": "04:36",
+    "d": "04:37"
+   },
+   {
+    "tcdd": "ORTAKLAR",
+    "name": "Ortaklar",
+    "a": "04:45",
+    "d": "04:46"
+   },
+   {
+    "tcdd": "ÇAMLIK",
+    "name": "Çamlık",
+    "a": "05:03",
+    "d": "05:04"
+   },
+   {
+    "tcdd": "SELÇUK",
+    "name": "Selçuk",
+    "a": "05:16",
+    "d": "05:17"
+   },
+   {
+    "tcdd": "TEPEKÖY",
+    "name": "Tepeköy",
+    "a": "05:43",
+    "d": "05:44"
+   },
+   {
+    "tcdd": "TORBALI",
+    "name": "Torbalı",
+    "a": "05:47",
+    "d": "05:49"
+   },
+   {
+    "tcdd": "ADNANMENDERES HAVAALANI",
+    "name": "Adnanmenderes Havaalanı",
+    "a": "06:11",
+    "d": "06:12"
+   },
+   {
+    "tcdd": "GAZİEMİR",
+    "name": "Gaziemir",
+    "a": "06:16",
+    "d": "06:17"
+   },
+   {
+    "tcdd": "İZMİR (BASMANE)",
+    "name": "İzmir (Basmane)",
+    "a": "06:34",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "guller-izmir-isparta",
+  "no": "32013",
+  "name": "Güller Ekspresi",
+  "line": "guller",
+  "dir": 1,
+  "wd": null,
+  "from": "İzmir (Basmane)",
+  "to": "Isparta",
+  "stops": [
+   {
+    "tcdd": "İZMİR (BASMANE)",
+    "name": "İzmir (Basmane)",
+    "a": null,
+    "d": "09:55"
+   },
+   {
+    "tcdd": "GAZİEMİR",
+    "name": "Gaziemir",
+    "a": "10:14",
+    "d": "10:15"
+   },
+   {
+    "tcdd": "ADNANMENDERES HAVAALANI",
+    "name": "Adnanmenderes Havaalanı",
+    "a": "10:19",
+    "d": "10:20"
+   },
+   {
+    "tcdd": "MENDERES",
+    "name": "Menderes",
+    "a": "10:25",
+    "d": "10:26"
+   },
+   {
+    "tcdd": "TORBALI",
+    "name": "Torbalı",
+    "a": "10:50",
+    "d": "10:52"
+   },
+   {
+    "tcdd": "TEPEKÖY",
+    "name": "Tepeköy",
+    "a": "10:55",
+    "d": "10:56"
+   },
+   {
+    "tcdd": "SELÇUK",
+    "name": "Selçuk",
+    "a": "11:26",
+    "d": "11:28"
+   },
+   {
+    "tcdd": "ÇAMLIK",
+    "name": "Çamlık",
+    "a": "11:40",
+    "d": "11:41"
+   },
+   {
+    "tcdd": "ORTAKLAR",
+    "name": "Ortaklar",
+    "a": "11:58",
+    "d": "11:59"
+   },
+   {
+    "tcdd": "GERMENCİK",
+    "name": "Germencik",
+    "a": "12:08",
+    "d": "12:09"
+   },
+   {
+    "tcdd": "İNCİRLİOVA",
+    "name": "İncirliova",
+    "a": "12:16",
+    "d": "12:17"
+   },
+   {
+    "tcdd": "AYDIN",
+    "name": "Aydın",
+    "a": "12:26",
+    "d": "12:28"
+   },
+   {
+    "tcdd": "KÖŞK",
+    "name": "Köşk",
+    "a": "12:52",
+    "d": "12:55"
+   },
+   {
+    "tcdd": "SULTANHİSAR",
+    "name": "Sultanhisar",
+    "a": "13:03",
+    "d": "13:05"
+   },
+   {
+    "tcdd": "ATÇA",
+    "name": "Atça",
+    "a": "13:09",
+    "d": "13:12"
+   },
+   {
+    "tcdd": "NAZİLLİ",
+    "name": "Nazilli",
+    "a": "13:21",
+    "d": "13:25"
+   },
+   {
+    "tcdd": "KUYUCAK",
+    "name": "Kuyucak",
+    "a": "13:34",
+    "d": "13:38"
+   },
+   {
+    "tcdd": "HORSUNLU",
+    "name": "Horsunlu",
+    "a": "13:47",
+    "d": "13:49"
+   },
+   {
+    "tcdd": "BUHARKENT",
+    "name": "Buharkent",
+    "a": "13:58",
+    "d": "13:59"
+   },
+   {
+    "tcdd": "SARAYKÖY",
+    "name": "Sarayköy",
+    "a": "14:12",
+    "d": "14:15"
+   },
+   {
+    "tcdd": "GONCALI",
+    "name": "Goncalı",
+    "a": "14:43",
+    "d": "14:45"
+   },
+   {
+    "tcdd": "DENİZLİ",
+    "name": "Denizli",
+    "a": "14:57",
+    "d": "15:10"
+   },
+   {
+    "tcdd": "KAKLIK",
+    "name": "Kaklık",
+    "a": "15:58",
+    "d": "15:59"
+   },
+   {
+    "tcdd": "BOZKURT",
+    "name": "Bozkurt",
+    "a": "16:14",
+    "d": "16:15"
+   },
+   {
+    "tcdd": "ÇARDAK",
+    "name": "Çardak",
+    "a": "16:20",
+    "d": "16:21"
+   },
+   {
+    "tcdd": "DAZKIRI",
+    "name": "Dazkırı",
+    "a": "16:36",
+    "d": "16:37"
+   },
+   {
+    "tcdd": "EVCİLER",
+    "name": "Evciler",
+    "a": "16:48",
+    "d": "16:49"
+   },
+   {
+    "tcdd": "BARAKLI",
+    "name": "Baraklı",
+    "a": "16:56",
+    "d": "16:57"
+   },
+   {
+    "tcdd": "SÜTLAÇ",
+    "name": "Sütlaç",
+    "a": "17:01",
+    "d": "17:02"
+   },
+   {
+    "tcdd": "DİNAR",
+    "name": "Dinar",
+    "a": "17:16",
+    "d": "17:18"
+   },
+   {
+    "tcdd": "KARAKUYU",
+    "name": "Karakuyu",
+    "a": "17:36",
+    "d": "17:37"
+   },
+   {
+    "tcdd": "KEÇİBORLU",
+    "name": "Keçiborlu",
+    "a": "17:58",
+    "d": "17:59"
+   },
+   {
+    "tcdd": "GÜMÜŞGÜN",
+    "name": "Gümüşgün",
+    "a": "18:09",
+    "d": "18:15"
+   },
+   {
+    "tcdd": "BURDUR",
+    "name": "Burdur",
+    "a": "18:37",
+    "d": "18:40"
+   },
+   {
+    "tcdd": "ISPARTA",
+    "name": "Isparta",
+    "a": "19:32",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "guller-isparta-izmir",
+  "no": "72012",
+  "name": "Güller Ekspresi",
+  "line": "guller",
+  "dir": -1,
+  "wd": null,
+  "from": "Isparta",
+  "to": "İzmir (Basmane)",
+  "stops": [
+   {
+    "tcdd": "ISPARTA",
+    "name": "Isparta",
+    "a": null,
+    "d": "09:50"
+   },
+   {
+    "tcdd": "GÜMÜŞGÜN",
+    "name": "Gümüşgün",
+    "a": "10:18",
+    "d": "10:20"
+   },
+   {
+    "tcdd": "BURDUR",
+    "name": "Burdur",
+    "a": "10:42",
+    "d": "10:45"
+   },
+   {
+    "tcdd": "KEÇİBORLU",
+    "name": "Keçiborlu",
+    "a": "11:23",
+    "d": "11:24"
+   },
+   {
+    "tcdd": "KARAKUYU",
+    "name": "Karakuyu",
+    "a": "11:44",
+    "d": "11:46"
+   },
+   {
+    "tcdd": "DİNAR",
+    "name": "Dinar",
+    "a": "12:04",
+    "d": "12:09"
+   },
+   {
+    "tcdd": "SÜTLAÇ",
+    "name": "Sütlaç",
+    "a": "12:23",
+    "d": "12:24"
+   },
+   {
+    "tcdd": "BARAKLI",
+    "name": "Baraklı",
+    "a": "12:28",
+    "d": "12:29"
+   },
+   {
+    "tcdd": "EVCİLER",
+    "name": "Evciler",
+    "a": "12:36",
+    "d": "12:37"
+   },
+   {
+    "tcdd": "DAZKIRI",
+    "name": "Dazkırı",
+    "a": "12:48",
+    "d": "12:49"
+   },
+   {
+    "tcdd": "ÇARDAK",
+    "name": "Çardak",
+    "a": "13:04",
+    "d": "13:05"
+   },
+   {
+    "tcdd": "BOZKURT",
+    "name": "Bozkurt",
+    "a": "13:10",
+    "d": "13:11"
+   },
+   {
+    "tcdd": "KAKLIK",
+    "name": "Kaklık",
+    "a": "13:26",
+    "d": "13:27"
+   },
+   {
+    "tcdd": "DENİZLİ",
+    "name": "Denizli",
+    "a": "14:17",
+    "d": "14:30"
+   },
+   {
+    "tcdd": "GONCALI",
+    "name": "Goncalı",
+    "a": "14:42",
+    "d": "14:44"
+   },
+   {
+    "tcdd": "SARAYKÖY",
+    "name": "Sarayköy",
+    "a": "15:12",
+    "d": "15:13"
+   },
+   {
+    "tcdd": "BUHARKENT",
+    "name": "Buharkent",
+    "a": "15:26",
+    "d": "15:27"
+   },
+   {
+    "tcdd": "HORSUNLU",
+    "name": "Horsunlu",
+    "a": "15:36",
+    "d": "15:37"
+   },
+   {
+    "tcdd": "KUYUCAK",
+    "name": "Kuyucak",
+    "a": "15:45",
+    "d": "15:46"
+   },
+   {
+    "tcdd": "NAZİLLİ",
+    "name": "Nazilli",
+    "a": "15:55",
+    "d": "15:59"
+   },
+   {
+    "tcdd": "ATÇA",
+    "name": "Atça",
+    "a": "16:08",
+    "d": "16:09"
+   },
+   {
+    "tcdd": "SULTANHİSAR",
+    "name": "Sultanhisar",
+    "a": "16:13",
+    "d": "16:14"
+   },
+   {
+    "tcdd": "KÖŞK",
+    "name": "Köşk",
+    "a": "16:22",
+    "d": "16:23"
+   },
+   {
+    "tcdd": "AYDIN",
+    "name": "Aydın",
+    "a": "16:38",
+    "d": "16:42"
+   },
+   {
+    "tcdd": "İNCİRLİOVA",
+    "name": "İncirliova",
+    "a": "16:51",
+    "d": "16:52"
+   },
+   {
+    "tcdd": "GERMENCİK",
+    "name": "Germencik",
+    "a": "16:59",
+    "d": "17:00"
+   },
+   {
+    "tcdd": "ORTAKLAR",
+    "name": "Ortaklar",
+    "a": "17:08",
+    "d": "17:10"
+   },
+   {
+    "tcdd": "ÇAMLIK",
+    "name": "Çamlık",
+    "a": "17:27",
+    "d": "17:28"
+   },
+   {
+    "tcdd": "SELÇUK",
+    "name": "Selçuk",
+    "a": "17:40",
+    "d": "17:41"
+   },
+   {
+    "tcdd": "TEPEKÖY",
+    "name": "Tepeköy",
+    "a": "18:07",
+    "d": "18:10"
+   },
+   {
+    "tcdd": "TORBALI",
+    "name": "Torbalı",
+    "a": "18:14",
+    "d": "18:16"
+   },
+   {
+    "tcdd": "MENDERES",
+    "name": "Menderes",
+    "a": "18:40",
+    "d": "18:41"
+   },
+   {
+    "tcdd": "ADNANMENDERES HAVAALANI",
+    "name": "Adnanmenderes Havaalanı",
+    "a": "18:45",
+    "d": "18:46"
+   },
+   {
+    "tcdd": "GAZİEMİR",
+    "name": "Gaziemir",
+    "a": "18:50",
+    "d": "18:51"
+   },
+   {
+    "tcdd": "İZMİR (BASMANE)",
+    "name": "İzmir (Basmane)",
+    "a": "19:10",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "4-eylul-malatya-ankara",
+  "no": "52019",
+  "name": "4 Eylül Mavi Treni",
+  "line": "4-eylul",
+  "dir": 1,
+  "wd": [
+   5,
+   0
+  ],
+  "from": "Malatya",
+  "to": "Ankara Gar",
+  "stops": [
+   {
+    "tcdd": "MALATYA",
+    "name": "Malatya",
+    "a": null,
+    "d": "15:30"
+   },
+   {
+    "tcdd": "YAZIHAN",
+    "name": "Yazıhan",
+    "a": "16:05",
+    "d": "16:06"
+   },
+   {
+    "tcdd": "HEKİMHAN",
+    "name": "Hekimhan",
+    "a": "16:47",
+    "d": "16:48"
+   },
+   {
+    "tcdd": "AKGEDİK",
+    "name": "Akgedik",
+    "a": "17:42",
+    "d": "17:43"
+   },
+   {
+    "tcdd": "AKÇAMAĞARA",
+    "name": "Akçamağara",
+    "a": "17:53",
+    "d": "17:54"
+   },
+   {
+    "tcdd": "DEMİRİZ",
+    "name": "Demiriz",
+    "a": "18:01",
+    "d": "18:02"
+   },
+   {
+    "tcdd": "ÇETİNKAYA",
+    "name": "Çetinkaya",
+    "a": "18:19",
+    "d": "18:22"
+   },
+   {
+    "tcdd": "YENİKANGAL",
+    "name": "Yenikangal",
+    "a": "18:43",
+    "d": "18:44"
+   },
+   {
+    "tcdd": "BOSTANKAYA",
+    "name": "Bostankaya",
+    "a": "19:30",
+    "d": "19:34"
+   },
+   {
+    "tcdd": "SİVAS",
+    "name": "Sivas",
+    "a": "19:59",
+    "d": "20:14"
+   },
+   {
+    "tcdd": "KALIN",
+    "name": "Kalın",
+    "a": "20:36",
+    "d": "20:37"
+   },
+   {
+    "tcdd": "BEDİRLİ",
+    "name": "Bedirli",
+    "a": "21:02",
+    "d": "21:03"
+   },
+   {
+    "tcdd": "HANLI",
+    "name": "Hanlı",
+    "a": "21:20",
+    "d": "21:22"
+   },
+   {
+    "tcdd": "ŞARKIŞLA",
+    "name": "Şarkışla",
+    "a": "21:42",
+    "d": "21:43"
+   },
+   {
+    "tcdd": "YENİÇUBUK",
+    "name": "Yeniçubuk",
+    "a": "22:14",
+    "d": "22:15"
+   },
+   {
+    "tcdd": "KARAÖZÜ",
+    "name": "Karaözü",
+    "a": "22:29",
+    "d": "22:31"
+   },
+   {
+    "tcdd": "SARIOĞLAN",
+    "name": "Sarıoğlan",
+    "a": "22:43",
+    "d": "22:44"
+   },
+   {
+    "tcdd": "KAYSERİ",
+    "name": "Kayseri",
+    "a": "23:41",
+    "d": "23:56"
+   },
+   {
+    "tcdd": "BOĞAZKÖPRÜ",
+    "name": "Boğazköprü",
+    "a": "00:14",
+    "d": "00:33"
+   },
+   {
+    "tcdd": "YENİFAKILI",
+    "name": "Yenifakılı",
+    "a": "01:49",
+    "d": "01:51"
+   },
+   {
+    "tcdd": "KANLICA",
+    "name": "Kanlıca",
+    "a": "02:08",
+    "d": "02:09"
+   },
+   {
+    "tcdd": "ŞEFAATLİ",
+    "name": "Şefaatli",
+    "a": "02:41",
+    "d": "02:43"
+   },
+   {
+    "tcdd": "YERKÖY",
+    "name": "Yerköy",
+    "a": "03:25",
+    "d": "03:28"
+   },
+   {
+    "tcdd": "ÇERİKLİ",
+    "name": "Çerikli",
+    "a": "04:19",
+    "d": "04:20"
+   },
+   {
+    "tcdd": "KIRIKKALE",
+    "name": "Kırıkkale",
+    "a": "05:21",
+    "d": "05:25"
+   },
+   {
+    "tcdd": "IRMAK",
+    "name": "Irmak",
+    "a": "05:50",
+    "d": "05:54"
+   },
+   {
+    "tcdd": "ELMADAĞ",
+    "name": "Elmadağ",
+    "a": "06:34",
+    "d": "06:35"
+   },
+   {
+    "tcdd": "KAYAŞ",
+    "name": "Kayaş",
+    "a": "07:09",
+    "d": "07:11"
+   },
+   {
+    "tcdd": "ANKARA GAR",
+    "name": "Ankara Gar",
+    "a": "07:24",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "guney-kurtalan-ankara",
+  "no": "52013",
+  "name": "Güney Ekspresi",
+  "line": "guney",
+  "dir": 1,
+  "wd": [
+   1,
+   3,
+   5,
+   6,
+   0
+  ],
+  "from": "Kurtalan",
+  "to": "Ankara Gar",
+  "stops": [
+   {
+    "tcdd": "KURTALAN",
+    "name": "Kurtalan",
+    "a": null,
+    "d": "09:20"
+   },
+   {
+    "tcdd": "DEMİRLİKUYU",
+    "name": "Demirlikuyu",
+    "a": "09:46",
+    "d": "09:47"
+   },
+   {
+    "tcdd": "BEŞİRİ",
+    "name": "Beşiri",
+    "a": "10:08",
+    "d": "10:09"
+   },
+   {
+    "tcdd": "YAYLICA",
+    "name": "Yaylıca",
+    "a": "10:26",
+    "d": "10:27"
+   },
+   {
+    "tcdd": "BATMAN",
+    "name": "Batman",
+    "a": "11:00",
+    "d": "11:05"
+   },
+   {
+    "tcdd": "SALAT",
+    "name": "Salat",
+    "a": "11:34",
+    "d": "11:35"
+   },
+   {
+    "tcdd": "ÇÖLTEPE",
+    "name": "Çöltepe",
+    "a": "11:44",
+    "d": "11:46"
+   },
+   {
+    "tcdd": "BİSMİL",
+    "name": "Bismil",
+    "a": "12:05",
+    "d": "12:06"
+   },
+   {
+    "tcdd": "ULAM",
+    "name": "Ulam",
+    "a": "12:28",
+    "d": "12:29"
+   },
+   {
+    "tcdd": "BOZDEMİR",
+    "name": "Bozdemir",
+    "a": "12:44",
+    "d": "12:45"
+   },
+   {
+    "tcdd": "DİYARBAKIR",
+    "name": "Diyarbakır",
+    "a": "13:06",
+    "d": "13:29"
+   },
+   {
+    "tcdd": "LEYLEK",
+    "name": "Leylek",
+    "a": "14:01",
+    "d": "14:03"
+   },
+   {
+    "tcdd": "GEYİK",
+    "name": "Geyik",
+    "a": "14:31",
+    "d": "14:33"
+   },
+   {
+    "tcdd": "ERGANİ",
+    "name": "Ergani",
+    "a": "14:57",
+    "d": "14:58"
+   },
+   {
+    "tcdd": "SALLAR",
+    "name": "Sallar",
+    "a": "15:11",
+    "d": "15:12"
+   },
+   {
+    "tcdd": "MADEN",
+    "name": "Maden",
+    "a": "15:36",
+    "d": "15:37"
+   },
+   {
+    "tcdd": "GEZİN",
+    "name": "Gezin",
+    "a": "16:07",
+    "d": "16:08"
+   },
+   {
+    "tcdd": "GÖLCÜK",
+    "name": "Gölcük",
+    "a": "16:23",
+    "d": "16:24"
+   },
+   {
+    "tcdd": "SİVRİCE",
+    "name": "Sivrice",
+    "a": "16:33",
+    "d": "16:34"
+   },
+   {
+    "tcdd": "KÜRK",
+    "name": "Kürk",
+    "a": "16:39",
+    "d": "16:40"
+   },
+   {
+    "tcdd": "ULUOVA",
+    "name": "Uluova",
+    "a": "16:56",
+    "d": "16:57"
+   },
+   {
+    "tcdd": "GÖKÇE",
+    "name": "Gökçe",
+    "a": "17:09",
+    "d": "17:10"
+   },
+   {
+    "tcdd": "YOLÇATI",
+    "name": "Yolçatı",
+    "a": "17:24",
+    "d": "17:40"
+   },
+   {
+    "tcdd": "ŞEFKAT",
+    "name": "Şefkat",
+    "a": "18:03",
+    "d": "18:04"
+   },
+   {
+    "tcdd": "BASKİL",
+    "name": "Baskil",
+    "a": "18:16",
+    "d": "18:17"
+   },
+   {
+    "tcdd": "PINARLI",
+    "name": "Pınarlı",
+    "a": "18:33",
+    "d": "18:34"
+   },
+   {
+    "tcdd": "KUŞSARAYI",
+    "name": "Kuşsarayı",
+    "a": "18:48",
+    "d": "18:49"
+   },
+   {
+    "tcdd": "GEMİCİ",
+    "name": "Gemici",
+    "a": "18:57",
+    "d": "18:58"
+   },
+   {
+    "tcdd": "FIRAT",
+    "name": "Fırat",
+    "a": "19:09",
+    "d": "19:10"
+   },
+   {
+    "tcdd": "BATTALGAZİ",
+    "name": "Battalgazi",
+    "a": "19:22",
+    "d": "19:23"
+   },
+   {
+    "tcdd": "MALATYA",
+    "name": "Malatya",
+    "a": "19:42",
+    "d": "20:17"
+   },
+   {
+    "tcdd": "DİLEK",
+    "name": "Dilek",
+    "a": "20:30",
+    "d": "20:38"
+   },
+   {
+    "tcdd": "YAZIHAN",
+    "name": "Yazıhan",
+    "a": "21:00",
+    "d": "21:01"
+   },
+   {
+    "tcdd": "HEKİMHAN",
+    "name": "Hekimhan",
+    "a": "21:42",
+    "d": "21:43"
+   },
+   {
+    "tcdd": "AKGEDİK",
+    "name": "Akgedik",
+    "a": "22:37",
+    "d": "22:38"
+   },
+   {
+    "tcdd": "AKÇAMAĞARA",
+    "name": "Akçamağara",
+    "a": "22:48",
+    "d": "22:49"
+   },
+   {
+    "tcdd": "DEMİRİZ",
+    "name": "Demiriz",
+    "a": "22:56",
+    "d": "22:57"
+   },
+   {
+    "tcdd": "ÇETİNKAYA",
+    "name": "Çetinkaya",
+    "a": "23:14",
+    "d": "23:18"
+   },
+   {
+    "tcdd": "YENİKANGAL",
+    "name": "Yenikangal",
+    "a": "23:39",
+    "d": "23:40"
+   },
+   {
+    "tcdd": "CANDOĞAN",
+    "name": "Candoğan",
+    "a": "23:56",
+    "d": "00:06"
+   },
+   {
+    "tcdd": "BOSTANKAYA",
+    "name": "Bostankaya",
+    "a": "00:38",
+    "d": "00:43"
+   },
+   {
+    "tcdd": "SİVAS",
+    "name": "Sivas",
+    "a": "01:08",
+    "d": "01:23"
+   },
+   {
+    "tcdd": "KALIN",
+    "name": "Kalın",
+    "a": "01:45",
+    "d": "01:46"
+   },
+   {
+    "tcdd": "BEDİRLİ",
+    "name": "Bedirli",
+    "a": "02:11",
+    "d": "02:12"
+   },
+   {
+    "tcdd": "HANLI",
+    "name": "Hanlı",
+    "a": "02:29",
+    "d": "02:30"
+   },
+   {
+    "tcdd": "ŞARKIŞLA",
+    "name": "Şarkışla",
+    "a": "02:50",
+    "d": "02:51"
+   },
+   {
+    "tcdd": "YENİÇUBUK",
+    "name": "Yeniçubuk",
+    "a": "03:22",
+    "d": "03:23"
+   },
+   {
+    "tcdd": "KARAÖZÜ",
+    "name": "Karaözü",
+    "a": "03:37",
+    "d": "03:39"
+   },
+   {
+    "tcdd": "SARIOĞLAN",
+    "name": "Sarıoğlan",
+    "a": "03:51",
+    "d": "03:52"
+   },
+   {
+    "tcdd": "KAYSERİ",
+    "name": "Kayseri",
+    "a": "04:49",
+    "d": "05:04"
+   },
+   {
+    "tcdd": "BOĞAZKÖPRÜ",
+    "name": "Boğazköprü",
+    "a": "05:22",
+    "d": "05:42"
+   },
+   {
+    "tcdd": "HİMMETDEDE",
+    "name": "Himmetdede",
+    "a": "06:22",
+    "d": "06:23"
+   },
+   {
+    "tcdd": "YENİFAKILI",
+    "name": "Yenifakılı",
+    "a": "07:00",
+    "d": "07:02"
+   },
+   {
+    "tcdd": "KANLICA",
+    "name": "Kanlıca",
+    "a": "07:19",
+    "d": "07:20"
+   },
+   {
+    "tcdd": "KARASENİR",
+    "name": "Karasenir",
+    "a": "07:24",
+    "d": "07:25"
+   },
+   {
+    "tcdd": "SARIKENT",
+    "name": "Sarıkent",
+    "a": "07:38",
+    "d": "07:39"
+   },
+   {
+    "tcdd": "ŞEFAATLİ",
+    "name": "Şefaatli",
+    "a": "07:57",
+    "d": "07:59"
+   },
+   {
+    "tcdd": "CAFERLİ",
+    "name": "Caferli",
+    "a": "08:11",
+    "d": "08:12"
+   },
+   {
+    "tcdd": "KARAOSMAN",
+    "name": "Karaosman",
+    "a": "08:28",
+    "d": "08:29"
+   },
+   {
+    "tcdd": "YERKÖY",
+    "name": "Yerköy",
+    "a": "08:44",
+    "d": "08:48"
+   },
+   {
+    "tcdd": "SEKİLİ",
+    "name": "Sekili",
+    "a": "09:10",
+    "d": "09:11"
+   },
+   {
+    "tcdd": "ÇERİKLİ",
+    "name": "Çerikli",
+    "a": "09:39",
+    "d": "09:40"
+   },
+   {
+    "tcdd": "BALIŞIH",
+    "name": "Balışıh",
+    "a": "10:20",
+    "d": "10:21"
+   },
+   {
+    "tcdd": "KIRIKKALE",
+    "name": "Kırıkkale",
+    "a": "10:43",
+    "d": "10:47"
+   },
+   {
+    "tcdd": "IRMAK",
+    "name": "Irmak",
+    "a": "11:12",
+    "d": "11:15"
+   },
+   {
+    "tcdd": "ELMADAĞ",
+    "name": "Elmadağ",
+    "a": "11:55",
+    "d": "11:57"
+   },
+   {
+    "tcdd": "KAYAŞ",
+    "name": "Kayaş",
+    "a": "12:31",
+    "d": "12:33"
+   },
+   {
+    "tcdd": "ANKARA GAR",
+    "name": "Ankara Gar",
+    "a": "12:45",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "van-golu-ankara-tatvan",
+  "no": "22012",
+  "name": "Van Gölü Ekspresi",
+  "line": "van-golu",
+  "dir": 1,
+  "wd": [
+   2,
+   0
+  ],
+  "from": "Ankara Gar",
+  "to": "Tatvan Gar",
+  "stops": [
+   {
+    "tcdd": "ANKARA GAR",
+    "name": "Ankara Gar",
+    "a": null,
+    "d": "11:20"
+   },
+   {
+    "tcdd": "KAYAŞ",
+    "name": "Kayaş",
+    "a": "11:34",
+    "d": "11:36"
+   },
+   {
+    "tcdd": "LALABEL",
+    "name": "Lalabel",
+    "a": "12:05",
+    "d": "12:08"
+   },
+   {
+    "tcdd": "ELMADAĞ",
+    "name": "Elmadağ",
+    "a": "12:17",
+    "d": "12:18"
+   },
+   {
+    "tcdd": "IRMAK",
+    "name": "Irmak",
+    "a": "12:48",
+    "d": "12:50"
+   },
+   {
+    "tcdd": "KIRIKKALE",
+    "name": "Kırıkkale",
+    "a": "13:15",
+    "d": "13:17"
+   },
+   {
+    "tcdd": "BALIŞIH",
+    "name": "Balışıh",
+    "a": "13:41",
+    "d": "13:42"
+   },
+   {
+    "tcdd": "ÇERİKLİ",
+    "name": "Çerikli",
+    "a": "14:17",
+    "d": "14:18"
+   },
+   {
+    "tcdd": "SEKİLİ",
+    "name": "Sekili",
+    "a": "14:46",
+    "d": "14:47"
+   },
+   {
+    "tcdd": "YERKÖY",
+    "name": "Yerköy",
+    "a": "15:08",
+    "d": "15:11"
+   },
+   {
+    "tcdd": "KARAOSMAN",
+    "name": "Karaosman",
+    "a": "15:27",
+    "d": "15:28"
+   },
+   {
+    "tcdd": "CAFERLİ",
+    "name": "Caferli",
+    "a": "15:44",
+    "d": "15:45"
+   },
+   {
+    "tcdd": "ŞEFAATLİ",
+    "name": "Şefaatli",
+    "a": "15:57",
+    "d": "15:59"
+   },
+   {
+    "tcdd": "SARIKENT",
+    "name": "Sarıkent",
+    "a": "16:17",
+    "d": "16:18"
+   },
+   {
+    "tcdd": "KARASENİR",
+    "name": "Karasenir",
+    "a": "16:31",
+    "d": "16:32"
+   },
+   {
+    "tcdd": "KANLICA",
+    "name": "Kanlıca",
+    "a": "16:36",
+    "d": "16:37"
+   },
+   {
+    "tcdd": "YENİFAKILI",
+    "name": "Yenifakılı",
+    "a": "16:53",
+    "d": "16:55"
+   },
+   {
+    "tcdd": "HİMMETDEDE",
+    "name": "Himmetdede",
+    "a": "17:33",
+    "d": "17:34"
+   },
+   {
+    "tcdd": "BOĞAZKÖPRÜ",
+    "name": "Boğazköprü",
+    "a": "18:08",
+    "d": "18:26"
+   },
+   {
+    "tcdd": "KAYSERİ",
+    "name": "Kayseri",
+    "a": "18:43",
+    "d": "18:58"
+   },
+   {
+    "tcdd": "SARIOĞLAN",
+    "name": "Sarıoğlan",
+    "a": "19:57",
+    "d": "19:58"
+   },
+   {
+    "tcdd": "KARAÖZÜ",
+    "name": "Karaözü",
+    "a": "20:10",
+    "d": "20:11"
+   },
+   {
+    "tcdd": "YENİÇUBUK",
+    "name": "Yeniçubuk",
+    "a": "20:26",
+    "d": "20:27"
+   },
+   {
+    "tcdd": "ŞARKIŞLA",
+    "name": "Şarkışla",
+    "a": "20:59",
+    "d": "21:00"
+   },
+   {
+    "tcdd": "HANLI",
+    "name": "Hanlı",
+    "a": "21:21",
+    "d": "21:23"
+   },
+   {
+    "tcdd": "BEDİRLİ",
+    "name": "Bedirli",
+    "a": "21:39",
+    "d": "21:40"
+   },
+   {
+    "tcdd": "KALIN",
+    "name": "Kalın",
+    "a": "22:05",
+    "d": "22:06"
+   },
+   {
+    "tcdd": "SİVAS",
+    "name": "Sivas",
+    "a": "22:29",
+    "d": "22:53"
+   },
+   {
+    "tcdd": "BOSTANKAYA",
+    "name": "Bostankaya",
+    "a": "23:19",
+    "d": "23:24"
+   },
+   {
+    "tcdd": "YENİKANGAL",
+    "name": "Yenikangal",
+    "a": "00:17",
+    "d": "00:18"
+   },
+   {
+    "tcdd": "ÇETİNKAYA",
+    "name": "Çetinkaya",
+    "a": "00:36",
+    "d": "00:41"
+   },
+   {
+    "tcdd": "DEMİRİZ",
+    "name": "Demiriz",
+    "a": "00:59",
+    "d": "01:00"
+   },
+   {
+    "tcdd": "AKÇAMAĞARA",
+    "name": "Akçamağara",
+    "a": "01:09",
+    "d": "01:10"
+   },
+   {
+    "tcdd": "AKGEDİK",
+    "name": "Akgedik",
+    "a": "01:17",
+    "d": "01:19"
+   },
+   {
+    "tcdd": "HEKİMHAN",
+    "name": "Hekimhan",
+    "a": "02:03",
+    "d": "02:04"
+   },
+   {
+    "tcdd": "YAZIHAN",
+    "name": "Yazıhan",
+    "a": "02:44",
+    "d": "02:45"
+   },
+   {
+    "tcdd": "MALATYA",
+    "name": "Malatya",
+    "a": "03:22",
+    "d": "03:51"
+   },
+   {
+    "tcdd": "BATTALGAZİ",
+    "name": "Battalgazi",
+    "a": "04:05",
+    "d": "04:06"
+   },
+   {
+    "tcdd": "FIRAT",
+    "name": "Fırat",
+    "a": "04:18",
+    "d": "04:22"
+   },
+   {
+    "tcdd": "GEMİCİ",
+    "name": "Gemici",
+    "a": "04:33",
+    "d": "04:34"
+   },
+   {
+    "tcdd": "KUŞSARAYI",
+    "name": "Kuşsarayı",
+    "a": "04:46",
+    "d": "04:47"
+   },
+   {
+    "tcdd": "PINARLI",
+    "name": "Pınarlı",
+    "a": "05:03",
+    "d": "05:05"
+   },
+   {
+    "tcdd": "BASKİL",
+    "name": "Baskil",
+    "a": "05:27",
+    "d": "05:29"
+   },
+   {
+    "tcdd": "ŞEFKAT",
+    "name": "Şefkat",
+    "a": "05:49",
+    "d": "05:50"
+   },
+   {
+    "tcdd": "YOLÇATI",
+    "name": "Yolçatı",
+    "a": "06:05",
+    "d": "06:07"
+   },
+   {
+    "tcdd": "ELAZIĞ",
+    "name": "Elazığ",
+    "a": "06:33",
+    "d": "07:10"
+   },
+   {
+    "tcdd": "YURT",
+    "name": "Yurt",
+    "a": "07:32",
+    "d": "07:33"
+   },
+   {
+    "tcdd": "ÇAĞLAR",
+    "name": "Çağlar",
+    "a": "07:43",
+    "d": "07:44"
+   },
+   {
+    "tcdd": "MURATBAĞI",
+    "name": "Muratbağı",
+    "a": "08:22",
+    "d": "08:23"
+   },
+   {
+    "tcdd": "PALU",
+    "name": "Palu",
+    "a": "08:40",
+    "d": "08:41"
+   },
+   {
+    "tcdd": "BEYHAN",
+    "name": "Beyhan",
+    "a": "09:09",
+    "d": "09:10"
+   },
+   {
+    "tcdd": "ARINDIK",
+    "name": "Arındık",
+    "a": "09:25",
+    "d": "09:26"
+   },
+   {
+    "tcdd": "EKEREK",
+    "name": "Ekerek",
+    "a": "09:30",
+    "d": "09:31"
+   },
+   {
+    "tcdd": "AKBULUT",
+    "name": "Akbulut",
+    "a": "09:37",
+    "d": "09:38"
+   },
+   {
+    "tcdd": "SUVEREN",
+    "name": "Suveren",
+    "a": "09:44",
+    "d": "09:45"
+   },
+   {
+    "tcdd": "GENÇ",
+    "name": "Genç",
+    "a": "10:05",
+    "d": "10:06"
+   },
+   {
+    "tcdd": "KEPÇELİ",
+    "name": "Kepçeli",
+    "a": "10:33",
+    "d": "10:34"
+   },
+   {
+    "tcdd": "UYANIK",
+    "name": "Uyanık",
+    "a": "10:40",
+    "d": "10:41"
+   },
+   {
+    "tcdd": "BOZKANAT",
+    "name": "Bozkanat",
+    "a": "10:44",
+    "d": "10:45"
+   },
+   {
+    "tcdd": "OYMAPINAR",
+    "name": "Oymapınar",
+    "a": "10:57",
+    "d": "10:58"
+   },
+   {
+    "tcdd": "ASMAKAYA",
+    "name": "Asmakaya",
+    "a": "11:19",
+    "d": "11:20"
+   },
+   {
+    "tcdd": "KURT",
+    "name": "Kurt",
+    "a": "11:43",
+    "d": "11:44"
+   },
+   {
+    "tcdd": "MUŞ",
+    "name": "Muş",
+    "a": "12:07",
+    "d": "12:11"
+   },
+   {
+    "tcdd": "SICAKSU",
+    "name": "Sıcaksu",
+    "a": "13:14",
+    "d": "13:15"
+   },
+   {
+    "tcdd": "RAHOVA",
+    "name": "Rahova",
+    "a": "13:43",
+    "d": "13:44"
+   },
+   {
+    "tcdd": "TATVAN GAR",
+    "name": "Tatvan Gar",
+    "a": "13:59",
     "d": null
    }
   ]
