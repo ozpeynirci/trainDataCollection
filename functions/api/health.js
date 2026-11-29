@@ -1,26 +1,56 @@
 // Veri toplayıcının sağlık kayıtları.
-// POST: toplayıcı her TCDD sorgusunun sonucunu gönderir (x-push-secret gerekir).
+// POST: toplayıcı her TCDD sorgusunun sonucunu ve turun çalıştığı makineyi gönderir (x-push-secret gerekir).
 // GET : yönetim paneli için özet (Authorization: Bearer gerekir).
 import { db, same } from "../../lib/db.js";
 import { requireAdmin } from "../../lib/auth.js";
 
-const KEEP_MS = 7 * 86400000;
-const clip = (v, n) => v == null ? null : String(v).slice(0, n);
+const KEEP_MS = 7 * 86400000, KEEP_MACHINES_MS = 60 * 86400000;
+const clip = (v, n) => v == null || v === "" ? null : String(v).slice(0, n);
+const int = v => Number.isFinite(+v) ? Math.round(+v) : null;
+const isSys = st => typeof st === "string" && st.startsWith("(");
+// IP bloğu: IPv4 için ilk iki sekizli (a.b.x.x), IPv6 için ilk dört grup
+const netOf = ip => !ip ? null : ip.includes(":") ? ip.split(":").slice(0, 4).join(":") + "::/64" : ip.split(".").slice(0, 2).join(".") + ".x.x";
 
 export async function onRequestPost({ request, env }) {
   const secret = env.PUSH_SECRET;
   if (!secret) return new Response("PUSH_SECRET tanımlı değil", { status: 503 });
   if (!same(request.headers.get("x-push-secret") || "", secret)) return new Response("Forbidden", { status: 403 });
   let body; try { body = await request.json(); } catch { return new Response("Bad JSON", { status: 400 }); }
-  const list = (Array.isArray(body?.events) ? body.events : []).slice(0, 100);
+  const list = (Array.isArray(body?.events) ? body.events : []).slice(0, 100).filter(e => e && Number.isFinite(+e.ts));
   const run = clip(body?.run, 40), now = Date.now();
-  const D = await db(env);
-  const stmts = list.filter(e => e && Number.isFinite(+e.ts)).map(e =>
-    D.prepare("INSERT INTO health (ts, ok, ms, tr, st, err, run) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .bind(Math.min(+e.ts, now), e.ok ? 1 : 0, Number.isFinite(+e.ms) ? Math.round(+e.ms) : null, clip(e.tr, 60), clip(e.st, 60), clip(e.err, 200), run));
+  const D = await db(env), stmts = [];
+  const m = body?.machine;
+  if (run && m && typeof m === "object") stmts.push(D.prepare(
+    `INSERT INTO machines (run, ts, last, label, hop, os, image, cpu, cores, mem, ip, net, colo, cc, region, vm) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+     ON CONFLICT(run) DO UPDATE SET label=excluded.label, hop=excluded.hop, os=excluded.os, image=excluded.image, cpu=excluded.cpu, cores=excluded.cores,
+       mem=excluded.mem, ip=excluded.ip, net=excluded.net, colo=excluded.colo, cc=excluded.cc, region=excluded.region, vm=excluded.vm`)
+    .bind(run, now, now, clip(m.label, 40), int(m.hop), clip(m.os, 40), clip(m.image, 60), clip(m.cpu, 80), int(m.cores), int(m.mem),
+      clip(m.ip, 45), netOf(clip(m.ip, 45)), clip(m.colo, 8), clip(m.cc, 4), clip(m.region, 40), clip(m.vm, 40)));
+  let ok = 0, fail = 0, ms = 0, blocked = 0;
+  for (const e of list) {
+    stmts.push(D.prepare("INSERT INTO health (ts, ok, ms, tr, st, err, run) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(Math.min(+e.ts, now), e.ok ? 1 : 0, int(e.ms), clip(e.tr, 60), clip(e.st, 60), clip(e.err, 200), run));
+    if (e.st === "(makine engelli)") blocked = 1;
+    if (isSys(e.st)) continue;
+    if (e.ok) { ok++; ms += int(e.ms) || 0; } else fail++;
+  }
+  if (run) stmts.push(D.prepare("UPDATE machines SET ok = ok + ?, fail = fail + ?, ms = ms + ?, blocked = MAX(blocked, ?), last = ? WHERE run = ?").bind(ok, fail, ms, blocked, now, run));
   stmts.push(D.prepare("DELETE FROM health WHERE ts < ?").bind(now - KEEP_MS));
+  stmts.push(D.prepare("DELETE FROM machines WHERE ts < ?").bind(now - KEEP_MACHINES_MS));
   await D.batch(stmts);
-  return Response.json({ saved: stmts.length - 1 });
+  return Response.json({ saved: list.length });
+}
+
+// makineleri bir özelliğe göre grupla: tur sayısı, sorgu başarısı, engellenme
+function groupBy(rows, key) {
+  const g = {};
+  for (const r of rows) {
+    const k = key(r) || "bilinmiyor";
+    const o = g[k] ||= { key: k, runs: 0, blocked: 0, ok: 0, fail: 0, ms: 0 };
+    o.runs++; o.blocked += r.blocked ? 1 : 0; o.ok += r.ok; o.fail += r.fail; o.ms += r.ms;
+  }
+  return Object.values(g).map(o => ({ ...o, rate: o.ok + o.fail ? o.ok / (o.ok + o.fail) : null, avgMs: o.ok ? Math.round(o.ms / o.ok) : null }))
+    .sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1) || b.runs - a.runs);
 }
 
 export async function onRequestGet({ request, env }) {
@@ -29,22 +59,27 @@ export async function onRequestGet({ request, env }) {
   const D = await db(env), now = Date.now(), H = 3600000, TR = 3 * H;
   const curHour = Math.floor((now + TR) / H);                 // Türkiye saatine göre saat dilimi
   const from = (curHour - hours + 1) * H - TR;
-  const { results } = await D.prepare("SELECT ts, ok, ms FROM health WHERE ts >= ?").bind(from).all();
+  const { results } = await D.prepare("SELECT ts, ok, ms, st FROM health WHERE ts >= ?").bind(from).all();
   const buckets = Array.from({ length: hours }, (_, i) => ({ t: (curHour - hours + 1 + i) * H - TR, ok: 0, fail: 0 }));
   let ok = 0, fail = 0, msSum = 0, msN = 0;
   for (const r of results) {
+    if (isSys(r.st)) continue;
     const i = Math.floor((r.ts + TR) / H) - (curHour - hours + 1); if (i < 0 || i >= hours) continue;
     if (r.ok) { buckets[i].ok++; ok++; if (r.ms != null) { msSum += r.ms; msN++; } } else { buckets[i].fail++; fail++; }
   }
-  const [lastOk, lastFail, lastPush, recent] = await Promise.all([
-    D.prepare("SELECT MAX(ts) AS t FROM health WHERE ok = 1").first(),
-    D.prepare("SELECT MAX(ts) AS t FROM health WHERE ok = 0").first(),
+  const [lastOk, lastFail, lastPush, recent, mach] = await Promise.all([
+    D.prepare("SELECT MAX(ts) AS t FROM health WHERE ok = 1 AND st NOT LIKE '(%'").first(),
+    D.prepare("SELECT MAX(ts) AS t FROM health WHERE ok = 0 AND st NOT LIKE '(%'").first(),
     D.prepare("SELECT MAX(updated) AS t FROM trains").first(),
     D.prepare("SELECT ts, ok, ms, tr, st, err, run FROM health ORDER BY ts DESC LIMIT 80").all(),
+    D.prepare("SELECT * FROM machines ORDER BY ts DESC LIMIT 500").all(),
   ]);
+  const M = mach.results;
   return Response.json({
     now, hours: buckets, ok, fail, avgMs: msN ? Math.round(msSum / msN) : null,
     lastOk: lastOk?.t || null, lastFail: lastFail?.t || null, lastPush: lastPush?.t || null,
     recent: recent.results,
+    machines: M.slice(0, 30),
+    byLabel: groupBy(M, r => r.label), byRegion: groupBy(M, r => r.region || r.colo), byNet: groupBy(M, r => r.net), byCpu: groupBy(M, r => r.cpu),
   }, { headers: { "cache-control": "no-store" } });
 }
