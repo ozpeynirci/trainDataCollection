@@ -42,7 +42,7 @@ ANCHORS = {  # (lat, lon) yaklaşık
   "KARS": (40.6100, 43.1000),
   # İstanbul – Eskişehir (Ankara Ekspresi)
   "BOZÜYÜK": (39.9070, 30.0370), "BİLECİK": (40.1430, 29.9790), "ARİFİYE": (40.7130, 30.3630),
-  "KARAMAN": (37.1935, 33.2156), "ÇUMRA": (37.5737, 32.7747), "SELÇUKLU YHT (KONYA)": (37.9480, 32.4950),
+  "KARAMAN": (37.1935, 33.2156), "ÇUMRA": (37.5737, 32.7747), "SELÇUKLU YHT (KONYA)": (37.9300, 32.5250),
   "BİLECİK YHT": (40.1500, 29.9790), "BOZÜYÜK YHT": (39.9150, 30.0400),
   "İZMİT YHT": (40.7630, 29.9270), "GEBZE": (40.8020, 29.4320), "İSTANBUL(PENDİK)": (40.8780, 29.2330),
   "İSTANBUL(BOSTANCI)": (40.9510, 29.0940), "İSTANBUL(SÖĞÜTLÜÇEŞME)": (40.9910, 29.0390),
@@ -78,10 +78,53 @@ LINES = {  # hat -> (ileri yön treni, geri yön treni)
   "van-golu": ("22012", None),
   "karaman-yht": ("81340", "81341"),
 }
-# Natural Earth'te olmayan hızlı tren hatları: çapa çifti -> ara noktalar (lat, lon).
-# İlk nokta raya oturtulur (oraya kadar ray izlenir), sonrası düz çizilir.
-VIA = {
-  ("ESKİŞEHİR", "SELÇUKLU YHT (KONYA)"): [(39.600, 32.080), (39.300, 32.300), (38.750, 32.500), (38.250, 32.520)],
+# Natural Earth'te olmayan hızlı tren hatları: çapa çifti -> ara noktalar (lat, lon), olduğu gibi çizilir.
+VIA = {  # Eskişehir–Konya YHT: OpenStreetMap "İstanbul - Karaman YHT Hattı" (rel. 18652773), sadeleştirilmiş
+  ("ESKİŞEHİR", "SELÇUKLU YHT (KONYA)"): [
+    (39.7817,30.5185),
+    (39.8062,30.7279),
+    (39.8060,30.7748),
+    (39.7795,30.9073),
+    (39.7570,30.9566),
+    (39.7557,31.0290),
+    (39.7046,31.1622),
+    (39.7048,31.2127),
+    (39.6820,31.3444),
+    (39.6916,31.3853),
+    (39.6874,31.4278),
+    (39.6976,31.4852),
+    (39.7100,31.5066),
+    (39.7434,31.5340),
+    (39.7540,31.5778),
+    (39.7441,31.6045),
+    (39.7132,31.6285),
+    (39.6971,31.6543),
+    (39.6856,31.7969),
+    (39.6644,31.8640),
+    (39.6645,31.9140),
+    (39.6491,31.9476),
+    (39.6011,31.9709),
+    (39.5576,32.0175),
+    (39.4911,31.9992),
+    (39.3663,32.0089),
+    (39.3332,32.0322),
+    (39.2920,32.0977),
+    (39.1752,32.1694),
+    (39.0232,32.1615),
+    (38.8709,32.2191),
+    (38.7800,32.2274),
+    (38.7573,32.2439),
+    (38.7274,32.2851),
+    (38.7065,32.2978),
+    (38.6806,32.2983),
+    (38.6245,32.2786),
+    (38.5878,32.2843),
+    (38.4250,32.3899),
+    (38.3218,32.5145),
+    (38.1153,32.6271),
+    (38.0902,32.6276),
+    (37.9749,32.5782),
+    (37.9275,32.5288)],
 }
 
 def is_km(n): return n.startswith("KM.")
@@ -164,15 +207,8 @@ def build_line(fwd_no, back_no):
         la1, lo1 = ANCHORS[a]; la2, lo2 = ANCHORS[b]
         if (a, b) in VIA or (b, a) in VIA:
             vs = VIA.get((a, b)) or list(reversed(VIA[(b, a)]))
-            fwdv = (a, b) in VIA
-            # raya oturan uç: ileri yönde ilk ara nokta, ters yönde son ara nokta
-            if fwdv:
-                path = nx.shortest_path(G, nearest_node(la1, lo1), nearest_node(*vs[0]), weight="w")
-                seg = [(lo1, la1)] + list(path) + [(lo, la) for la, lo in vs[1:]] + [(lo2, la2)]
-            else:
-                path = nx.shortest_path(G, nearest_node(*vs[-1]), nearest_node(la2, lo2), weight="w")
-                seg = [(lo1, la1)] + [(lo, la) for la, lo in vs[:-1]] + list(path) + [(lo2, la2)]
-            report.append(f"{a}->{b}: ray+hızlı hat")
+            seg = [(lo1, la1)] + [(lo, la) for la, lo in vs] + [(lo2, la2)]
+            report.append(f"{a}->{b}: OSM hızlı hat")
             if route and route[-1] == seg[0]: seg = seg[1:]
             route += seg; continue
         na, nb = nearest_node(la1, lo1), nearest_node(la2, lo2)
