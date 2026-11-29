@@ -25,7 +25,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
-    timeout-minutes: 70
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,4 +48,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUNNER_LABEL: ${{ inputs.runner || 'ubuntu-latest' }}
           HOP: ${{ inputs.hop || '0' }}
+          LOOP_MIN: "180"           # çalışan makinede 3 saat kal; saat başı tetik bu sırada kuyrukta bekler
         run: node scrape.mjs --loop
