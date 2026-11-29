@@ -38,6 +38,19 @@ async function previousStatus() {
 // ---- TCDD sayfası ----
 let page, lastQueryAt = 0;
 const cache = new Map();   // "İSTASYON|mod" -> { trenNo: [hücreler] }
+// ---- sağlık kayıtları: her TCDD sorgusunun sonucu siteye gönderilir (yönetim → Sağlık) ----
+const RUN = process.env.GITHUB_RUN_NUMBER ? `#${process.env.GITHUB_RUN_NUMBER}` : "yerel";
+const HEALTH = [];
+const health = (ok, extra = {}) => HEALTH.push({ ts: Date.now(), ok: ok ? 1 : 0, ...extra });
+async function flushHealth() {
+  if (DRY || !SITE || !SECRET || !HEALTH.length) return;
+  const events = HEALTH.splice(0, 100);
+  try {
+    const r = await fetch(SITE + "/api/health", { method: "POST", headers: { "content-type": "application/json", "x-push-secret": SECRET }, body: JSON.stringify({ run: RUN, events }) });
+    if (!r.ok) log(`  sağlık kaydı gönderilemedi: ${r.status}`);
+  } catch (e) { log("  sağlık kaydı gönderilemedi:", e.message); }
+}
+
 async function stationRows(browser, name, mode) {
   const key = `${name}|${mode}`;
   const hit = cache.get(key);
@@ -82,9 +95,10 @@ async function stationRows(browser, name, mode) {
 function makeQuery(browser, T) {
   return async i => {
     const mode = i === T.LAST ? "Gelen Seferler" : "Giden Seferler";
-    let rows;
-    try { rows = await stationRows(browser, T.stops[i].tcdd, mode); }
+    let rows; const q0 = Date.now(), tr = `${T.no} ${T.name}`;
+    try { rows = await stationRows(browser, T.stops[i].tcdd, mode); health(true, { ms: Date.now() - q0, tr, st: T.stops[i].tcdd }); }
     catch (e) {
+      health(false, { ms: Date.now() - q0, tr, st: T.stops[i].tcdd, err: e.message.split("\n")[0] });
       log(`  ${T.stops[i].tcdd}: hata (${e.message.split("\n")[0]})`);
       try { await page?.close(); } catch {} page = null;
       return { kind: "unknown" };
@@ -170,7 +184,8 @@ async function check(browser, { T, service, elapsed, delay }) {
     try {
       const res = await fetch(SITE + "/api/push", { method: "POST", headers: { "content-type": "application/json", "x-push-secret": SECRET }, body: JSON.stringify({ statuses: [s] }) });
       log(`  siteye gönderildi: ${res.status}`);
-    } catch (e) { log("  siteye gönderilemedi:", e.message); }
+      if (!res.ok) health(false, { tr: `${T.no} ${T.name}`, st: "(siteye gönderim)", err: `HTTP ${res.status}` });
+    } catch (e) { log("  siteye gönderilemedi:", e.message); health(false, { tr: `${T.no} ${T.name}`, st: "(siteye gönderim)", err: e.message }); }
   }
 }
 
@@ -188,11 +203,12 @@ try {
     const plan = services.map(x => { const st = STATE.get(`${x.T.no}|${x.service}`);
       const due = st && st.skipUntil > now ? st.skipUntil : dueAt(x.T, x.service, st);
       return { x, due: LOOP ? due : 0 }; }).sort((a, b) => a.due - b.due);
-    if (firstRound) { log(`${services.length} aktif sefer`); firstRound = false; }
+    if (firstRound) { log(`${services.length} aktif sefer`); firstRound = false; health(true, { st: "(tur başladı)", tr: `${services.length} aktif sefer` }); await flushHealth(); }
     const todo = plan.filter(p => p.due <= now);
     for (const { x } of todo) {
       if (LOOP && Date.now() > deadline) break;
-      try { await check(browser, x); } catch (e) { log(`  ${x.T.no}: beklenmeyen hata ${e.message}`); }
+      try { await check(browser, x); } catch (e) { log(`  ${x.T.no}: beklenmeyen hata ${e.message}`); health(false, { tr: `${x.T.no} ${x.T.name}`, err: "beklenmeyen: " + e.message }); }
+      await flushHealth();
     }
     if (!LOOP || Date.now() > deadline) break;
     const next = plan.find(p => p.due > now)?.due ?? now + 60000;
@@ -200,4 +216,4 @@ try {
     if (!todo.length) log(`sıradaki kontrol ${Math.max(0, Math.round((next - Date.now()) / 60000))} dk sonra`);
     await sleep(wait);
   }
-} finally { await browser.close(); log("bitti"); }
+} finally { health(true, { st: "(tur bitti)" }); await flushHealth(); await browser.close(); log("bitti"); }
