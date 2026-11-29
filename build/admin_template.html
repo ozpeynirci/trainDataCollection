@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Peronda · Yönetim</title>
 <style>
-  :root{ --bg:#f3f4f6; --card:#fff; --ink:#18212c; --ink2:#3d4752; --mute:#677283; --line:#e3e7ec; --grid:#eef1f4; --bar:#2a62c9; --barh:#1b4ea8; --err:#c0392b; }
-  @media (prefers-color-scheme:dark){ :root{ --bg:#0f1318; --card:#181e26; --ink:#e6eaf0; --ink2:#c3cad3; --mute:#95a0ad; --line:#2a323d; --grid:#222a33; --bar:#5b8ff0; --barh:#86acf5; --err:#ff7a6b; } }
+  :root{ --bg:#f3f4f6; --card:#fff; --ink:#18212c; --ink2:#3d4752; --mute:#677283; --line:#e3e7ec; --grid:#eef1f4; --bar:#2a62c9; --barh:#1b4ea8; --err:#c0392b; --ok:#1f9d55; --warn:#d48806; }
+  @media (prefers-color-scheme:dark){ :root{ --bg:#0f1318; --card:#181e26; --ink:#e6eaf0; --ink2:#c3cad3; --mute:#95a0ad; --line:#2a323d; --grid:#222a33; --bar:#5b8ff0; --barh:#86acf5; --err:#ff7a6b; --ok:#3fbf7f; --warn:#f0b43c; } }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
   button,input{font:inherit;color:inherit}
@@ -52,6 +52,21 @@
   .row .track{grid-column:1 / -1;height:6px;background:var(--grid);border-radius:3px;overflow:hidden}
   .row .track i{display:block;height:100%;background:var(--bar);border-radius:3px}
   .empty{color:var(--mute);font-size:13.5px;padding:6px 0}
+  .hstat{display:flex;align-items:center;gap:14px;padding:16px 18px;margin-bottom:10px}
+  .light{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:0 0 0 5px color-mix(in srgb,currentColor 18%,transparent);background:currentColor}
+  .light.ok{color:var(--ok)} .light.warn{color:var(--warn)} .light.bad{color:var(--err)}
+  .hstat b{font-size:17px} .hstat .sub{margin-top:2px}
+  .legend{display:flex;gap:14px;font-size:12.5px;color:var(--mute);margin:-4px 0 8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .seg-ok{fill:var(--ok)} .seg-fail{fill:var(--err)}
+  .log{width:100%;border-collapse:collapse;font-size:13px}
+  .log th{text-align:left;color:var(--mute);font-weight:500;font-size:12px;padding:4px 8px;border-bottom:1px solid var(--line)}
+  .log td{padding:5px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+  .log td.t{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute)}
+  .log td.r{white-space:nowrap;font-weight:600} .log td.r.ok{color:var(--ok)} .log td.r.bad{color:var(--err)}
+  .log td.e{color:var(--mute);word-break:break-word}
+  .log tr.sys td{background:color-mix(in srgb,var(--bar) 6%,transparent)}
+  .logwrap{max-height:520px;overflow:auto}
   .foot{color:var(--mute);font-size:12.5px;margin-top:14px;line-height:1.6}
   .foot label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
   table.sr{position:absolute;left:-9999px}
@@ -102,7 +117,7 @@
   <div id="app" hidden>
     <header>
       <div><h1>Peronda · Yönetim</h1><div class="sub" id="updated">–</div></div>
-      <div class="tabs" id="tabs"><button data-t="stats" class="on">İstatistik</button><button data-t="trains">Trenler</button></div>
+      <div class="tabs" id="tabs"><button data-t="stats" class="on">İstatistik</button><button data-t="trains">Trenler</button><button data-t="health">Sağlık</button></div>
       <div class="tools">
         <div class="chips" id="range">
           <button data-d="1">Bugün</button><button data-d="7" class="on">7 gün</button><button data-d="30">30 gün</button><button data-d="90">90 gün</button>
@@ -117,6 +132,22 @@
       <div id="lines"></div>
       <div class="foot">Kapalı trenler sitede görünmez ve TCDD'den sorgulanmaz. Değişiklik, kaydettikten sonra en geç bir dakika içinde sitede, bir sonraki turda veri toplayıcıda geçerli olur.</div>
     </div>
+    <div id="healthTab" hidden>
+      <div class="card hstat"><span class="light" id="hLight"></span><div><b id="hTitle">–</b><div class="sub" id="hSub"></div></div></div>
+      <div class="kpis">
+        <div class="card kpi"><div class="k">Son başarılı sorgu</div><div class="v" id="hLastOk">–</div><div class="d" id="hLastOkD"></div></div>
+        <div class="card kpi"><div class="k">Siteye son veri</div><div class="v" id="hLastPush">–</div><div class="d" id="hLastPushD"></div></div>
+        <div class="card kpi"><div class="k">Başarı oranı · 24 sa</div><div class="v" id="hRate">–</div><div class="d" id="hRateD"></div></div>
+        <div class="card kpi"><div class="k">Ortalama sorgu süresi</div><div class="v" id="hMs">–</div><div class="d">başarılı sorgular · 24 sa</div></div>
+      </div>
+      <div class="grid">
+        <div class="card panel wide"><h3>TCDD sorguları <small>saat başına · Türkiye saati · son 24 saat</small></h3>
+          <div class="legend"><span><i style="background:var(--ok)"></i>başarılı</span><span><i style="background:var(--err)"></i>başarısız</span></div>
+          <div class="chart" id="hChart"></div></div>
+        <div class="card panel wide"><h3>Son kayıtlar <small>en yeni üstte</small></h3><div class="logwrap" id="hLog"></div></div>
+      </div>
+    </div>
+
     <div id="statsTab">
     <div class="kpis">
       <div class="card kpi"><div class="k">Ziyaret</div><div class="v" id="kVisits">–</div><div class="d" id="kVisitsD"></div></div>
@@ -175,10 +206,11 @@ $("lf").onsubmit = async e => { e.preventDefault(); $("lerr").textContent="";
   const t = await r.json(); TOK=t.token; sessionStorage.setItem("rayda_tok", JSON.stringify(t)); $("pw").value=""; enter(); };
 $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { TAB=b.dataset.t;
   $("tabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
-  $("statsTab").hidden = TAB!=="stats"; $("trainsTab").hidden = TAB!=="trains";
+  $("statsTab").hidden = TAB!=="stats"; $("trainsTab").hidden = TAB!=="trains"; $("healthTab").hidden = TAB!=="health";
+  if (TAB==="health") loadHealth();
   $("range").style.display = TAB==="stats" ? "" : "none"; if (TAB==="stats" && DATA) render(); });
 $("logout").onclick = () => logout();
-$("refresh").onclick = () => { load(); loadConfig(); };
+$("refresh").onclick = () => { load(); loadConfig(); if (TAB==="health") loadHealth(); };
 $("range").querySelectorAll("button").forEach(b => b.onclick = () => { $("range").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); DAYS=+b.dataset.d; load(); });
 function syncNotrack(){ try{ $("notrack").checked = localStorage.getItem("tt_admin")==="1"; }catch(_){} }
 $("notrack").onchange = e => { try{ localStorage.setItem("tt_admin", e.target.checked ? "1" : "0"); }catch(_){} };
@@ -257,7 +289,72 @@ function render(){
   rows($("refs"), topN(refs, 8));
 }
 
-let rzT; addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if (DATA) render(); }, 150); });
+let rzT; addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if (DATA) render(); if (HDATA && TAB==="health") renderHealth(); }, 150); });
+
+// ---- Sağlık: veri toplayıcının TCDD sorguları ----
+let HDATA = null, hTimer = null;
+const hhmm = t => new Date(t).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
+const hhmmss = t => new Date(t).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/Istanbul" });
+const ago = (t, now) => { if (!t) return "hiç yok"; const m = Math.round((now - t) / 60000); return m < 1 ? "az önce" : m < 60 ? `${m} dk önce` : m < 1440 ? `${Math.floor(m/60)} sa ${m%60} dk önce` : `${Math.floor(m/1440)} gün önce`; };
+async function loadHealth(){
+  let r; try { r = await fetch("/api/health?hours=24", { headers: authH(), cache: "no-store" }); } catch (_) { $("hTitle").textContent = "Sunucuya ulaşılamadı"; return; }
+  if (r.status === 401) { logout("Oturumun süresi doldu, yeniden giriş yapın."); return; }
+  if (!r.ok) { $("hTitle").textContent = "Sağlık verisi alınamadı"; return; }
+  HDATA = await r.json(); renderHealth();
+  clearTimeout(hTimer); hTimer = setTimeout(() => { if (TAB === "health" && !document.hidden) loadHealth(); }, 60000);
+}
+function renderHealth(){
+  const d = HDATA, now = d.now;
+  const okAge = d.lastOk ? (now - d.lastOk) / 60000 : Infinity;
+  const recentFails = d.recent.slice(0, 6).filter(e => !e.ok && !String(e.st||"").startsWith("(")).length;
+  let cls, title;
+  if (okAge <= 15 && recentFails < 4) { cls = "ok"; title = "Veri akıyor"; }
+  else if (recentFails >= 4) { cls = "bad"; title = "TCDD sorguları hata veriyor"; }
+  else if (okAge <= 60) { cls = "warn"; title = "Veri gecikiyor"; }
+  else { cls = "bad"; title = d.lastOk ? "Veri gelmiyor" : "Henüz sağlık kaydı yok"; }
+  $("hLight").className = "light " + cls; $("hTitle").textContent = title;
+  const lastFailTxt = d.lastFail ? `son hata ${hhmm(d.lastFail)} (${ago(d.lastFail, now)})` : "kayıtlı hata yok";
+  $("hSub").textContent = `Son başarılı TCDD sorgusu: ${d.lastOk ? hhmm(d.lastOk) + " · " + ago(d.lastOk, now) : "–"} · ${lastFailTxt}`;
+  $("hLastOk").textContent = d.lastOk ? hhmm(d.lastOk) : "–"; $("hLastOkD").textContent = ago(d.lastOk, now);
+  $("hLastPush").textContent = d.lastPush ? hhmm(d.lastPush) : "–"; $("hLastPushD").textContent = ago(d.lastPush, now);
+  const tot = d.ok + d.fail;
+  $("hRate").textContent = tot ? "%" + Math.round(d.ok / tot * 100) : "–";
+  $("hRateD").textContent = tot ? `${nf.format(d.ok)} başarılı · ${nf.format(d.fail)} hatalı` : "son 24 saatte sorgu yok";
+  $("hMs").textContent = d.avgMs != null ? (d.avgMs / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " sn" : "–";
+  stacked($("hChart"), d.hours);
+  const rowsH = d.recent.map(e => { const sys = String(e.st||"").startsWith("(");
+    const res = e.ok ? (sys ? "" : "✓ tamam") : "✕ hata";
+    return `<tr class="${sys?"sys":""}"><td class="t">${hhmmss(e.ts)}</td><td class="r ${e.ok?"ok":"bad"}">${res}</td><td>${esc(e.st||"")}</td><td>${esc(e.tr||"")}</td><td class="t">${e.ms!=null?(e.ms/1000).toFixed(1)+" sn":""}</td><td class="e">${esc(e.err||"")}</td><td class="t">${esc(e.run||"")}</td></tr>`; }).join("");
+  $("hLog").innerHTML = d.recent.length ? `<table class="log"><tr><th>Saat</th><th>Sonuç</th><th>İstasyon</th><th>Tren</th><th>Süre</th><th>Hata</th><th>Tur</th></tr>${rowsH}</table>` : `<div class="empty">Henüz kayıt yok. Veri toplayıcının bir sonraki turunda kayıtlar burada görünür.</div>`;
+}
+// iki serili yığılmış sütun grafiği: başarılı (alt) + başarısız (üst)
+function stacked(el, hours){
+  const W = Math.max(260, Math.round(el.clientWidth || 600)), H = W < 500 ? 180 : 220, P = { l: 34, r: 6, t: 8, b: 24 };
+  const n = hours.length, max = Math.max(1, ...hours.map(h => h.ok + h.fail));
+  const step = niceStep(max), top = Math.ceil(max / step) * step;
+  const iw = W - P.l - P.r, ih = H - P.t - P.b, bw = iw / n, gap = Math.min(6, bw * 0.25), w = Math.max(1, bw - gap);
+  const y = v => P.t + ih - v / top * ih;
+  let g = "", hits = "";
+  for (let v = 0; v <= top; v += step) g += `<line class="gridl" x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${P.l-6}" y="${y(v)+4}" text-anchor="end">${nf.format(v)}</text>`;
+  const every = Math.ceil(n / 12);
+  hours.forEach((h, i) => {
+    const x = P.l + i * bw + gap / 2, hOk = ih * h.ok / top, hF = ih * h.fail / top;
+    if (h.ok) g += `<rect class="seg-ok" x="${x}" y="${y(h.ok)}" width="${w}" height="${Math.max(1.5,hOk)}" rx="${Math.min(3,w/2)}"/>`;
+    if (h.fail) g += `<rect class="seg-fail" x="${x}" y="${y(h.ok + h.fail) + (h.ok?2:0)}" width="${w}" height="${Math.max(1.5,hF-(h.ok?2:0))}" rx="${Math.min(3,w/2)}"/>`;
+    hits += `<rect class="hit" x="${P.l+i*bw}" y="${P.t}" width="${bw}" height="${ih}" fill="transparent" data-i="${i}"/>`;
+    if (i % every === 0) g += `<text class="axis" x="${x+w/2}" y="${H-6}" text-anchor="middle">${hhmm(h.t).slice(0,2)}</text>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Saat başına TCDD sorguları">${g}${hits}</svg><div class="tip"></div>
+    <table class="sr"><tr><th>Saat</th><th>Başarılı</th><th>Başarısız</th></tr>${hours.map(h=>`<tr><td>${hhmm(h.t)}</td><td>${h.ok}</td><td>${h.fail}</td></tr>`).join("")}</table>`;
+  const tip = el.querySelector(".tip"), svg = el.querySelector("svg");
+  el.querySelectorAll(".hit").forEach(hz => {
+    const show = () => { const i = +hz.dataset.i, h = hours[i], r = svg.getBoundingClientRect(), k = r.width / W;
+      tip.textContent = `${hhmm(h.t)}–${hhmm(h.t + 3599000)}: ${h.ok} başarılı · ${h.fail} hatalı`;
+      tip.style.left = ((P.l + i * bw + bw / 2) * k) + "px"; tip.style.top = (y(h.ok + h.fail) * k) + "px"; tip.style.opacity = 1; };
+    hz.addEventListener("mouseenter", show); hz.addEventListener("click", show);
+    hz.addEventListener("mouseleave", () => { tip.style.opacity = 0; });
+  });
+}
 
 // ---- Trenler: hangi seferler takip edilsin ----
 let ENABLED = null, SAVED = "";
