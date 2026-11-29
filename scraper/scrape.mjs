@@ -39,15 +39,33 @@ async function previousStatus() {
 let page, lastQueryAt = 0;
 const cache = new Map();   // "İSTASYON|mod" -> { trenNo: [hücreler] }
 // ---- sağlık kayıtları: her TCDD sorgusunun sonucu siteye gönderilir (yönetim → Sağlık) ----
-const RUN = process.env.GITHUB_RUN_NUMBER ? `#${process.env.GITHUB_RUN_NUMBER}` : "yerel";
+const RUN = process.env.GITHUB_RUN_NUMBER ? `#${process.env.GITHUB_RUN_NUMBER}` : (process.env.RUN_LABEL || "yerel");
 const HEALTH = [];
+let MACHINE = null, machineSent = false;
+// Bu turun çalıştığı makine: GitHub makine tipi, IP, Cloudflare'in gördüğü bölge, işlemci, bellek
+async function machineInfo() {
+  const os = await import("node:os");
+  const cpus = os.cpus() || [];
+  const m = { label: process.env.RUNNER_LABEL || (process.env.GITHUB_ACTIONS ? "github" : "yerel"), hop: HOP,
+    os: `${os.platform()} ${os.arch()}`, image: [process.env.ImageOS, process.env.ImageVersion].filter(Boolean).join(" ") || null,
+    cpu: cpus[0]?.model?.replace(/\s+/g, " ").trim() || null, cores: cpus.length || null, mem: Math.round(os.totalmem() / 1073741824) || null };
+  const get = async (url, opts = {}, ms = 4000) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+    try { const r = await fetch(url, { ...opts, signal: c.signal }); return r.ok ? await r.text() : null; } catch { return null; } finally { clearTimeout(t); } };
+  const trace = await get("https://www.cloudflare.com/cdn-cgi/trace");
+  if (trace) { const kv = Object.fromEntries(trace.trim().split("\n").map(l => l.split("="))); m.ip = kv.ip || null; m.colo = kv.colo || null; m.cc = kv.loc || null; }
+  // Azure bölgesi ve makine boyu (GitHub makinelerinde çoğu zaman erişilebilir; değilse boş kalır)
+  const imds = await get("http://169.254.169.254/metadata/instance/compute?api-version=2021-02-01", { headers: { Metadata: "true" } }, 1500);
+  if (imds) try { const j = JSON.parse(imds); m.region = j.location || null; m.vm = j.vmSize || null; } catch {}
+  return m;
+}
 const health = (ok, extra = {}) => HEALTH.push({ ts: Date.now(), ok: ok ? 1 : 0, ...extra });
 async function flushHealth() {
   if (DRY || !SITE || !SECRET || !HEALTH.length) return;
   const events = HEALTH.splice(0, 100);
   try {
-    const r = await fetch(SITE + "/api/health", { method: "POST", headers: { "content-type": "application/json", "x-push-secret": SECRET }, body: JSON.stringify({ run: RUN, events }) });
-    if (!r.ok) log(`  sağlık kaydı gönderilemedi: ${r.status}`);
+    const body = { run: RUN, events }; if (MACHINE && !machineSent) body.machine = MACHINE;
+    const r = await fetch(SITE + "/api/health", { method: "POST", headers: { "content-type": "application/json", "x-push-secret": SECRET }, body: JSON.stringify(body) });
+    if (!r.ok) log(`  sağlık kaydı gönderilemedi: ${r.status}`); else if (body.machine) machineSent = true;
   } catch (e) { log("  sağlık kaydı gönderilemedi:", e.message); }
 }
 
@@ -92,13 +110,21 @@ async function stationRows(browser, name, mode) {
   return rows;
 }
 
+// ---- engel algılama ----
+let runOk = 0, consecFail = 0;         // bu turdaki başarılı sorgular, art arda zaman aşımı
 function makeQuery(browser, T) {
+  let gaveUp = false;                   // erken vazgeçme: bu kontrolde bir sorgu düştüyse kalanları sorma
   return async i => {
+    if (gaveUp) return { kind: "skipped" };
     const mode = i === T.LAST ? "Gelen Seferler" : "Giden Seferler";
     let rows; const q0 = Date.now(), tr = `${T.no} ${T.name}`;
-    try { rows = await stationRows(browser, T.stops[i].tcdd, mode); health(true, { ms: Date.now() - q0, tr, st: T.stops[i].tcdd }); }
+    try { rows = await stationRows(browser, T.stops[i].tcdd, mode); health(true, { ms: Date.now() - q0, tr, st: T.stops[i].tcdd }); runOk++; consecFail = 0; }
     catch (e) {
-      health(false, { ms: Date.now() - q0, tr, st: T.stops[i].tcdd, err: e.message.split("\n")[0] });
+      gaveUp = true; consecFail++;
+      // hangi adımda takıldı? (istasyon listesi mi, sonuç tablosu mu…) teşhis için hata metnine ekle
+      const step = (e.message.match(/waiting for (?:locator\('([^']+)'\)|getByRole\(([^)]+)\))/) || []).slice(1).find(Boolean);
+      const where = !step ? "" : step.includes("dropdown-item") ? " [istasyon listesi gelmedi]" : step.includes("b-table") ? " [sonuç tablosu gelmedi]" : step.includes("Sorgula") ? " [sayfa açılmadı]" : ` [${step.slice(0, 40)}]`;
+      health(false, { ms: Date.now() - q0, tr, st: T.stops[i].tcdd, err: e.message.split("\n")[0] + where });
       log(`  ${T.stops[i].tcdd}: hata (${e.message.split("\n")[0]})`);
       try { await page?.close(); } catch {} page = null;
       return { kind: "unknown" };
@@ -125,6 +151,23 @@ function makeQuery(browser, T) {
 
 // ---- ana akış ----
 const LOOP = process.argv.includes("--loop");
+const HOP = Number(process.env.HOP || 0);                 // bu tur kaçıncı makine değişimi (saat başı 0'dan başlar)
+const MAX_HOPS = Number(process.env.MAX_HOPS || 3);
+// sırayla denenecek GitHub makine tipleri (her biri ayrı havuz, farklı IP aralıkları)
+const RUNNERS = (process.env.RUNNER_ROTATION || "ubuntu-latest,windows-latest,ubuntu-24.04-arm").split(",");
+const BLOCK_START = 3, BLOCK_MID = 5;   // tur başında 3, tur ortasında 5 art arda zaman aşımı = makine engelli
+async function requestNewMachine() {
+  const token = process.env.GH_TOKEN, repo = process.env.GITHUB_REPOSITORY;
+  if (!token || !repo || HOP >= MAX_HOPS) return false;
+  const cur = process.env.RUNNER_LABEL || RUNNERS[0], next = RUNNERS[(Math.max(0, RUNNERS.indexOf(cur)) + 1) % RUNNERS.length];
+  try {
+    const r = await fetch(`${process.env.GITHUB_API_URL || "https://api.github.com"}/repos/${repo}/actions/workflows/collect.yml/dispatches`, { method: "POST",
+      headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "content-type": "application/json" },
+      body: JSON.stringify({ ref: process.env.GITHUB_REF_NAME || "main", inputs: { hop: String(HOP + 1), runner: next } }) });
+    log(`yeni makine istendi (${next}, değişim ${HOP + 1}/${MAX_HOPS}): ${r.status}`);
+    return r.status === 204 ? next : false;
+  } catch (e) { log("yeni makine istenemedi:", e.message); return false; }
+}
 const LOOP_MIN = Number(process.env.LOOP_MIN || 50);
 const RECHECK_MIN = 45;          // istasyon geçişi gelmese de en geç bu kadar dakikada bir bak
 const AFTER_PASS_MIN = 2;        // TCDD "GİTTİ"yi geçişten 1–2 dk sonra yazıyor
@@ -191,7 +234,9 @@ async function check(browser, { T, service, elapsed, delay }) {
 
 const browser = await chromium.launch({ args: ["--no-sandbox"], ...(CHROME ? { executablePath: CHROME } : {}) });
 const t0 = Date.now(), deadline = t0 + LOOP_MIN * 60000;
-let enabled = null, enabledAt = 0, queriesAtStart = 0;
+let enabled = null, enabledAt = 0, queriesAtStart = 0, pausedUntil = 0;
+MACHINE = await machineInfo().catch(() => null);
+if (MACHINE) log(`makine: ${MACHINE.label} · ${MACHINE.os} · ${MACHINE.cpu || "?"} (${MACHINE.cores || "?"} çekirdek, ${MACHINE.mem || "?"} GB) · ${MACHINE.ip || "?"} · ${MACHINE.colo || "?"}${MACHINE.region ? " · " + MACHINE.region : ""} · değişim ${HOP}`);
 try {
   for (const [k, v] of Object.entries(await previousStatus())) STATE.set(k, v);
   let firstRound = true;
@@ -203,16 +248,28 @@ try {
     const plan = services.map(x => { const st = STATE.get(`${x.T.no}|${x.service}`);
       const due = st && st.skipUntil > now ? st.skipUntil : dueAt(x.T, x.service, st);
       return { x, due: LOOP ? due : 0 }; }).sort((a, b) => a.due - b.due);
-    if (firstRound) { log(`${services.length} aktif sefer`); firstRound = false; health(true, { st: "(tur başladı)", tr: `${services.length} aktif sefer` }); await flushHealth(); }
+    if (firstRound) { log(`${services.length} aktif sefer`); firstRound = false; health(true, { st: "(tur başladı)", tr: `${services.length} aktif sefer · ${MACHINE?.label || "?"}${HOP ? " · değişim " + HOP : ""}` }); await flushHealth(); }
     const todo = plan.filter(p => p.due <= now);
+    let hopped = false;
     for (const { x } of todo) {
       if (LOOP && Date.now() > deadline) break;
+      if (Date.now() < pausedUntil) break;
       try { await check(browser, x); } catch (e) { log(`  ${x.T.no}: beklenmeyen hata ${e.message}`); health(false, { tr: `${x.T.no} ${x.T.name}`, err: "beklenmeyen: " + e.message }); }
       await flushHealth();
+      // makine engelli mi? (tur başında hiç başarı yokken 3, sonradan 5 art arda zaman aşımı)
+      if (LOOP && (consecFail >= BLOCK_MID || (runOk === 0 && consecFail >= BLOCK_START))) {
+        const next = await requestNewMachine();
+        if (next) { log(`bu makine TCDD'ye ulaşamıyor; ${next} makinesine geçiliyor`); health(false, { st: "(makine engelli)", tr: `yeni makine: ${next}`, err: `${consecFail} art arda zaman aşımı` }); await flushHealth(); hopped = true; break; }
+        // değişim hakkı bitti: 10 dk bekle, sonra tek sorguyla yeniden dene
+        log(`makine değiştirme hakkı bitti; 10 dk bekleniyor`);
+        health(false, { st: "(bekleme)", tr: "makine değişim hakkı bitti", err: `${consecFail} art arda zaman aşımı; 10 dk bekleniyor` }); await flushHealth();
+        pausedUntil = Date.now() + 10 * 60000; consecFail = BLOCK_MID - 1; break;
+      }
     }
+    if (hopped) break;
     if (!LOOP || Date.now() > deadline) break;
     const next = plan.find(p => p.due > now)?.due ?? now + 60000;
-    const wait = Math.max(15000, Math.min(next, now + 60000, deadline) - Date.now());
+    const wait = Math.max(15000, Math.min(Math.max(next, pausedUntil), now + 60000, deadline) - Date.now());
     if (!todo.length) log(`sıradaki kontrol ${Math.max(0, Math.round((next - Date.now()) / 60000))} dk sonra`);
     await sleep(wait);
   }
