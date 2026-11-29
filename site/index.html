@@ -69,8 +69,14 @@
   .mini>i{display:block;height:100%;background:var(--done)}
   .empty{color:var(--mute);padding:20px 4px}
 
-  .homegrid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:10px}
-  .homegrid .tlist{grid-template-columns:1fr;overflow:auto;min-height:0}
+  .homegrid{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  .homegrid .search{margin:10px 0}
+  .homegrid .tlist{min-height:0}
+  #homeMapSlot{flex:none;height:44vh;height:44dvh}
+  #homeMapSlot.fit{height:var(--homeh)}
+  .lgrp{grid-column:1 / -1;display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:600;color:var(--ink);margin:6px 2px -2px}
+  .lgrp:first-child{margin-top:0}
+  .lgrp span{color:var(--mute);font-weight:400}
   .mapslot{display:flex;min-height:0;flex:1 1 auto}
   .nextstops{flex:none;margin-top:10px;padding:10px 14px;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
   .nextstops::-webkit-scrollbar{display:none}
@@ -155,10 +161,7 @@
     .wrap{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
     h1{font-size:18px}
     .tlist{grid-template-columns:1fr}
-    .homegrid{display:flex;flex-direction:column}
-    #homeMapSlot{order:-1;flex:none;height:46vh;height:46dvh}
-    #homeMapSlot.fit{height:var(--homeh)}
-    .homegrid .tlist{flex:1 1 auto}
+    #homeMapSlot{height:46vh;height:46dvh}
     .pop{bottom:56px}
     .status{grid-template-columns:1fr 1fr;gap:10px 12px;padding:11px 13px}
     .nextstops{padding:8px 10px;gap:2px} .nextstops .nk{display:none} .ns{flex:0 0 auto}
@@ -191,10 +194,10 @@
 
   <!-- liste -->
   <div id="home">
-    <label class="card search"><input id="q" type="search" placeholder="Tren, şehir veya istasyon ara" autocomplete="off" enterkeyhint="search"></label>
     <div class="homegrid">
-      <div class="tlist" id="tlist"></div>
       <div class="mapslot" id="homeMapSlot"></div>
+      <label class="card search"><input id="q" type="search" placeholder="Tren, şehir veya istasyon ara" autocomplete="off" enterkeyhint="search"></label>
+      <div class="tlist" id="tlist"></div>
     </div>
   </div>
 
@@ -340,7 +343,10 @@ function renderList(){
       if(s) hit=`${s.name}: ${s.a||s.d}`; }
     return {T,run,hit,nd: run.length?null:nextDeparture(T)};
   }).filter(Boolean).sort((a,b)=>(b.run.length>0)-(a.run.length>0) || (a.nd&&b.nd ? a.nd.inMin-b.nd.inMin : 0));
-  tlist.innerHTML = items.length ? items.map(({T,run,hit,nd})=>{
+  const nRun = items.filter(x=>x.run.length).length, nLater = items.length - nRun;
+  const head = (i, running) => i===0 && running ? `<div class="lgrp">Yolda <span>${nRun}</span></div>`
+    : (!running && i===nRun) ? `<div class="lgrp">Daha sonra kalkacaklar <span>${nLater}</span></div>` : "";
+  tlist.innerHTML = items.length ? items.map(({T,run,hit,nd},idx)=> head(idx, run.length>0) + (()=>{
     const r=run[0], liveOn = run.some(s=>s.live);
     const badge = r ? `<span class="badge ${liveOn?"live":"run"}" title="${liveOn?"TCDD'den alınan canlı konum":"Canlı veri yok; tarifeye göre tahmini konum"}">${liveOn?"Canlı":"Tahmini"}${run.length>1?" ×"+run.length:""}</span>` : `<span class="badge">${soonTxt(nd.inMin)} sonra kalkıyor</span>`;
     const meta = r ? `<span>${r.atStation? short(r.T.st[r.atIdx].name) : short(r.T.st[r.atIdx].name)+" → "+short(r.T.st[Math.min(r.nextIdx,r.T.st.length-1)].name)}</span><span>%${Math.round(r.pct*100)}${delayChip(r)}</span>`
@@ -349,7 +355,7 @@ function renderList(){
     return `<button class="titem${sel?" sel":""}" data-slug="${T.slug}"><div class="top"><span class="nm"><span class="ldot" style="background:${LINE_COLOR[T.line]}"></span>${T.name}</span>${badge}</div>
       <div class="rt">${T.from} → ${T.to}</div>${r?`<div class="mini"><i style="width:${r.pct*100}%"></i></div>`:""}
       <div class="meta">${meta}</div>${hit?`<div class="hit">${hit}</div>`:""}</button>`;
-  }).join("") : `<div class="empty">Sonuç bulunamadı.</div>`;
+  })()).join("") : `<div class="empty">Sonuç bulunamadı.</div>`;
   tlist.querySelectorAll(".titem").forEach(b=>{ b.onclick=()=>{ location.hash="tren-"+b.dataset.slug; };
     b.onmouseenter=()=>{ hoverSlug=b.dataset.slug; renderOverview(); }; b.onmouseleave=()=>{ hoverSlug=null; renderOverview(); }; });
 }
@@ -453,10 +459,11 @@ const BTN_STRIP = 54, HPAD = 1.03;
 // Türkiye'nin kendi sınırları (Trakya, Karadeniz ve Akdeniz kıyıları dahil); taban haritası lon 25.4–45.2, lat 35.6–42.4
 const TRBOX = { x0: (25.9-25.4)/19.8*W, x1: (44.9-25.4)/19.8*W, y0: (42.4-42.15)/6.8*H, y1: (42.4-35.8)/6.8*H };
 function sizeHomeMap(){ const slot=$("homeMapSlot");
-  if(!isMob() || document.body.classList.contains("mapfull")){ slot.classList.remove("fit"); return; }
+  if(document.body.classList.contains("mapfull")){ slot.classList.remove("fit"); return; }
   const w = slot.getBoundingClientRect().width || innerWidth-20;
   const r = (TRBOX.y1-TRBOX.y0)/(TRBOX.x1-TRBOX.x0);
-  slot.style.setProperty("--homeh", Math.round(w*r*HPAD + BTN_STRIP)+"px"); slot.classList.add("fit"); }
+  const h = isMob() ? w*r*HPAD + BTN_STRIP : Math.min(w*r*HPAD, innerHeight*0.46);
+  slot.style.setProperty("--homeh", Math.round(h)+"px"); slot.classList.add("fit"); }
 function fitHome(){
   const strip = (isMob() && !document.body.classList.contains("mapfull")) ? BTN_STRIP : 0;
   const R = svg.getBoundingClientRect(); if(!R.width) return fitBox(TRBOX.x0,TRBOX.y0,TRBOX.x1,TRBOX.y1,1.08);
