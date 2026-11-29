@@ -449,19 +449,21 @@ function applyVB(){
 const btnF=$("follow");
 function setFollow(v){follow=v;btnF.classList.toggle("on",v);}
 // telefonda ana harita: kutu Türkiye'nin oranında, alttaki düğme şeridi haritanın altında kalır
-const BTN_STRIP = 54, HPAD = 1.06;
+const BTN_STRIP = 54, HPAD = 1.03;
+// Türkiye'nin kendi sınırları (Trakya, Karadeniz ve Akdeniz kıyıları dahil); taban haritası lon 25.4–45.2, lat 35.6–42.4
+const TRBOX = { x0: (25.9-25.4)/19.8*W, x1: (44.9-25.4)/19.8*W, y0: (42.4-42.15)/6.8*H, y1: (42.4-35.8)/6.8*H };
 function sizeHomeMap(){ const slot=$("homeMapSlot");
   if(!isMob() || document.body.classList.contains("mapfull")){ slot.classList.remove("fit"); return; }
   const w = slot.getBoundingClientRect().width || innerWidth-20;
-  const r = (ALLBOX.y1-ALLBOX.y0)/(ALLBOX.x1-ALLBOX.x0);
+  const r = (TRBOX.y1-TRBOX.y0)/(TRBOX.x1-TRBOX.x0);
   slot.style.setProperty("--homeh", Math.round(w*r*HPAD + BTN_STRIP)+"px"); slot.classList.add("fit"); }
 function fitHome(){
   const strip = (isMob() && !document.body.classList.contains("mapfull")) ? BTN_STRIP : 0;
-  const R = svg.getBoundingClientRect(); if(!R.width) return fitBox(ALLBOX.x0,ALLBOX.y0,ALLBOX.x1,ALLBOX.y1,1.08);
-  const usable = Math.max(40, R.height - strip), bw = ALLBOX.x1-ALLBOX.x0, bh = ALLBOX.y1-ALLBOX.y0;
+  const R = svg.getBoundingClientRect(); if(!R.width) return fitBox(TRBOX.x0,TRBOX.y0,TRBOX.x1,TRBOX.y1,1.08);
+  const usable = Math.max(40, R.height - strip), bw = TRBOX.x1-TRBOX.x0, bh = TRBOX.y1-TRBOX.y0;
   vb.w = Math.max(bw*HPAD, bh*HPAD*R.width/usable);
   const visH = vb.w*usable/R.width;                     // düğme şeridinin üstünde kalan görünür yükseklik (harita birimi)
-  vb.x = (ALLBOX.x0+ALLBOX.x1)/2 - vb.w/2; vb.y = (ALLBOX.y0+ALLBOX.y1)/2 - visH/2; applyVB(); }
+  vb.x = (TRBOX.x0+TRBOX.x1)/2 - vb.w/2; vb.y = (TRBOX.y0+TRBOX.y1)/2 - visH/2; applyVB(); }
 let rzH; addEventListener("resize",()=>{ clearTimeout(rzH); rzH=setTimeout(()=>{ if(!VIEW){ const was=$("homeMapSlot").style.getPropertyValue("--homeh"); sizeHomeMap(); if($("homeMapSlot").style.getPropertyValue("--homeh")!==was) requestAnimationFrame(fitHome); } },150); });
 function centerOn(x,y){vb.x=x-vb.w/2; vb.y=y-vb.w*aspect()/2; applyVB();}
 function fitBox(x0,y0,x1,y1,pad=1.12){ vb.w=Math.max((x1-x0)*pad,(y1-y0)*pad/aspect()); centerOn((x0+x1)/2,(y0+y1)/2); }
