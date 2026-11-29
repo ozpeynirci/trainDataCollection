@@ -4228,5 +4228,209 @@
     "d": null
    }
   ]
+ },
+ {
+  "slug": "karaman-yht-istanbul-karaman",
+  "no": "81340",
+  "name": "Karaman YHT",
+  "line": "karaman-yht",
+  "dir": 1,
+  "wd": null,
+  "from": "İstanbul (Halkalı)",
+  "to": "Karaman",
+  "stops": [
+   {
+    "tcdd": "İSTANBUL(HALKALI)",
+    "name": "İstanbul (Halkalı)",
+    "a": null,
+    "d": "07:05"
+   },
+   {
+    "tcdd": "İSTANBUL(BAKIRKÖY)",
+    "name": "İstanbul (Bakırköy)",
+    "a": "07:21",
+    "d": "07:23"
+   },
+   {
+    "tcdd": "İSTANBUL(SÖĞÜTLÜÇEŞME)",
+    "name": "İstanbul (Söğütlüçeşme)",
+    "a": "07:48",
+    "d": "07:53"
+   },
+   {
+    "tcdd": "İSTANBUL(BOSTANCI)",
+    "name": "İstanbul (Bostancı)",
+    "a": "08:02",
+    "d": "08:04"
+   },
+   {
+    "tcdd": "İSTANBUL(PENDİK)",
+    "name": "İstanbul (Pendik)",
+    "a": "08:21",
+    "d": "08:23"
+   },
+   {
+    "tcdd": "GEBZE",
+    "name": "Gebze",
+    "a": "08:42",
+    "d": "08:43"
+   },
+   {
+    "tcdd": "İZMİT YHT",
+    "name": "İzmit",
+    "a": "09:14",
+    "d": "09:16"
+   },
+   {
+    "tcdd": "ARİFİYE",
+    "name": "Arifiye",
+    "a": "09:37",
+    "d": "09:38"
+   },
+   {
+    "tcdd": "BİLECİK YHT",
+    "name": "Bilecik",
+    "a": "10:11",
+    "d": "10:12"
+   },
+   {
+    "tcdd": "BOZÜYÜK YHT",
+    "name": "Bozüyük",
+    "a": "10:35",
+    "d": "10:36"
+   },
+   {
+    "tcdd": "ESKİŞEHİR",
+    "name": "Eskişehir",
+    "a": "10:51",
+    "d": "10:56"
+   },
+   {
+    "tcdd": "SELÇUKLU YHT (KONYA)",
+    "name": "Selçuklu (Konya)",
+    "a": "13:05",
+    "d": "13:09"
+   },
+   {
+    "tcdd": "KONYA",
+    "name": "Konya",
+    "a": "13:13",
+    "d": "13:23"
+   },
+   {
+    "tcdd": "ÇUMRA",
+    "name": "Çumra",
+    "a": "13:40",
+    "d": "13:41"
+   },
+   {
+    "tcdd": "KARAMAN",
+    "name": "Karaman",
+    "a": "14:03",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "karaman-yht-karaman-istanbul",
+  "no": "81341",
+  "name": "Karaman YHT",
+  "line": "karaman-yht",
+  "dir": -1,
+  "wd": null,
+  "from": "Karaman",
+  "to": "İstanbul (Halkalı)",
+  "stops": [
+   {
+    "tcdd": "KARAMAN",
+    "name": "Karaman",
+    "a": null,
+    "d": "15:50"
+   },
+   {
+    "tcdd": "ÇUMRA",
+    "name": "Çumra",
+    "a": "16:11",
+    "d": "16:12"
+   },
+   {
+    "tcdd": "KONYA",
+    "name": "Konya",
+    "a": "16:29",
+    "d": "16:39"
+   },
+   {
+    "tcdd": "SELÇUKLU YHT (KONYA)",
+    "name": "Selçuklu (Konya)",
+    "a": "16:44",
+    "d": "16:50"
+   },
+   {
+    "tcdd": "ESKİŞEHİR",
+    "name": "Eskişehir",
+    "a": "18:56",
+    "d": "19:03"
+   },
+   {
+    "tcdd": "BOZÜYÜK YHT",
+    "name": "Bozüyük",
+    "a": "19:18",
+    "d": "19:19"
+   },
+   {
+    "tcdd": "BİLECİK YHT",
+    "name": "Bilecik",
+    "a": "19:40",
+    "d": "19:41"
+   },
+   {
+    "tcdd": "ARİFİYE",
+    "name": "Arifiye",
+    "a": "20:13",
+    "d": "20:14"
+   },
+   {
+    "tcdd": "İZMİT YHT",
+    "name": "İzmit",
+    "a": "20:34",
+    "d": "20:35"
+   },
+   {
+    "tcdd": "GEBZE",
+    "name": "Gebze",
+    "a": "21:06",
+    "d": "21:07"
+   },
+   {
+    "tcdd": "İSTANBUL(PENDİK)",
+    "name": "İstanbul (Pendik)",
+    "a": "21:36",
+    "d": "21:38"
+   },
+   {
+    "tcdd": "İSTANBUL(BOSTANCI)",
+    "name": "İstanbul (Bostancı)",
+    "a": "21:54",
+    "d": "21:56"
+   },
+   {
+    "tcdd": "İSTANBUL(SÖĞÜTLÜÇEŞME)",
+    "name": "İstanbul (Söğütlüçeşme)",
+    "a": "22:05",
+    "d": "22:10"
+   },
+   {
+    "tcdd": "İSTANBUL(BAKIRKÖY)",
+    "name": "İstanbul (Bakırköy)",
+    "a": "22:36",
+    "d": "22:38"
+   },
+   {
+    "tcdd": "İSTANBUL(HALKALI)",
+    "name": "İstanbul (Halkalı)",
+    "a": "22:54",
+    "d": null
+   }
+  ]
  }
 ]
