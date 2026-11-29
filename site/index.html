@@ -157,6 +157,7 @@
     .tlist{grid-template-columns:1fr}
     .homegrid{display:flex;flex-direction:column}
     #homeMapSlot{order:-1;flex:none;height:46vh;height:46dvh}
+    #homeMapSlot.fit{height:var(--homeh)}
     .homegrid .tlist{flex:1 1 auto}
     .pop{bottom:56px}
     .status{grid-template-columns:1fr 1fr;gap:10px 12px;padding:11px 13px}
@@ -447,6 +448,21 @@ function applyVB(){
 }
 const btnF=$("follow");
 function setFollow(v){follow=v;btnF.classList.toggle("on",v);}
+// telefonda ana harita: kutu Türkiye'nin oranında, alttaki düğme şeridi haritanın altında kalır
+const BTN_STRIP = 54, HPAD = 1.06;
+function sizeHomeMap(){ const slot=$("homeMapSlot");
+  if(!isMob() || document.body.classList.contains("mapfull")){ slot.classList.remove("fit"); return; }
+  const w = slot.getBoundingClientRect().width || innerWidth-20;
+  const r = (ALLBOX.y1-ALLBOX.y0)/(ALLBOX.x1-ALLBOX.x0);
+  slot.style.setProperty("--homeh", Math.round(w*r*HPAD + BTN_STRIP)+"px"); slot.classList.add("fit"); }
+function fitHome(){
+  const strip = (isMob() && !document.body.classList.contains("mapfull")) ? BTN_STRIP : 0;
+  const R = svg.getBoundingClientRect(); if(!R.width) return fitBox(ALLBOX.x0,ALLBOX.y0,ALLBOX.x1,ALLBOX.y1,1.08);
+  const usable = Math.max(40, R.height - strip), bw = ALLBOX.x1-ALLBOX.x0, bh = ALLBOX.y1-ALLBOX.y0;
+  vb.w = Math.max(bw*HPAD, bh*HPAD*R.width/usable);
+  const visH = vb.w*usable/R.width;                     // düğme şeridinin üstünde kalan görünür yükseklik (harita birimi)
+  vb.x = (ALLBOX.x0+ALLBOX.x1)/2 - vb.w/2; vb.y = (ALLBOX.y0+ALLBOX.y1)/2 - visH/2; applyVB(); }
+let rzH; addEventListener("resize",()=>{ clearTimeout(rzH); rzH=setTimeout(()=>{ if(!VIEW){ const was=$("homeMapSlot").style.getPropertyValue("--homeh"); sizeHomeMap(); if($("homeMapSlot").style.getPropertyValue("--homeh")!==was) requestAnimationFrame(fitHome); } },150); });
 function centerOn(x,y){vb.x=x-vb.w/2; vb.y=y-vb.w*aspect()/2; applyVB();}
 function fitBox(x0,y0,x1,y1,pad=1.12){ vb.w=Math.max((x1-x0)*pad,(y1-y0)*pad/aspect()); centerOn((x0+x1)/2,(y0+y1)/2); }
 function zoomAt(f,cx,cy){ const nw=Math.max(MIN_W(),Math.min(MAX_W(),vb.w*f)); const k=nw/vb.w; vb.x=cx-(cx-vb.x)*k; vb.y=cy-(cy-vb.y)*k; vb.w=nw; if(follow) centerOn(trainXY.x,trainXY.y); else applyVB(); }
@@ -596,7 +612,8 @@ function route(){
     const wasTrain = VIEW!==null || !ovInit;
     VIEW=null; $("home").hidden=false; $("trainView").hidden=true; $("backBtn").hidden=true;
     $("homeMapSlot").appendChild($("mapcard")); setMode("ov");
-    if(wasTrain){ ovInit=true; requestAnimationFrame(()=>{ setFollow(false); fitBox(ALLBOX.x0,ALLBOX.y0,ALLBOX.x1,ALLBOX.y1,1.08); }); }
+    sizeHomeMap();
+    if(wasTrain){ ovInit=true; requestAnimationFrame(()=>{ setFollow(false); fitHome(); }); }
     $("hTitle").textContent="Peronda"; $("hSub").textContent="Canlı tren takip"; document.title="Peronda · Canlı tren takip";
   }
   render();
@@ -654,7 +671,7 @@ function cardHov(slug,on){ const c=tlist.querySelector(`[data-slug="${slug}"]`);
 $("onlyRun").onclick=()=>{ ONLY_RUN=!ONLY_RUN; try{ localStorage.setItem("vg_onlyrun",ONLY_RUN?"1":"0"); }catch(e){} renderOverview(); };
 function setFull(v){ if(document.body.classList.contains("mapfull")===v) return;
   document.body.classList.toggle("mapfull",v); $("expand").textContent = v ? "Küçült" : "Büyüt";
-  if(!VIEW) requestAnimationFrame(()=>{ setFollow(false); if(v) fitRunning(); else fitBox(ALLBOX.x0,ALLBOX.y0,ALLBOX.x1,ALLBOX.y1,1.08); }); }
+  if(!VIEW){ sizeHomeMap(); requestAnimationFrame(()=>{ setFollow(false); if(v) fitRunning(); else fitHome(); }); } }
 function fitRunning(){ const ms=[...ovMarks.querySelectorAll(".mk")].map(m=>[+m.dataset.x,+m.dataset.y]);
   if(ms.length<2) return fitBox(ALLBOX.x0,ALLBOX.y0,ALLBOX.x1,ALLBOX.y1,1.08);
   const xs=ms.map(p=>p[0]), ys=ms.map(p=>p[1]), m=40;
