@@ -11,7 +11,7 @@
 
 import { chromium } from "playwright-core";
 import { existsSync as fileExists } from "node:fs";
-import { activeServices, queryableRange, estimateIndex, findBoundary, classify, schedAt, istanbulNow, toMin } from "./logic.mjs";
+import { activeServices, queryableRange, estimateIndex, findBoundary, classify, schedAt, istanbulNow, toMin, delayFrom } from "./logic.mjs";
 
 const PAGE = process.env.TCDD_URL || "https://ebilet.tcddtasimacilik.gov.tr/trenim-nerede";
 const SITE = (process.env.SITE_URL || "").replace(/\/$/, "");
@@ -168,8 +168,8 @@ async function requestNewMachine() {
     return r.status === 204 ? next : false;
   } catch (e) { log("yeni makine istenemedi:", e.message); return false; }
 }
-const LOOP_MIN = Number(process.env.LOOP_MIN || 50);
-const RECHECK_MIN = 45;          // istasyon geçişi gelmese de en geç bu kadar dakikada bir bak
+const LOOP_MIN = Number(process.env.LOOP_MIN || 50);   // Actions 180 verir: makine cevap verdiği sürece 3 saat aynı makinede kalınır
+const RECHECK_MIN = 30;          // her tren en fazla bu kadar dakikada bir kontrol edilir (rötar bilgisi en çok 30 dk eski)
 const AFTER_PASS_MIN = 2;        // TCDD "GİTTİ"yi geçişten 1–2 dk sonra yazıyor
 
 const CHROME = process.env.CHROME_PATH || ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser",
@@ -194,10 +194,25 @@ function dueAt(T, service, st) {
   if (!fresh(st)) return 0;                                           // durum yok/eski: hemen tam arama
   if (st.arrived) return Infinity;
   const upd = Date.parse(st.updatedAt);
-  if (st.nextIdx == null) return upd + 20 * 60000;
-  const i = st.nextIdx, sched = absMs(service, T.DEP + (i === T.LAST ? T.st[i].arr : T.st[i].dep));
-  const at = st.nextExpected ? clockNear(st.nextExpected, sched) : sched + Math.max(0, st.delayMin || 0) * 60000;
-  return Math.min(at + AFTER_PASS_MIN * 60000, upd + RECHECK_MIN * 60000);
+  // sabit aralık: TCDD'ye yük azalsın; site iki kontrol arasında treni tarife + son rötarla zaten yürütür
+  return upd + RECHECK_MIN * 60000;
+}
+
+// Konumu bilinen tren için hızlı kontrol: tarife + rötara göre "sıradaki olmalı" istasyonu sor.
+// Beklenen saat gelirse rötar oradan çıkar (çoğu kontrol tek sorgu); "geçti" derse bir sonrakine bak (en çok 3).
+async function quickCheck(T, query, guess, hi) {
+  const obs = new Map(); let n = 0, L = null, R = null;
+  for (let i = guess; i <= hi && n < 3; i++) {
+    n++; const r = await query(i); obs.set(i, r);
+    if (r.kind === "passed") { L = i; continue; }
+    if (r.kind === "expected") R = i;
+    break;                                   // beklenen bulundu ya da sorgu düştü/atlandı
+  }
+  const o = R != null ? obs.get(R) : null;
+  return { ok: L != null || R != null, lastPassedIdx: L, nextIdx: R, nextExpected: o?.time || null,
+    delayMin: o?.time ? delayFrom(o.time, schedAt(T, R)) : null, arrived: L === T.LAST, queries: n,
+    observations: [...obs.entries()].sort((a, b) => a[0] - b[0])
+      .map(([idx, x]) => ({ idx, station: T.stops[idx].tcdd, sched: schedAt(T, idx), kind: x.kind, time: x.time || null, inferred: false })) };
 }
 
 async function check(browser, { T, service, elapsed, delay }) {
@@ -207,7 +222,12 @@ async function check(browser, { T, service, elapsed, delay }) {
   const known = fresh(st) && st.nextIdx != null;
   const start = Math.max(lo, Math.min(hi, known ? st.nextIdx : estimateIndex(T, elapsed, delay)));
   log(`${T.no} ${T.name} ${T.from}→${T.to} [${service}] ${known ? "sıradaki" : "tahmini"}: ${T.stops[start].tcdd}`);
-  const r = await findBoundary(T, makeQuery(browser, T), start, lo, hi, known ? 3 : 5);
+  // konum biliniyorsa önceki "geçti" istasyonları geçilmiş say (tren geri gitmez): çoğu kontrol tek sorguda biter
+  const lo2 = known && Number.isInteger(st.lastPassedIdx) ? Math.min(hi, Math.max(lo, st.lastPassedIdx + 1)) : lo;
+  // aramaya trenin tarife + rötara göre şu an olması gereken yerden başla (30 dk'da 1–3 istasyon ilerlemiş olabilir)
+  const guess = known ? Math.max(lo2, Math.min(hi, estimateIndex(T, elapsed, delay))) : start;
+  const r = known ? await quickCheck(T, makeQuery(browser, T), guess, hi) : await findBoundary(T, makeQuery(browser, T), start, lo, hi, 5);
+  if (known && r.lastPassedIdx == null && Number.isInteger(st.lastPassedIdx)) r.lastPassedIdx = st.lastPassedIdx;   // eski "geçti" hâlâ geçerli
   const s = {
     trainNo: T.no, slug: T.slug, service, updatedAt: new Date().toISOString(), ok: r.ok,
     lastPassedIdx: r.lastPassedIdx, nextIdx: r.nextIdx,
@@ -260,10 +280,10 @@ try {
       if (LOOP && (consecFail >= BLOCK_MID || (runOk === 0 && consecFail >= BLOCK_START))) {
         const next = await requestNewMachine();
         if (next) { log(`bu makine TCDD'ye ulaşamıyor; ${next} makinesine geçiliyor`); health(false, { st: "(makine engelli)", tr: `yeni makine: ${next}`, err: `${consecFail} art arda zaman aşımı` }); await flushHealth(); hopped = true; break; }
-        // değişim hakkı bitti: 10 dk bekle, sonra tek sorguyla yeniden dene
-        log(`makine değiştirme hakkı bitti; 10 dk bekleniyor`);
-        health(false, { st: "(bekleme)", tr: "makine değişim hakkı bitti", err: `${consecFail} art arda zaman aşımı; 10 dk bekleniyor` }); await flushHealth();
-        pausedUntil = Date.now() + 10 * 60000; consecFail = BLOCK_MID - 1; break;
+        // değişim hakkı bitti: turu bitir; saat başındaki tetik yeni bir makineyle baştan dener
+        log(`makine değiştirme hakkı bitti; tur bitiriliyor, saat başında yeni makine denenecek`);
+        health(false, { st: "(tur durdu)", tr: "makine değişim hakkı bitti", err: `${consecFail} art arda zaman aşımı; saat başında yeniden denenecek` }); await flushHealth();
+        hopped = true; break;
       }
     }
     if (hopped) break;
