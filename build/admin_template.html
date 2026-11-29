@@ -67,6 +67,17 @@
   .log td.e{color:var(--mute);word-break:break-word}
   .log tr.sys td{background:color-mix(in srgb,var(--bar) 6%,transparent)}
   .logwrap{max-height:520px;overflow:auto}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+  .pill.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+  .pill.bad{background:color-mix(in srgb,var(--err) 15%,transparent);color:var(--err)}
+  .pill.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+  .pill.mute{background:var(--grid);color:var(--mute)}
+  .gtab{width:100%;border-collapse:collapse;font-size:13px}
+  .gtab th{text-align:left;color:var(--mute);font-weight:500;font-size:12px;padding:3px 6px;border-bottom:1px solid var(--line)}
+  .gtab td{padding:5px 6px;border-bottom:1px solid var(--grid)} .gtab td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .gtab .k{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rbar{display:inline-block;width:60px;height:6px;border-radius:3px;background:var(--grid);vertical-align:middle;margin-right:6px;overflow:hidden}
+  .rbar i{display:block;height:100%;background:var(--ok)}
   .foot{color:var(--mute);font-size:12.5px;margin-top:14px;line-height:1.6}
   .foot label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
   table.sr{position:absolute;left:-9999px}
@@ -144,6 +155,11 @@
         <div class="card panel wide"><h3>TCDD sorguları <small>saat başına · Türkiye saati · son 24 saat</small></h3>
           <div class="legend"><span><i style="background:var(--ok)"></i>başarılı</span><span><i style="background:var(--err)"></i>başarısız</span></div>
           <div class="chart" id="hChart"></div></div>
+        <div class="card panel wide"><h3>Makineler <small>her tur bir GitHub makinesinde çalışır · son 30 tur</small></h3><div class="logwrap" id="hMach"></div></div>
+        <div class="card panel"><h3>Makine tipine göre</h3><div id="gLabel"></div></div>
+        <div class="card panel"><h3>Bölgeye göre <small>Azure bölgesi ya da en yakın Cloudflare noktası</small></h3><div id="gRegion"></div></div>
+        <div class="card panel"><h3>IP bloğuna göre</h3><div id="gNet"></div></div>
+        <div class="card panel"><h3>İşlemciye göre</h3><div id="gCpu"></div></div>
         <div class="card panel wide"><h3>Son kayıtlar <small>en yeni üstte</small></h3><div class="logwrap" id="hLog"></div></div>
       </div>
     </div>
@@ -306,12 +322,12 @@ async function loadHealth(){
 function renderHealth(){
   const d = HDATA, now = d.now;
   const okAge = d.lastOk ? (now - d.lastOk) / 60000 : Infinity;
-  const recentFails = d.recent.slice(0, 6).filter(e => !e.ok && !String(e.st||"").startsWith("(")).length;
+  const recentFails = d.recent.filter(e => !String(e.st||"").startsWith("(")).slice(0, 6).filter(e => !e.ok).length;
   let cls, title;
   if (okAge <= 15 && recentFails < 4) { cls = "ok"; title = "Veri akıyor"; }
   else if (recentFails >= 4) { cls = "bad"; title = "TCDD sorguları hata veriyor"; }
   else if (okAge <= 60) { cls = "warn"; title = "Veri gecikiyor"; }
-  else { cls = "bad"; title = d.lastOk ? "Veri gelmiyor" : "Henüz sağlık kaydı yok"; }
+  else { cls = "bad"; title = (d.lastOk || d.lastFail) ? "Veri gelmiyor" : "Henüz sağlık kaydı yok"; }
   $("hLight").className = "light " + cls; $("hTitle").textContent = title;
   const lastFailTxt = d.lastFail ? `son hata ${hhmm(d.lastFail)} (${ago(d.lastFail, now)})` : "kayıtlı hata yok";
   $("hSub").textContent = `Son başarılı TCDD sorgusu: ${d.lastOk ? hhmm(d.lastOk) + " · " + ago(d.lastOk, now) : "–"} · ${lastFailTxt}`;
@@ -322,10 +338,27 @@ function renderHealth(){
   $("hRateD").textContent = tot ? `${nf.format(d.ok)} başarılı · ${nf.format(d.fail)} hatalı` : "son 24 saatte sorgu yok";
   $("hMs").textContent = d.avgMs != null ? (d.avgMs / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " sn" : "–";
   stacked($("hChart"), d.hours);
+  renderMachines(d);
   const rowsH = d.recent.map(e => { const sys = String(e.st||"").startsWith("(");
     const res = e.ok ? (sys ? "" : "✓ tamam") : "✕ hata";
     return `<tr class="${sys?"sys":""}"><td class="t">${hhmmss(e.ts)}</td><td class="r ${e.ok?"ok":"bad"}">${res}</td><td>${esc(e.st||"")}</td><td>${esc(e.tr||"")}</td><td class="t">${e.ms!=null?(e.ms/1000).toFixed(1)+" sn":""}</td><td class="e">${esc(e.err||"")}</td><td class="t">${esc(e.run||"")}</td></tr>`; }).join("");
   $("hLog").innerHTML = d.recent.length ? `<table class="log"><tr><th>Saat</th><th>Sonuç</th><th>İstasyon</th><th>Tren</th><th>Süre</th><th>Hata</th><th>Tur</th></tr>${rowsH}</table>` : `<div class="empty">Henüz kayıt yok. Veri toplayıcının bir sonraki turunda kayıtlar burada görünür.</div>`;
+}
+const pct = r => r == null ? "–" : "%" + Math.round(r * 100);
+function verdict(m){ const t = m.ok + m.fail;
+  if (m.blocked) return `<span class="pill bad">engelli · değiştirildi</span>`;
+  if (!t) return `<span class="pill mute">sorgu yok</span>`;
+  const r = m.ok / t; return r >= 0.9 ? `<span class="pill ok">temiz</span>` : r >= 0.5 ? `<span class="pill warn">kısmen</span>` : `<span class="pill bad">sorunlu</span>`; }
+function renderMachines(d){
+  const M = d.machines || [];
+  $("hMach").innerHTML = M.length ? `<table class="log"><tr><th>Tur</th><th>Başladı</th><th>Makine</th><th>Bölge</th><th>IP</th><th>İşlemci</th><th>Sorgu</th><th>Başarı</th><th>Ort.</th><th>Durum</th></tr>${M.map(m => { const t = m.ok + m.fail;
+    return `<tr><td class="t">${esc(m.run)}${m.hop ? ` <span class="pill mute">${m.hop}. değişim</span>` : ""}</td><td class="t">${hhmm(m.ts)}</td><td>${esc(m.label||"?")}<div class="sub">${esc(m.os||"")}${m.vm?" · "+esc(m.vm):""}</div></td>
+      <td>${esc(m.region || "–")}<div class="sub">${esc([m.colo, m.cc].filter(Boolean).join(" · "))}</div></td><td class="t">${esc(m.ip||"–")}</td>
+      <td class="e">${esc(m.cpu||"–")}<div class="sub">${m.cores||"?"} çekirdek · ${m.mem||"?"} GB</div></td>
+      <td class="t">${m.ok} ✓ · ${m.fail} ✕</td><td class="t">${t ? pct(m.ok/t) : "–"}</td><td class="t">${m.ok ? (m.ms/m.ok/1000).toFixed(1)+" sn" : "–"}</td><td>${verdict(m)}</td></tr>`; }).join("")}</table>`
+    : `<div class="empty">Henüz makine kaydı yok. Yeni toplayıcının ilk turundan sonra burada görünür.</div>`;
+  const gt = (el, arr) => { $(el).innerHTML = arr && arr.length ? `<table class="gtab"><tr><th></th><th>Tur</th><th>Engelli</th><th>Başarı</th><th>Ort.</th></tr>${arr.slice(0, 10).map(g => `<tr><td class="k" title="${esc(g.key)}">${esc(g.key)}</td><td class="n">${g.runs}</td><td class="n">${g.blocked ? `<span style="color:var(--err)">${g.blocked}</span>` : 0}</td><td class="n"><span class="rbar"><i style="width:${(g.rate||0)*100}%"></i></span>${pct(g.rate)}</td><td class="n">${g.avgMs ? (g.avgMs/1000).toFixed(1)+" sn" : "–"}</td></tr>`).join("")}</table>` : `<div class="empty">Henüz veri yok.</div>`; };
+  gt("gLabel", d.byLabel); gt("gRegion", d.byRegion); gt("gNet", d.byNet); gt("gCpu", d.byCpu);
 }
 // iki serili yığılmış sütun grafiği: başarılı (alt) + başarısız (üst)
 function stacked(el, hours){
