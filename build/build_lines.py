@@ -42,6 +42,8 @@ ANCHORS = {  # (lat, lon) yaklaşık
   "KARS": (40.6100, 43.1000),
   # İstanbul – Eskişehir (Ankara Ekspresi)
   "BOZÜYÜK": (39.9070, 30.0370), "BİLECİK": (40.1430, 29.9790), "ARİFİYE": (40.7130, 30.3630),
+  "KARAMAN": (37.1935, 33.2156), "ÇUMRA": (37.5737, 32.7747), "SELÇUKLU YHT (KONYA)": (37.9480, 32.4950),
+  "BİLECİK YHT": (40.1500, 29.9790), "BOZÜYÜK YHT": (39.9150, 30.0400),
   "İZMİT YHT": (40.7630, 29.9270), "GEBZE": (40.8020, 29.4320), "İSTANBUL(PENDİK)": (40.8780, 29.2330),
   "İSTANBUL(BOSTANCI)": (40.9510, 29.0940), "İSTANBUL(SÖĞÜTLÜÇEŞME)": (40.9910, 29.0390),
   "İSTANBUL(BAKIRKÖY)": (40.9790, 28.8730), "İSTANBUL(HALKALI)": (41.0220, 28.7700),
@@ -74,6 +76,12 @@ LINES = {  # hat -> (ileri yön treni, geri yön treni)
   "4-eylul": ("52019", None),
   "guney": ("52013", None),
   "van-golu": ("22012", None),
+  "karaman-yht": ("81340", "81341"),
+}
+# Natural Earth'te olmayan hızlı tren hatları: çapa çifti -> ara noktalar (lat, lon).
+# İlk nokta raya oturtulur (oraya kadar ray izlenir), sonrası düz çizilir.
+VIA = {
+  ("ESKİŞEHİR", "SELÇUKLU YHT (KONYA)"): [(39.600, 32.080), (39.300, 32.300), (38.750, 32.500), (38.250, 32.520)],
 }
 
 def is_km(n): return n.startswith("KM.")
@@ -154,6 +162,19 @@ def build_line(fwd_no, back_no):
     route, anchor_pos, report = [], {}, []
     for a, b in zip(anchors, anchors[1:]):
         la1, lo1 = ANCHORS[a]; la2, lo2 = ANCHORS[b]
+        if (a, b) in VIA or (b, a) in VIA:
+            vs = VIA.get((a, b)) or list(reversed(VIA[(b, a)]))
+            fwdv = (a, b) in VIA
+            # raya oturan uç: ileri yönde ilk ara nokta, ters yönde son ara nokta
+            if fwdv:
+                path = nx.shortest_path(G, nearest_node(la1, lo1), nearest_node(*vs[0]), weight="w")
+                seg = [(lo1, la1)] + list(path) + [(lo, la) for la, lo in vs[1:]] + [(lo2, la2)]
+            else:
+                path = nx.shortest_path(G, nearest_node(*vs[-1]), nearest_node(la2, lo2), weight="w")
+                seg = [(lo1, la1)] + [(lo, la) for la, lo in vs[:-1]] + list(path) + [(lo2, la2)]
+            report.append(f"{a}->{b}: ray+hızlı hat")
+            if route and route[-1] == seg[0]: seg = seg[1:]
+            route += seg; continue
         na, nb = nearest_node(la1, lo1), nearest_node(la2, lo2)
         try:
             path = nx.shortest_path(G, na, nb, weight="w")

@@ -22,12 +22,15 @@ META = [  # slug, trenNo, ad, hat, yön(+1 ileri / -1 geri)
   ("4-eylul-malatya-ankara", "52019", "4 Eylül Mavi Treni", "4-eylul", 1),
   ("guney-kurtalan-ankara", "52013", "Güney Ekspresi", "guney", 1),
   ("van-golu-ankara-tatvan", "22012", "Van Gölü Ekspresi", "van-golu", 1),
+  ("karaman-yht-istanbul-karaman", "81340", "Karaman YHT", "karaman-yht", 1),
+  ("karaman-yht-karaman-istanbul", "81341", "Karaman YHT", "karaman-yht", -1),
 ]
 # kalkış günleri (0=Pazar … 6=Cumartesi); yazılmayanlar her gün
 WEEKDAYS = {"52019": [5, 0], "52013": [1, 3, 5, 6, 0], "22012": [2, 0]}
 def title(n):
     import re
     n = re.sub(r"^İSTANBUL\((.+)\)$", r"İSTANBUL (\1)", n).replace("İZMİT YHT", "İZMİT")
+    n = re.sub(r" YHT \(KONYA\)$", " (KONYA)", n); n = re.sub(r" YHT$", "", n)
     s = n.lower().replace("i̇", "i")
     s = n.translate(str.maketrans("İIÇŞĞÜÖ", "iıçşğüö")).lower()
     out, up = [], True
