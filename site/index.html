@@ -145,6 +145,18 @@
   .chip.wa{background:color-mix(in srgb,#d48806 17%,transparent);color:#b07000}
   .chip.bd{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
   .est{color:var(--mute);font-size:12.5px}
+  .hline{font-size:12px;color:var(--mute);margin-top:4px}
+  .stop.fut .name::after{content:"›";display:inline-block;margin-left:6px;color:var(--mute);transform:rotate(90deg);font-size:12px}
+  .stop.fut.open .name::after{transform:rotate(-90deg)}
+  .stop.open{background:color-mix(in srgb,var(--done) 9%,transparent)}
+  .sdet{max-width:460px;margin:0 16px 8px 48px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--done) 9%,transparent);font-size:13px}
+  .sdet .sk{font-size:12px;color:var(--mute)} .sdet .sv{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+  .sdet .rg{position:relative;height:8px;border-radius:4px;background:var(--line);margin:10px 0 6px}
+  .sdet .rg i{position:absolute;top:0;bottom:0;border-radius:4px;background:color-mix(in srgb,var(--done) 45%,transparent)}
+  .sdet .rg b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--done)}
+  .sdet .rg u{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--accent);border:2px solid var(--card)}
+  .sdet .sn{font-size:11.5px;color:var(--mute)}
+  .pvw{position:fixed;left:10px;bottom:10px;z-index:50;font-size:11.5px;padding:3px 9px;border-radius:999px;background:#7c3aed;color:#fff;opacity:.9;pointer-events:none}
   .dsum{grid-column:1 / -1;border-top:1px solid var(--line);padding-top:9px;margin-top:2px;font-size:13.5px;line-height:1.45}
   .dsum .chip{margin-right:6px}
   .dsum b{font-weight:600}
@@ -297,6 +309,19 @@ async function fetchLive(){
   catch(e){ LIVE={}; }
   render();
 }
+// ---- rötar geçmişi (önizleme anahtarı varsa ya da herkese açıksa) ----
+let HIST=null, OPEN=null, LAST_S=null;
+async function fetchHist(){
+  let tok=null; try{ const t=JSON.parse(localStorage.getItem("peronda_preview")||"null"); if(t && t.exp>Date.now()) tok=t.token; }catch(_){}
+  try{ const r=await fetch("/api/history",{ headers: tok?{authorization:"Bearer "+tok}:{} }); if(!r.ok) return; HIST=await r.json(); }catch(_){ return; }
+  if(HIST && !HIST.public && !document.querySelector(".pvw")){ const b=document.createElement("div"); b.className="pvw"; b.textContent="Önizleme · rötar geçmişi"; document.body.appendChild(b); }
+  lastStopsKey=""; render();
+}
+const PREVIEW = () => HIST && !HIST.public;
+function histAt(T,i){ const t=HIST && HIST.trains[T.no]; const h=t && t.st[i]; return h && (PREVIEW() || h[0]>=HIST.min) ? h : null; }
+function histLine(T){ const h=histAt(T,T.st.length-1); if(!h) return "";
+  const txt = h[2]<=5 ? "çoğunlukla zamanında varır" : `genelde +${h[2]>=60?`${Math.floor(h[2]/60)} sa ${h[2]%60} dk`:`${h[2]} dk`} geç varır`;
+  return `<div class="hline">↺ ${txt}${PREVIEW()?` · ${h[0]} sefer`:""}</div>`; }
 function liveAge(L){ return L && L.updatedAt ? (nowMs()-Date.parse(L.updatedAt))/60000 : null; }
 function newestAge(){ const a=Object.values(LIVE).map(liveAge).filter(x=>x!=null); return a.length ? Math.min(...a) : null; }
 const agoTxt = m => m<1 ? "az" : m<60 ? `${Math.max(0,Math.round(m))} dk` : m<1440 ? `${Math.round(m/60)} sa` : `${Math.round(m/1440)} gün`;
@@ -371,7 +396,7 @@ function renderList(){
     const sel = popKey && popKey.startsWith(T.slug+"|");
     return `<button class="titem${sel?" sel":""}" data-slug="${T.slug}"><div class="top"><span class="nm"><span class="ldot" style="background:${LINE_COLOR[T.line]}"></span>${T.name}</span>${badge}</div>
       <div class="rt">${T.from} → ${T.to}</div>${r?`<div class="mini"><i style="width:${r.pct*100}%"></i></div>`:""}
-      <div class="meta">${meta}</div>${hit?`<div class="hit">${hit}</div>`:""}</button>`;
+      <div class="meta">${meta}</div>${hit?`<div class="hit">${hit}</div>`:""}${histLine(T)}</button>`;
   })()).join("") : `<div class="empty">Sonuç bulunamadı.</div>`;
   tlist.querySelectorAll(".titem").forEach(b=>{ b.onclick=()=>{ location.hash="tren-"+b.dataset.slug; };
     b.onmouseenter=()=>{ hoverSlug=b.dataset.slug; renderOverview(); }; b.onmouseleave=()=>{ hoverSlug=null; renderOverview(); }; });
@@ -525,10 +550,14 @@ document.addEventListener("click",e=>{ if(!allPanel.hidden && !e.target.closest(
 let lastStopsKey="", chosenService=null, firstFrame=true;
 function renderStops(S){
   const T=S.T, st=T.st;
-  const key=[T.slug,S.service,S.running,S.atIdx,S.atStation,S.nextIdx,Math.round(S.delay),S.live&&S.live.updatedAt].join("|");
-  if(key===lastStopsKey) return; lastStopsKey=key;
   const passedUpTo = S.arrived ? st.length-1 : !S.running ? -1 : (S.atStation ? S.atIdx-1 : S.atIdx);
   const ni = S.running ? S.nextIdx : (S.arrived ? -1 : 0);
+  // açık satır: kullanıcının bu trende son dokunduğu istasyon, yoksa yoldaysa sıradaki, kalkmadıysa son istasyon
+  if(HIST){ if(!OPEN || OPEN.slug!==T.slug){ let m=null; try{ m=localStorage.getItem("pr_open_"+T.slug); }catch(_){}
+      OPEN={slug:T.slug, i: m!=null ? +m : (S.running ? S.nextIdx : st.length-1)}; }
+    if(OPEN.i!=null && OPEN.i<=passedUpTo) OPEN.i = S.arrived ? null : Math.max(ni, passedUpTo+1); }
+  const key=[T.slug,S.service,S.running,S.atIdx,S.atStation,S.nextIdx,Math.round(S.delay),S.live&&S.live.updatedAt,!!HIST,OPEN&&OPEN.i].join("|");
+  if(key===lastStopsKey) return; lastStopsKey=key; LAST_S=S;
   const H = (S.live && S.live.hist) || {}, N=st.length;
   const plan = i => i===N-1 ? st[i].a : (st[i].d||st[i].a);
   const dmin = (a,b) => { let d=toMin(a)-toMin(b); if(d<-720) d+=1440; if(d>720) d-=1440; return d; };
@@ -549,7 +578,9 @@ function renderStops(S){
     else { const now = S.running && S.atStation && i===S.atIdx; cls = now ? "now" : (i===ni ? "next" : "");
       const eta = fmt(toMin(plan(i)) + S.delay);
       act = (cls && S.live) ? (S.delay>1 ? `<b>${eta}</b> ${chip(Math.round(S.delay))}` : `<b>${eta}</b>`) : `<span class="est">~${eta}</span>`; }
-    return `<div class="stop ${cls}" data-i="${i}"><span class="pin"></span><div class="name">${s.name}</div><div class="t">${plan(i)}</div><div class="t act">${act}</div></div>`;
+    const fut = HIST && i>passedUpTo, open = fut && OPEN && OPEN.i===i;
+    return `<div class="stop ${cls}${fut?" fut":""}${open?" open":""}" data-i="${i}"><span class="pin"></span><div class="name">${s.name}</div><div class="t">${plan(i)}</div><div class="t act">${act}</div></div>`
+      + (open ? stopDetail(T,S,i,plan(i)) : "");
   }).join("");
   // özet cümlesi: rötar ne zaman başladı, nasıl gelişti
   const ek = (w, kind) => { const lw=w.toLocaleLowerCase("tr"), v=(lw.match(/[aıoueiöü](?=[^aıoueiöü]*$)/)||["e"])[0], back="aıou".includes(v);
@@ -593,7 +624,22 @@ function renderStops(S){
     ns.querySelectorAll(".ns").forEach(b=>b.onclick=()=>{ const s=st[+b.dataset.i]; setFollow(false); if(vb.w>closeW()) vb.w=closeW()*0.8; centerOn(s.xy[0],s.xy[1]); });
     ns.querySelector(".nsall").onclick=e=>{ e.stopPropagation(); window.scrollTo({top:0,behavior:"smooth"}); allBtn.click(); };
   }
-  allList.querySelectorAll(".stop").forEach(r=>r.addEventListener("click",()=>{ const s=st[+r.dataset.i]; setFollow(false); if(vb.w>closeW()) vb.w=closeW()*0.8; centerOn(s.xy[0],s.xy[1]); }));
+  allList.querySelectorAll(".stop").forEach(r=>r.addEventListener("click",()=>{ const i=+r.dataset.i, s=st[i]; setFollow(false); if(vb.w>closeW()) vb.w=closeW()*0.8; centerOn(s.xy[0],s.xy[1]);
+    if(r.classList.contains("fut")){ OPEN.i = OPEN.i===i ? null : i; try{ if(OPEN.i!=null) localStorage.setItem("pr_open_"+T.slug, OPEN.i); }catch(_){} lastStopsKey=""; renderStops(LAST_S); } }));
+}
+// dokunulan istasyon: bugünkü tahmin + geçmiş seferlerde tipik saat aralığı
+function stopDetail(T,S,i,pl){
+  const today = S.running ? Math.round(S.delay) : null, eta = today!=null ? fmt(toMin(pl)+today) : null;
+  const h = histAt(T,i), last = i===T.st.length-1;
+  let top = eta ? `<div class="sk">Bugün tahmini ${last?"varış":"geçiş"}</div><div class="sv">${eta}</div><div class="sn">tarife ${pl}${today>1?` · şu an +${today} dk`:""}${S.live?"":" · canlı veri yok, tarifeye göre"}</div>`
+                : `<div class="sk">Tarife</div><div class="sv">${pl}</div><div class="sn">${S.arrived?"sefer tamamlandı":"tren henüz yola çıkmadı"}</div>`;
+  if(!h) return `<div class="sdet">${top}<div class="sn" style="margin-top:8px">Bu istasyon için henüz yeterli geçmiş veri yok.</div></div>`;
+  const [n,lo,md,hi]=h, a=Math.min(0,lo,today??0)-3, b=Math.max(15,hi,today??0)+3, X=v=>((v-a)/(b-a)*100).toFixed(1);
+  const range = hi<=5 ? "genelde zamanında" : `genelde <b>${fmt(toMin(pl)+lo)}–${fmt(toMin(pl)+hi)}</b> arası`;
+  return `<div class="sdet">${top}
+    <div class="rg"><i style="left:${X(lo)}%;width:${Math.max(1,X(hi)-X(lo))}%"></i><b style="left:${X(md)}%"></b>${today!=null?`<u style="left:${X(today)}%"></u>`:""}</div>
+    <div>Geçmiş seferlerde ${last?"varış":"geçiş"} ${range}</div>
+    <div class="sn">son ${n} sefer${today!=null?" · turuncu nokta bugün":""}${PREVIEW() && n<HIST.min?" · önizleme: veri az":""} · geçmiş veriye dayanır, garanti değildir</div></div>`;
 }
 function renderTrain(T){
   const run=servicesFor(T);
@@ -771,10 +817,11 @@ track("visit",{r:document.referrer||null});
     const rc=await fetch("/api/config",{signal:ctl.signal}); syncClock(rc); const j=await rc.json(); clearTimeout(to);
     if(Array.isArray(j.enabled)){ const on=new Set(j.enabled); for(let i=TRAINS.length-1;i>=0;i--) if(!on.has(TRAINS[i].slug)) TRAINS.splice(i,1); }
   }catch(_){}
-  route(); fetchLive();
+  route(); fetchLive(); fetchHist();
 })();
 setInterval(render,5000);
 setInterval(fetchLive,120000);
+setInterval(()=>{ if(HIST) fetchHist(); },1800000);
 </script>
 </body>
 </html>

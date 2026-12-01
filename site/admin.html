@@ -175,6 +175,12 @@
 
     <div id="delayTab" hidden>
       <div class="card hstat"><span class="light" id="dLight" style="background:var(--warn)"></span><div><b id="dTitle">Rötar arşivi</b><div class="sub" id="dSub">–</div></div></div>
+      <div class="card panel" style="margin-bottom:10px">
+        <h3>Sitede gösterim <small>durak listesinde dokununca açılan geçmiş varış kartı · listede "genelde" satırı</small></h3>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="fPrev" style="margin-top:4px"><span><b>Bu tarayıcıda önizleme</b><div class="sub" id="fPrevD">Açınca peronda.org bu tarayıcıda yeni tasarımla görünür (30 gün). Diğer ziyaretçiler etkilenmez.</div></span></label>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="fPub" style="margin-top:4px"><span><b>Herkese aç</b><div class="sub" id="fPubD">Kapalı. Açılınca tren başına en az 10 ölçümü olan istasyonlar herkese gösterilir; kod yüklemeye gerek yok, anında geri kapatılabilir.</div></span></label>
+        <a class="sub" href="/" target="_blank" rel="noopener">Siteyi yeni sekmede aç ›</a>
+      </div>
       <div class="grid">
         <div class="card panel wide"><h3>Dakiklik sıralaması <small>son istasyona varış · zamanında = en çok 5 dk geç · satıra tıkla</small></h3>
           <label class="sub" style="display:inline-flex;gap:6px;align-items:center;margin-bottom:6px"><input type="checkbox" id="dApprox"> yaklaşık değerleri de say</label>
@@ -247,7 +253,7 @@ $("lf").onsubmit = async e => { e.preventDefault(); $("lerr").textContent="";
 $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { TAB=b.dataset.t;
   $("tabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
   $("statsTab").hidden = TAB!=="stats"; $("trainsTab").hidden = TAB!=="trains"; $("healthTab").hidden = TAB!=="health"; $("delayTab").hidden = TAB!=="delay";
-  if (TAB==="health") loadHealth(); if (TAB==="delay") loadDelays();
+  if (TAB==="health") loadHealth(); if (TAB==="delay") { loadDelays(); loadFlags(); }
   $("range").style.display = TAB==="stats" ? "" : "none"; if (TAB==="stats" && DATA) render(); });
 $("logout").onclick = () => logout();
 $("refresh").onclick = () => { load(); loadConfig(); if (TAB==="health") loadHealth(); if (TAB==="delay") loadDelays(); };
@@ -532,6 +538,25 @@ function renderTrainDelay(ts){
     <div class="sub" style="margin-top:6px">Negatif değer: tren o kesimde rötarın bir kısmını kapatmış. Yaklaşık değerler bu tabloya hiç katılmaz.</div>` : `<div class="empty">Aynı seferde en az iki ölçüm gerekiyor.</div>`;
 }
 $("dApprox").onchange = renderDelays;
+
+// ---- sitede gösterim anahtarları ----
+const PKEY="peronda_preview";
+function prevState(){ try{ const t=JSON.parse(localStorage.getItem(PKEY)||"null"); return t && t.exp>Date.now() ? t : null; }catch(_){ return null; } }
+function showPrev(){ const t=prevState(); $("fPrev").checked=!!t;
+  $("fPrevD").textContent = t ? `Açık · ${new Date(t.exp).toLocaleDateString("tr-TR",{day:"numeric",month:"long"})} tarihine kadar. peronda.org bu tarayıcıda yeni tasarımla görünür.` : "Açınca peronda.org bu tarayıcıda yeni tasarımla görünür (30 gün). Diğer ziyaretçiler etkilenmez."; }
+$("fPrev").onchange = async e => {
+  if(!e.target.checked){ try{ localStorage.removeItem(PKEY); }catch(_){} showPrev(); return; }
+  const r = await fetch("/api/flags",{ method:"POST", headers:{ ...authH(), "content-type":"application/json" }, body: JSON.stringify({ preview:true }) }).catch(()=>null);
+  if(!r || !r.ok){ e.target.checked=false; $("fPrevD").textContent="Önizleme anahtarı alınamadı."; return; }
+  const t=await r.json(); try{ localStorage.setItem(PKEY, JSON.stringify(t)); }catch(_){} showPrev(); };
+async function loadFlags(){ showPrev();
+  const r=await fetch("/api/flags",{ headers:authH(), cache:"no-store" }).catch(()=>null); if(!r || !r.ok) return;
+  const j=await r.json(); $("fPub").checked=j.historyPublic;
+  $("fPubD").textContent = j.historyPublic ? "Açık: tren başına en az 10 ölçümü olan istasyonlar herkese gösteriliyor. Kapatınca en geç 10 dakikada gizlenir." : "Kapalı. Açılınca tren başına en az 10 ölçümü olan istasyonlar herkese gösterilir; kod yüklemeye gerek yok, anında geri kapatılabilir."; }
+$("fPub").onchange = async e => { const v=e.target.checked;
+  if(v && !confirm("Rötar geçmişi herkese açılsın mı?")){ e.target.checked=false; return; }
+  const r=await fetch("/api/flags",{ method:"POST", headers:{ ...authH(), "content-type":"application/json" }, body: JSON.stringify({ historyPublic:v }) }).catch(()=>null);
+  if(!r || !r.ok){ e.target.checked=!v; return; } loadFlags(); };
 if (TOK) enter();
 </script>
 </body>
