@@ -38,6 +38,7 @@ async function previousStatus() {
 // ---- TCDD sayfası ----
 let page, lastQueryAt = 0;
 const cache = new Map();   // "İSTASYON|mod" -> { trenNo: [hücreler] }
+let lastFromCache = false; // son cevap TCDD'den değil önbellekten mi geldi (sağlık kaydına TCDD sorgusu diye yazılmaz)
 // ---- sağlık kayıtları: her TCDD sorgusunun sonucu siteye gönderilir (yönetim → Sağlık) ----
 const RUN = process.env.GITHUB_RUN_NUMBER ? `#${process.env.GITHUB_RUN_NUMBER}` : (process.env.RUN_LABEL || "yerel");
 const HEALTH = [];
@@ -72,7 +73,8 @@ async function flushHealth() {
 async function stationRows(browser, name, mode) {
   const key = `${name}|${mode}`;
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < 60000) return hit.rows;
+  if (hit && Date.now() - hit.at < 60000) { lastFromCache = true; return hit.rows; }
+  lastFromCache = false;
   const wait = MIN_GAP_MS - (Date.now() - lastQueryAt); if (wait > 0) await sleep(wait);
   lastQueryAt = Date.now();
   if (!page) {
@@ -118,7 +120,7 @@ function makeQuery(browser, T) {
     if (gaveUp) return { kind: "skipped" };
     const mode = i === T.LAST ? "Gelen Seferler" : "Giden Seferler";
     let rows; const q0 = Date.now(), tr = `${T.no} ${T.name}`;
-    try { rows = await stationRows(browser, T.stops[i].tcdd, mode); health(true, { ms: Date.now() - q0, tr, st: T.stops[i].tcdd }); runOk++; consecFail = 0; }
+    try { rows = await stationRows(browser, T.stops[i].tcdd, mode); if (!lastFromCache) { health(true, { ms: Date.now() - q0, tr, st: T.stops[i].tcdd }); runOk++; consecFail = 0; } }
     catch (e) {
       gaveUp = true; consecFail++;
       // hangi adımda takıldı? (istasyon listesi mi, sonuç tablosu mu…) teşhis için hata metnine ekle
