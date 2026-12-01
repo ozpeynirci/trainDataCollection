@@ -133,13 +133,24 @@
   .stop{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:10px;padding:6px 16px;font-size:14px;cursor:pointer}
   .stop .t{font-variant-numeric:tabular-nums;color:var(--mute);text-align:right}
   .stop .t b{color:var(--ink);font-weight:600}
-  .alllist .stop{grid-template-columns:22px 1fr 46px 78px}
-  .stophead{display:grid;grid-template-columns:22px 1fr 46px 78px;gap:10px;padding:6px 16px 4px;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;position:sticky;top:-4px;background:var(--card);z-index:1}
+  .alllist .stop{grid-template-columns:22px 1fr 46px 112px}
+  .stophead{display:grid;grid-template-columns:22px 1fr 46px 112px;gap:10px;padding:6px 16px 4px;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;position:sticky;top:-4px;background:var(--card);z-index:1}
   .stophead span:nth-child(n+3){text-align:right}
   .dl{font-size:11.5px;font-weight:600;color:var(--mute)}
   .dl.late{color:var(--accent)}
   .dl.early{color:var(--ok)}
   .na{color:var(--mute)}
+  .chip{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:999px;line-height:1.5;white-space:nowrap}
+  .chip.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+  .chip.wa{background:color-mix(in srgb,#d48806 17%,transparent);color:#b07000}
+  .chip.bd{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+  .est{color:var(--mute);font-size:12.5px}
+  .dsum{grid-column:1 / -1;border-top:1px solid var(--line);padding-top:9px;margin-top:2px;font-size:13.5px;line-height:1.45}
+  .dsum .chip{margin-right:6px}
+  .dsum b{font-weight:600}
+  .dchart{padding:8px 16px 2px;border-bottom:1px solid var(--line)}
+  .dchart .k{margin-bottom:2px}
+  .dchart svg{display:block;max-width:100%;height:auto;overflow:visible}
   .stop.passed .name,.stop.passed .t{color:var(--mute);opacity:.75}
   .stop.next{background:color-mix(in srgb,var(--accent) 7%,transparent)}
   .stop.next .name{font-weight:650}
@@ -209,7 +220,8 @@
       <div><div class="k">Yolculuk</div><div class="v" id="sProg">–</div><div class="bar"><i id="pbar"></i></div></div>
       <div><div class="k">Konum</div><div class="v" id="sWhere">–</div></div>
       <div><div class="khead"><span class="k">Sonraki durak</span><button type="button" class="allbtn" id="allBtn" aria-expanded="false"><span class="dsk">Tüm duraklar</span><span class="mob">Tümü</span><i></i></button></div><div class="v" id="sNext">–</div></div>
-      <div class="allpanel" id="allPanel" hidden><div class="alllist" id="allList"></div></div>
+      <div class="dsum" id="sSum" hidden></div>
+      <div class="allpanel" id="allPanel" hidden><div class="dchart" id="dChart" hidden></div><div class="alllist" id="allList"></div></div>
     </div>
     <div class="mapslot" id="trainMapSlot"></div>
     <div class="card nextstops" id="nextStops" hidden></div>
@@ -519,19 +531,57 @@ function renderStops(S){
   const ni = S.running ? S.nextIdx : (S.arrived ? -1 : 0);
   const H = (S.live && S.live.hist) || {}, N=st.length;
   const plan = i => i===N-1 ? st[i].a : (st[i].d||st[i].a);
-  const badge = d => d==null ? "" : d>=1 ? ` <span class="dl${d>=5?" late":""}">+${d}</span>` : d<=-1 ? ` <span class="dl early">${d}</span>` : "";
   const dmin = (a,b) => { let d=toMin(a)-toMin(b); if(d<-720) d+=1440; if(d>720) d-=1440; return d; };
-  const head = `<div class="stophead"><span></span><span>İstasyon</span><span>Tarife</span><span>${S.live?"Gerçek / tahmini":"Tahmini"}</span></div>`;
+  const chip = d => d<=1 ? `<span class="chip ok">zamanında</span>` : `<span class="chip ${d>=15?"bd":"wa"}">+${d}</span>`;
+  // ölçüm noktaları: TCDD'den görülen saatler (geçilmiş istasyonlar) + şu anki sıradaki istasyon
+  const P = Object.keys(H).map(Number).filter(i=>i<=passedUpTo && H[i].a && !H[i].x)
+    .map(i=>({ i, t:H[i].a, d:dmin(H[i].a, H[i].s||plan(i)) })).sort((a,b)=>a.i-b.i);
+  if(S.live && S.running && ni>=0 && Number.isFinite(S.delay)) P.push({ i:ni, t:fmt(toMin(plan(ni))+S.delay), d:Math.round(S.delay), now:true });
+  const interp = i => { let a=null,b=null; for(const p of P){ if(p.i<=i) a=p; else if(!b) b=p; }
+    if(a&&b) return Math.round(a.d+(b.d-a.d)*(i-a.i)/(b.i-a.i)); return a ? a.d : null; };   // ilk ölçümden önceki duraklar bilinmiyor
+  const head = `<div class="stophead"><span></span><span>İstasyon</span><span>Tarife</span><span>Durum</span></div>`;
   allList.innerHTML = head + st.map((s,i)=>{
     let cls="", act="";
     const h=H[i];
     if(i<=passedUpTo){ cls="passed";
-      act = h && h.a ? `${h.x?"~":""}${h.a}${badge(dmin(h.a,h.s||plan(i)))}` : `<span class="na">–</span>`; }
+      if(h && h.a && !h.x){ const d=dmin(h.a,h.s||plan(i)); act = d<=1 ? chip(d) : `${h.a} ${chip(d)}`; }
+      else { const d=interp(i); act = d==null ? `<span class="na">–</span>` : `<span class="est">~ ${d>1?"+"+d+" dk":"zamanında"}</span>`; } }
     else { const now = S.running && S.atStation && i===S.atIdx; cls = now ? "now" : (i===ni ? "next" : "");
       const eta = fmt(toMin(plan(i)) + S.delay);
-      act = S.delay>0 ? `<b>${eta}</b>${badge(S.delay)}` : `<span class="na">${eta}</span>`; }
+      act = (cls && S.live) ? (S.delay>1 ? `<b>${eta}</b> ${chip(Math.round(S.delay))}` : `<b>${eta}</b>`) : `<span class="est">~${eta}</span>`; }
     return `<div class="stop ${cls}" data-i="${i}"><span class="pin"></span><div class="name">${s.name}</div><div class="t">${plan(i)}</div><div class="t act">${act}</div></div>`;
   }).join("");
+  // özet cümlesi: rötar ne zaman başladı, nasıl gelişti
+  const ek = (w, kind) => { const lw=w.toLocaleLowerCase("tr"), v=(lw.match(/[aıoueiöü](?=[^aıoueiöü]*$)/)||["e"])[0], back="aıou".includes(v);
+    const hard="fstkçşhp".includes(lw.slice(-1)), c=hard?"t":"d"; return `${w}'${c}${back?"a":"e"}${kind==="abl"?"n":""}`; };
+  const sum=$("sSum"), real=P.filter(p=>!p.now), cur=P.find(p=>p.now);
+  if(!S.live || !S.running || !P.length){ sum.hidden=true; }
+  else { const last=P[P.length-1], prev=P.length>1?P[P.length-2]:null, nm=i=>short(st[i].name);
+    const arrow = !prev ? "" : last.d-prev.d>=3 ? " ↑" : prev.d-last.d>=3 ? " ↓" : "";
+    let txt;
+    if(P.every(p=>p.d<=1)) txt = real.length ? `Tren zamanında; ölçülen ${real.length} durakta rötar yok.` : `Tren zamanında.`;
+    else { const startI = P.findIndex(p=>p.d>=5), pts=[];
+      const lead = startI>0 ? `Rötar ${ek(nm(P[startI-1].i),"abl")} sonra başladı: ` : startI===0 ? `Rötar ${P[0].now?"şu an":"ilk ölçümden beri"} var: ` : `Hafif rötar: `;
+      const pick=[...new Set([Math.max(0,startI), Math.floor((Math.max(0,startI)+P.length-1)/2), P.length-1])].map(k=>P[k]);
+      txt = lead + pick.map(p=>p.now ? `şimdi <b>+${p.d}</b>` : `${ek(nm(p.i),"loc")} <b>${p.d>1?"+"+p.d:"0"}</b>`).join(" → ") + ".";
+      if(arrow===" ↓") txt += " Tren açığı kapatıyor.";   }
+    sum.hidden=false; sum.innerHTML = `${(cur||last).d>1?`<span class="chip ${(cur||last).d>=15?"bd":"wa"}">+${(cur||last).d} dk${arrow}</span>`:`<span class="chip ok">zamanında</span>`}${txt}`; }
+  // rötar grafiği: ölçülen noktalar; arada ölçülmeyen durak varsa kesik çizgi
+  const dc=$("dChart");
+  if(P.length<2){ dc.hidden=true; } else {
+    const Wc=Math.max(300, ($("statusCard").clientWidth||600)-32), Hc=isMob()?90:104, L=30, R=14, Tp=14, B=22, maxD=Math.max(5, ...P.map(p=>p.d)), minD=Math.min(0, ...P.map(p=>p.d));
+    const i0=P[0].i, i1=Math.max(P[P.length-1].i, i0+1);           // sadece ölçülen aralık çizilir
+    const x=i=>L+8+(Wc-L-R-16)*(i-i0)/(i1-i0), y=d=>Tp+(Hc-Tp-B)*(1-(d-minD)/(maxD-minD||1));
+    const step = maxD>30 ? 15 : maxD>12 ? 10 : 5;
+    let g=`<line x1="${L}" x2="${Wc-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" />`;
+    for(let v=step; v<=maxD; v+=step) g+=`<line x1="${L}" x2="${Wc-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">+${v}</text>`;
+    g+=`<text x="${L-6}" y="${y(0)+4}" text-anchor="end" font-size="11" fill="var(--mute)">0</text>`;
+    for(let k=1;k<P.length;k++){ const a=P[k-1], b=P[k], gap=b.i-a.i>1;
+      g+=`<line x1="${x(a.i)}" y1="${y(a.d)}" x2="${x(b.i)}" y2="${y(b.d)}" stroke="var(--accent)" stroke-width="2"${gap?` stroke-dasharray="5 5"`:""}/>`; }
+    let lastLx=-99;
+    P.forEach((p,k)=>{ g+=`<circle cx="${x(p.i)}" cy="${y(p.d)}" r="${p.now?4.5:3.5}" fill="var(--accent)"><title>${st[p.i].name}: ${p.d>1?"+"+p.d+" dk":"zamanında"}</title></circle>`;
+      const lx=x(p.i); if(lx-lastLx>56 || (k===P.length-1 && lx-lastLx>34)){ g+=`<text x="${Math.min(lx,Wc-R-2)}" y="${Hc-5}" text-anchor="${k===P.length-1?"end":"middle"}" font-size="11" fill="var(--mute)">${p.now?"şimdi":short(st[p.i].name)}</text>`; lastLx=lx; } });
+    dc.hidden=false; dc.innerHTML=`<div class="k">Rötar gelişimi</div><svg viewBox="0 0 ${Wc} ${Hc}" width="${Wc}" height="${Hc}" role="img" aria-label="Rötar gelişimi">${g}</svg>`; }
   // sıradaki 3 durak (haritanın altında hep açık)
   const ns=$("nextStops"), from = S.arrived ? -1 : !S.running ? 0 : (S.atStation ? S.atIdx : S.nextIdx);
   if(from<0){ ns.hidden=true; } else {
