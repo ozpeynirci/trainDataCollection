@@ -552,8 +552,7 @@ document.addEventListener("click",e=>{ if(allPanel.hidden || PANEL_KEEP) return;
 let PANEL_KEEP=false;
 // bir durağı listede aç: paneli göster, satırın ayrıntısını aç, satırı görünür yap
 function openStop(i){ const S=LAST_S; if(!S) return;
-  const was=allList.querySelector(`.stop[data-i="${i}"]`), passed = was && !was.classList.contains("fut");
-  if(HIST && OPEN && OPEN.slug===S.T.slug && !passed){ OPEN.i=i; try{ localStorage.setItem("pr_open_"+S.T.slug,i); }catch(_){} }
+  if(HIST && OPEN && OPEN.slug===S.T.slug){ OPEN.i=i; try{ localStorage.setItem("pr_open_"+S.T.slug,i); }catch(_){} }
   allPanel.hidden=false; allBtn.setAttribute("aria-expanded",true); lastStopsKey=""; renderStops(S);
   PANEL_KEEP=true; setTimeout(()=>PANEL_KEEP=false,0);          // bu tıklama paneli hemen kapatmasın
   const r=allList.querySelector(`.stop[data-i="${i}"]`); if(r) allList.scrollTop = r.offsetTop - 40;
@@ -566,7 +565,7 @@ function renderStops(S){
   // açık satır: kullanıcının bu trende son dokunduğu istasyon, yoksa yoldaysa sıradaki, kalkmadıysa son istasyon
   if(HIST){ if(!OPEN || OPEN.slug!==T.slug){ let m=null; try{ m=localStorage.getItem("pr_open_"+T.slug); }catch(_){}
       OPEN={slug:T.slug, i: m!=null ? +m : (S.running ? S.nextIdx : st.length-1)}; }
-    if(OPEN.i!=null && OPEN.i<=passedUpTo) OPEN.i = S.arrived ? null : Math.max(ni, passedUpTo+1); }
+  }
   const key=[T.slug,S.service,S.running,S.atIdx,S.atStation,S.nextIdx,Math.round(S.delay),S.live&&S.live.updatedAt,!!HIST,OPEN&&OPEN.i].join("|");
   if(key===lastStopsKey) return; lastStopsKey=key; LAST_S=S;
   const H = (S.live && S.live.hist) || {}, N=st.length;
@@ -589,9 +588,11 @@ function renderStops(S){
     else { const now = S.running && S.atStation && i===S.atIdx; cls = now ? "now" : (i===ni ? "next" : "");
       const eta = fmt(toMin(plan(i)) + S.delay);
       act = (cls && S.live) ? (S.delay>1 ? `<b>${eta}</b> ${chip(Math.round(S.delay))}` : `<b>${eta}</b>`) : `<span class="est">~${eta}</span>`; }
-    const fut = HIST && i>passedUpTo, open = fut && OPEN && OPEN.i===i;
+    const fut = !!HIST, open = fut && OPEN && OPEN.i===i;
+    // geçilmiş durak için bugünkü durum: ölçülen saat ya da ölçümler arası tahmin
+    const past = i<=passedUpTo ? (h && h.a && !h.x ? { t:h.a, d:dmin(h.a,h.s||plan(i)), m:true } : (()=>{ const d=interp(i); return d==null ? {} : { t:fmt(toMin(plan(i))+d), d, m:false }; })()) : null;
     return `<div class="stop ${cls}${fut?" fut":""}${open?" open":""}" data-i="${i}"><span class="pin"></span><div class="name">${s.name}</div><div class="t">${plan(i)}</div><div class="t act">${act}</div></div>`
-      + (open ? stopDetail(T,S,i,plan(i)) : "");
+      + (open ? stopDetail(T,S,i,plan(i),past) : "");
   }).join("");
   // özet cümlesi: rötar ne zaman başladı, nasıl gelişti
   const ek = (w, kind) => { const lw=w.toLocaleLowerCase("tr"), v=(lw.match(/[aıoueiöü](?=[^aıoueiöü]*$)/)||["e"])[0], back="aıou".includes(v);
@@ -639,11 +640,14 @@ function renderStops(S){
     if(r.classList.contains("fut")){ const top=allList.scrollTop; OPEN.i = OPEN.i===i ? null : i; try{ if(OPEN.i!=null) localStorage.setItem("pr_open_"+T.slug, OPEN.i); }catch(_){} lastStopsKey=""; renderStops(LAST_S); allList.scrollTop=top; } }));
 }
 // dokunulan istasyon: bugünkü tahmin + geçmiş seferlerde tipik saat aralığı
-function stopDetail(T,S,i,pl){
-  const today = S.running ? Math.round(S.delay) : null, eta = today!=null ? fmt(toMin(pl)+today) : null;
-  const h = histAt(T,i), last = i===T.st.length-1;
-  let top = eta ? `<div class="sk">Bugün tahmini ${last?"varış":"geçiş"}</div><div class="sv">${eta}</div><div class="sn">tarife ${pl}${today>1?` · şu an +${today} dk`:""}${S.live?"":" · canlı veri yok, tarifeye göre"}</div>`
-                : `<div class="sk">Tarife</div><div class="sv">${pl}</div><div class="sn">${S.arrived?"sefer tamamlandı":"tren henüz yola çıkmadı"}</div>`;
+function stopDetail(T,S,i,pl,past){
+  const h = histAt(T,i), last = i===T.st.length-1, verb = last ? "varış" : "geçiş";
+  let today = S.running ? Math.round(S.delay) : null, eta = today!=null ? fmt(toMin(pl)+today) : null, top;
+  if(past){ today = past.d ?? null;
+    top = past.t ? `<div class="sk">Bugün ${past.m?"":"yaklaşık "}${verb}</div><div class="sv">${past.m?"":"~"}${past.t}</div><div class="sn">tarife ${pl} · ${today>1?`+${today} dk`:"zamanında"}${past.m?"":" · ölçülmedi, komşu ölçümlerden"}</div>`
+                 : `<div class="sk">Bugün</div><div class="sv">geçti</div><div class="sn">tarife ${pl} · bu istasyonda ölçüm yok</div>`; }
+  else top = eta ? `<div class="sk">Bugün tahmini ${last?"varış":"geçiş"}</div><div class="sv">${eta}</div><div class="sn">tarife ${pl}${today>1?` · şu an +${today} dk`:""}${S.live?"":" · canlı veri yok, tarifeye göre"}</div>`
+                : `<div class="sk">Tarife</div><div class="sv">${pl}</div><div class="sn">tren henüz yola çıkmadı</div>`;
   if(!h) return `<div class="sdet">${top}<div class="sn" style="margin-top:8px">Bu istasyon için henüz yeterli geçmiş veri yok.</div></div>`;
   const [n,lo,md,hi]=h, a=Math.min(0,lo,today??0)-3, b=Math.max(15,hi,today??0)+3, X=v=>((v-a)/(b-a)*100).toFixed(1);
   const range = hi<=5 ? "genelde zamanında" : `genelde <b>${fmt(toMin(pl)+lo)}–${fmt(toMin(pl)+hi)}</b> arası`;
