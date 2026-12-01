@@ -555,12 +555,12 @@ function renderStops(S){
   const ek = (w, kind) => { const lw=w.toLocaleLowerCase("tr"), v=(lw.match(/[aıoueiöü](?=[^aıoueiöü]*$)/)||["e"])[0], back="aıou".includes(v);
     const hard="fstkçşhp".includes(lw.slice(-1)), c=hard?"t":"d"; return `${w}'${c}${back?"a":"e"}${kind==="abl"?"n":""}`; };
   const sum=$("sSum"), real=P.filter(p=>!p.now), cur=P.find(p=>p.now);
-  if(!S.live || !S.running || !P.length){ sum.hidden=true; }
+  const anyDelay = P.some(p=>p.d>=2);
+  if(!S.live || !S.running || !anyDelay){ sum.hidden=true; }
   else { const last=P[P.length-1], prev=P.length>1?P[P.length-2]:null, nm=i=>short(st[i].name);
     const arrow = !prev ? "" : last.d-prev.d>=3 ? " ↑" : prev.d-last.d>=3 ? " ↓" : "";
     let txt;
-    if(P.every(p=>p.d<=1)) txt = real.length ? `Tren zamanında; ölçülen ${real.length} durakta rötar yok.` : `Tren zamanında.`;
-    else { const startI = P.findIndex(p=>p.d>=5), pts=[];
+    { const startI = P.findIndex(p=>p.d>=5), pts=[];
       const lead = startI>0 ? `Rötar ${ek(nm(P[startI-1].i),"abl")} sonra başladı: ` : startI===0 ? `Rötar ${P[0].now?"şu an":"ilk ölçümden beri"} var: ` : `Hafif rötar: `;
       const pick=[...new Set([Math.max(0,startI), Math.floor((Math.max(0,startI)+P.length-1)/2), P.length-1])].map(k=>P[k]);
       txt = lead + pick.map(p=>p.now ? `şimdi <b>+${p.d}</b>` : `${ek(nm(p.i),"loc")} <b>${p.d>1?"+"+p.d:"0"}</b>`).join(" → ") + ".";
@@ -568,7 +568,7 @@ function renderStops(S){
     sum.hidden=false; sum.innerHTML = `${(cur||last).d>1?`<span class="chip ${(cur||last).d>=15?"bd":"wa"}">+${(cur||last).d} dk${arrow}</span>`:`<span class="chip ok">zamanında</span>`}${txt}`; }
   // rötar grafiği: ölçülen noktalar; arada ölçülmeyen durak varsa kesik çizgi
   const dc=$("dChart");
-  if(P.length<2){ dc.hidden=true; } else {
+  if(P.length<2 || !anyDelay){ dc.hidden=true; } else {
     const Wc=Math.max(300, ($("statusCard").clientWidth||600)-32), Hc=isMob()?90:104, L=30, R=14, Tp=14, B=22, maxD=Math.max(5, ...P.map(p=>p.d)), minD=Math.min(0, ...P.map(p=>p.d));
     const i0=P[0].i, i1=Math.max(P[P.length-1].i, i0+1);           // sadece ölçülen aralık çizilir
     const x=i=>L+8+(Wc-L-R-16)*(i-i0)/(i1-i0), y=d=>Tp+(Hc-Tp-B)*(1-(d-minD)/(maxD-minD||1));
