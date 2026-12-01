@@ -17,6 +17,15 @@
   .sub{color:var(--mute);font-size:13px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px}
   [hidden]{display:none!important}
+  .dtab{width:100%;border-collapse:collapse;font-size:13px}
+  .dtab th{text-align:left;color:var(--mute);font-weight:500;font-size:12px;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+  .dtab td{padding:6px;border-bottom:1px solid var(--grid)} .dtab th.n{text-align:right} .dtab td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .dtab tr.ck{cursor:pointer} .dtab tr.ck:hover td{background:var(--grid)} .dtab tr.sel td{background:var(--grid)}
+  .dsel{padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px;max-width:100%}
+  .rng{position:relative;height:10px;background:var(--grid);border-radius:3px;min-width:120px}
+  .rng i{position:absolute;top:0;bottom:0;background:#b5d4f4;border-radius:3px} .rng b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--bar)}
+  .spk{display:flex;gap:2px;align-items:flex-end;height:70px;margin-top:6px} .spk i{flex:1;min-width:3px;border-radius:2px 2px 0 0}
+  .few{color:var(--warn);font-size:12px}
   .login{max-width:360px;margin:12vh auto 0;padding:22px}
   .login h2{margin:0 0 6px;font-size:18px}
   .login input{width:100%;margin:12px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
@@ -128,7 +137,7 @@
   <div id="app" hidden>
     <header>
       <div><h1>Peronda · Yönetim</h1><div class="sub" id="updated">–</div></div>
-      <div class="tabs" id="tabs"><button data-t="stats" class="on">İstatistik</button><button data-t="trains">Trenler</button><button data-t="health">Sağlık</button></div>
+      <div class="tabs" id="tabs"><button data-t="stats" class="on">İstatistik</button><button data-t="trains">Trenler</button><button data-t="health">Sağlık</button><button data-t="delay">Rötar</button></div>
       <div class="tools">
         <div class="chips" id="range">
           <button data-d="1">Bugün</button><button data-d="7" class="on">7 gün</button><button data-d="30">30 gün</button><button data-d="90">90 gün</button>
@@ -161,6 +170,21 @@
         <div class="card panel"><h3>IP bloğuna göre</h3><div id="gNet"></div></div>
         <div class="card panel"><h3>İşlemciye göre</h3><div id="gCpu"></div></div>
         <div class="card panel wide"><h3>Son kayıtlar <small>en yeni üstte</small></h3><div class="logwrap" id="hLog"></div></div>
+      </div>
+    </div>
+
+    <div id="delayTab" hidden>
+      <div class="card hstat"><span class="light" id="dLight" style="background:var(--warn)"></span><div><b id="dTitle">Rötar arşivi</b><div class="sub" id="dSub">–</div></div></div>
+      <div class="grid">
+        <div class="card panel wide"><h3>Dakiklik sıralaması <small>son istasyona varış · zamanında = en çok 5 dk geç · satıra tıkla</small></h3>
+          <label class="sub" style="display:inline-flex;gap:6px;align-items:center;margin-bottom:6px"><input type="checkbox" id="dApprox"> yaklaşık değerleri de say</label>
+          <div id="dRank"></div></div>
+        <div class="card panel wide"><h3 style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">Sefer ayrıntısı <select class="dsel" id="dTrain"></select></h3>
+          <div class="kpis" id="dKpi"></div>
+          <div class="sub" style="margin-top:10px">Son 40 sefer · son istasyon rötarı (yeşil ≤5, sarı 6–59, kırmızı ≥60 dk)</div>
+          <div class="spk" id="dSpk"></div></div>
+        <div class="card panel wide"><h3>İstasyonlarda tipik varış <small>bekleyen için: ölçülen seferlerin %10–%90 aralığı, çizgi ortanca</small></h3><div id="dSta"></div></div>
+        <div class="card panel wide"><h3>Rötar nerede birikiyor <small>iki ölçüm arasındaki rötar artışı, kesimlere bölünmüş · sefer başına ortalama</small></h3><div id="dSeg"></div></div>
       </div>
     </div>
 
@@ -222,11 +246,11 @@ $("lf").onsubmit = async e => { e.preventDefault(); $("lerr").textContent="";
   const t = await r.json(); TOK=t.token; sessionStorage.setItem("rayda_tok", JSON.stringify(t)); $("pw").value=""; enter(); };
 $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { TAB=b.dataset.t;
   $("tabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
-  $("statsTab").hidden = TAB!=="stats"; $("trainsTab").hidden = TAB!=="trains"; $("healthTab").hidden = TAB!=="health";
-  if (TAB==="health") loadHealth();
+  $("statsTab").hidden = TAB!=="stats"; $("trainsTab").hidden = TAB!=="trains"; $("healthTab").hidden = TAB!=="health"; $("delayTab").hidden = TAB!=="delay";
+  if (TAB==="health") loadHealth(); if (TAB==="delay") loadDelays();
   $("range").style.display = TAB==="stats" ? "" : "none"; if (TAB==="stats" && DATA) render(); });
 $("logout").onclick = () => logout();
-$("refresh").onclick = () => { load(); loadConfig(); if (TAB==="health") loadHealth(); };
+$("refresh").onclick = () => { load(); loadConfig(); if (TAB==="health") loadHealth(); if (TAB==="delay") loadDelays(); };
 $("range").querySelectorAll("button").forEach(b => b.onclick = () => { $("range").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); DAYS=+b.dataset.d; load(); });
 function syncNotrack(){ try{ $("notrack").checked = localStorage.getItem("tt_admin")==="1"; }catch(_){} }
 $("notrack").onchange = e => { try{ localStorage.setItem("tt_admin", e.target.checked ? "1" : "0"); }catch(_){} };
@@ -436,6 +460,78 @@ $("save").onclick = async () => {
   if (!r.ok) { $("saveMsg").textContent = "Kaydedilemedi."; $("save").disabled=false; return; }
   SAVED = [...ENABLED].sort().join(","); $("saveMsg").textContent = "Kaydedildi."; renderTrains(); $("saveMsg").textContent = "Kaydedildi.";
 };
+
+// ---- Rötar arşivi (şimdilik yalnızca yönetici görür) ----
+let DD = null, DSEL = null;
+const tmin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const tfmt = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`; };
+const qtl = (a, q) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), p = (s.length - 1) * q, i = Math.floor(p); return s[i] + (s[Math.min(i + 1, s.length - 1)] - s[i]) * (p - i); };
+const sgn = d => d == null ? "–" : (d > 0 ? "+" : "") + Math.round(d) + " dk";
+const dcol = d => d <= 5 ? "var(--ok)" : d < 60 ? "var(--warn)" : "var(--err)";
+const BYNO = Object.fromEntries(CATALOG.map(c => [c.no, c]));
+async function loadDelays(){
+  $("dSub").textContent = "Yükleniyor…";
+  let r; try { r = await fetch("/api/delays?days=365", { headers: authH(), cache: "no-store" }); } catch (_) { $("dSub").textContent = "Sunucuya ulaşılamadı"; return; }
+  if (r.status === 401) { logout("Oturumun süresi doldu, yeniden giriş yapın."); return; }
+  if (!r.ok) { $("dSub").textContent = "Rötar verisi alınamadı"; return; }
+  DD = await r.json(); renderDelays();
+}
+function trips(){
+  const inc = $("dApprox").checked, T = {};
+  for (const [tn, svc, idx, sch, act, dly, ap] of DD.rows) {
+    if (ap && !inc) continue; if (!BYNO[tn]) continue;
+    const k = tn + "|" + svc; (T[k] ||= { tn, svc, pts: [] }).pts.push({ idx, sch, act, dly, ap });
+  }
+  return Object.values(T).map(t => { const c = BYNO[t.tn], last = c.st.length - 1; t.pts.sort((a, b) => a.idx - b.idx);
+    const f = t.pts.find(p => p.idx === last); t.fin = f ? f.dly : null; return t; });
+}
+function renderDelays(){
+  if (!DD) return;
+  const all = trips(), nTrip = all.length, nMeas = DD.rows.filter(r => !r[6]).length, nAp = DD.rows.length - nMeas;
+  $("dTitle").textContent = DD.first ? `Rötar arşivi · ${new Date(DD.first + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long" })} tarihinden beri` : "Rötar arşivi · henüz veri yok";
+  $("dSub").textContent = `${nTrip} sefer · ${nMeas} ölçülen, ${nAp} yaklaşık istasyon saati · bu sekme yalnızca yöneticiye açık. Anlamlı aralıklar için tren başına ~15–20 sefer gerekir.`;
+  const by = {}; for (const t of all) (by[t.tn] ||= []).push(t);
+  const rank = CATALOG.filter(c => by[c.no]).map(c => { const fin = by[c.no].map(t => t.fin).filter(x => x != null);
+    return { c, n: by[c.no].length, nf: fin.length, on: fin.length ? fin.filter(x => x <= 5).length / fin.length : null, med: qtl(fin, .5), max: fin.length ? Math.max(...fin) : null }; })
+    .sort((a, b) => (b.on ?? -1) - (a.on ?? -1) || (a.med ?? 1e9) - (b.med ?? 1e9));
+  $("dRank").innerHTML = rank.length ? `<table class="dtab"><tr><th>Tren</th><th class="n">Sefer</th><th class="n">Varışı ölçülen</th><th class="n">Zamanında</th><th class="n">Ortanca rötar</th><th class="n">En kötü</th></tr>${rank.map(x =>
+    `<tr class="ck${x.c.no===DSEL?" sel":""}" data-no="${x.c.no}"><td><b>${esc(x.c.name)}</b> <span class="sub">${esc(x.c.from)} → ${esc(x.c.to)}</span></td><td class="n">${x.n}</td><td class="n">${x.nf}${x.nf && x.nf < 10 ? ' <span class="few">az</span>' : ""}</td><td class="n">${x.on == null ? "–" : "%" + Math.round(x.on * 100)}</td><td class="n">${sgn(x.med)}</td><td class="n">${sgn(x.max)}</td></tr>`).join("")}</table>`
+    : `<div class="empty">Henüz arşivlenmiş sefer yok. Veri toplayıcının bir sonraki turunda dolmaya başlar.</div>`;
+  $("dRank").querySelectorAll("tr.ck").forEach(tr => tr.onclick = () => { DSEL = tr.dataset.no; $("dTrain").value = DSEL; renderDelays(); });
+  const opts = CATALOG.filter(c => by[c.no]);
+  if (!DSEL || !by[DSEL]) DSEL = rank[0]?.c.no || null;
+  $("dTrain").innerHTML = opts.map(c => `<option value="${c.no}"${c.no===DSEL?" selected":""}>${esc(c.name)} · ${esc(c.from)} → ${esc(c.to)}</option>`).join("");
+  $("dTrain").onchange = e => { DSEL = e.target.value; renderDelays(); };
+  renderTrainDelay(DSEL ? by[DSEL].sort((a, b) => a.svc < b.svc ? -1 : 1) : []);
+}
+function renderTrainDelay(ts){
+  const c = BYNO[DSEL];
+  if (!c || !ts.length) { ["dKpi","dSpk","dSta","dSeg"].forEach(id => $(id).innerHTML = ""); return; }
+  const fin = ts.map(t => t.fin).filter(x => x != null), on = fin.length ? fin.filter(x => x <= 5).length / fin.length : null;
+  const k = (l, v, d) => `<div class="card kpi"><div class="k">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  $("dKpi").innerHTML = k("Zamanında varış", on == null ? "–" : "%" + Math.round(on * 100), `${fin.length} seferde ölçüldü`)
+    + k("Ortanca rötar", sgn(qtl(fin, .5)), "son istasyon") + k("1 saati aşan", fin.length ? `${fin.filter(x => x >= 60).length} / ${fin.length}` : "–", "sefer")
+    + k("En kötü", fin.length ? sgn(Math.max(...fin)) : "–", "son istasyon");
+  const last = ts.slice(-40), mx = Math.max(30, ...last.map(t => t.fin ?? 0));
+  $("dSpk").innerHTML = last.map(t => t.fin == null ? `<i style="height:4px;background:var(--line)" title="${t.svc}: varış ölçülmedi"></i>`
+    : `<i style="height:${Math.max(4, t.fin / mx * 70)}px;background:${dcol(t.fin)}" title="${t.svc}: ${sgn(t.fin)}"></i>`).join("");
+  const S = c.st.map(() => []); for (const t of ts) for (const p of t.pts) if (S[p.idx]) S[p.idx].push(p);
+  const span = Math.max(30, ...S.flat().map(p => p.dly));
+  $("dSta").innerHTML = `<table class="dtab"><tr><th>İstasyon</th><th class="n">Tarife</th><th class="n">Ölçüm</th><th class="n">Ortanca</th><th class="n">Tipik saat (%10–%90)</th><th style="width:30%"></th></tr>${c.st.map((name, i) => {
+    const P = S[i]; if (!P.length) return `<tr><td>${esc(name)}</td><td class="n">–</td><td class="n">0</td><td class="n">–</td><td class="n">–</td><td></td></tr>`;
+    const d = P.map(p => p.dly), lo = qtl(d, .1), md = qtl(d, .5), hi = qtl(d, .9), sch = P[P.length - 1].sch, pos = v => Math.max(0, Math.min(100, (v + 5) / (span + 5) * 100));
+    return `<tr><td>${esc(name)}</td><td class="n">${sch}</td><td class="n">${P.length}${P.length < 10 ? ' <span class="few">az</span>' : ""}</td><td class="n">${sgn(md)}</td><td class="n">${tfmt(tmin(sch) + lo)} – ${tfmt(tmin(sch) + hi)}</td>
+      <td><div class="rng"><i style="left:${pos(lo)}%;width:${Math.max(1, pos(hi) - pos(lo))}%"></i><b style="left:${pos(md)}%"></b></div></td></tr>`; }).join("")}</table>
+    <div class="sub" style="margin-top:6px">Ara istasyonlarda kalkış, son istasyonda varış saati esas alınır. Çubuk ölçeği: −5 … +${Math.round(span)} dk.</div>`;
+  const seg = c.st.slice(0, -1).map(() => ({ sum: 0, n: 0 }));
+  for (const t of ts) { const p = t.pts.filter(x => !x.ap); for (let j = 1; j < p.length; j++) { const a = p[j - 1], b = p[j], w = b.idx - a.idx; if (w <= 0) continue;
+    for (let i = a.idx; i < b.idx; i++) { seg[i].sum += (b.dly - a.dly) / w; seg[i].n += 1 / w; } } }
+  const rows = seg.map((g, i) => ({ i, v: g.n ? g.sum / g.n : null, n: g.n })).filter(x => x.v != null);
+  const mxs = Math.max(5, ...rows.map(x => Math.abs(x.v)));
+  $("dSeg").innerHTML = rows.length ? `<table class="dtab">${rows.map(x => `<tr><td style="white-space:nowrap">${esc(c.st[x.i])} – ${esc(c.st[x.i + 1])}</td><td style="width:45%"><div style="height:10px;border-radius:2px;width:${Math.abs(x.v) / mxs * 100}%;background:${x.v >= 3 ? "var(--err)" : x.v > 0 ? "var(--warn)" : "var(--ok)"}"></div></td><td class="n">${x.v > 0 ? "+" : ""}${x.v.toFixed(1)} dk</td><td class="n sub">${x.n.toFixed(1)} ölçüm</td></tr>`).join("")}</table>
+    <div class="sub" style="margin-top:6px">Negatif değer: tren o kesimde rötarın bir kısmını kapatmış. Yaklaşık değerler bu tabloya hiç katılmaz.</div>` : `<div class="empty">Aynı seferde en az iki ölçüm gerekiyor.</div>`;
+}
+$("dApprox").onchange = renderDelays;
 if (TOK) enter();
 </script>
 </body>

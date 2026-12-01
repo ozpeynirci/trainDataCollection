@@ -23,7 +23,7 @@ for x in trains:
         while v < prev: v += 1440
         prev = v; dur = v - dep
     cat.append({"slug": x["slug"], "no": x["no"], "name": x["name"], "line": x["line"], "lineName": x["name"],
-                "color": COLORS.get(x["line"], "#64748b"), "from": x["from"], "to": x["to"], "depS": x["stops"][0]["d"], "dep": dep, "dur": dur, "wd": x.get("wd")})
+                "color": COLORS.get(x["line"], "#64748b"), "from": x["from"], "to": x["to"], "depS": x["stops"][0]["d"], "dep": dep, "dur": dur, "wd": x.get("wd"), "st": [st["name"] for st in x["stops"]]})
 adm = open("build/admin_template.html").read().replace("__CATALOG__", json.dumps(cat, ensure_ascii=False))
 open("site/admin.html", "w").write(adm)
 print("admin.html", len(adm) // 1024, "KB")
