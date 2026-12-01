@@ -1,6 +1,7 @@
 // Veri çekicinin gönderdiği canlı durumları kaydeder (yalnızca doğru gizli anahtarla).
 import { db, same } from "../../lib/db.js";
 import { merge } from "../../lib/merge.js";
+import { archiveStmts } from "../../lib/delays.js";
 
 export async function onRequestPost({ request, env }) {
   const secret = env.PUSH_SECRET;
@@ -14,8 +15,11 @@ export async function onRequestPost({ request, env }) {
     const key = `${s.trainNo}|${s.service}`;
     const row = await D.prepare("SELECT v FROM trains WHERE key = ?").bind(key).first();
     let prev = null; try { prev = row ? JSON.parse(row.v) : null; } catch {}
-    const v = JSON.stringify(merge(prev, s));
-    await D.prepare("INSERT INTO trains (key, v, updated) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET v = excluded.v, updated = excluded.updated").bind(key, v, now).run();
+    const merged = merge(prev, s), v = JSON.stringify(merged);
+    await D.batch([
+      D.prepare("INSERT INTO trains (key, v, updated) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET v = excluded.v, updated = excluded.updated").bind(key, v, now),
+      ...archiveStmts(D, key, merged, now, prev),
+    ]);
     saved++;
   }
   await D.prepare("DELETE FROM trains WHERE updated < ?").bind(now - 3 * 86400000).run();
