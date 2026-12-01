@@ -245,6 +245,11 @@ const BM = __BASEMAP__;
 const LINES = __LINES__;
 const TRAINS = __TRAINS__;
 const TZ_OFF = 180, $ = id => document.getElementById(id);
+// Cihaz saati yanlış olabilir: sunucunun cevap başlığındaki saatle aradaki fark bulunur, tüm hesaplar sunucu saatine göre yapılır
+let CLOCK_OFF = 0;
+const nowMs = () => Date.now() + CLOCK_OFF;
+function syncClock(r){ const d = Date.parse(r.headers.get("date") || ""); if (!Number.isFinite(d)) return;
+  const off = d - Date.now(); CLOCK_OFF = Math.abs(off) > 90000 ? off : 0; }   // başlık saniye hassasiyetinde: 1,5 dk'dan küçük farkı yok say
 const toMin = s => { const [h,m]=s.split(":").map(Number); return h*60+m; };
 const fmt = m => { m=((Math.round(m)%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); };
 const dur = m => { m=Math.max(0,Math.round(m)); const h=Math.floor(m/60); return h ? `${h} sa ${m%60} dk` : `${m} dk`; };
@@ -269,25 +274,25 @@ TRAINS.forEach(T=>{
 });
 
 // ---------- zaman ----------
-function trNow(){ const loc=new Date(Date.now()+TZ_OFF*60000); return {ymd:loc.toISOString().slice(0,10), min:loc.getUTCHours()*60+loc.getUTCMinutes()+loc.getUTCSeconds()/60}; }
+function trNow(){ const loc=new Date(nowMs()+TZ_OFF*60000); return {ymd:loc.toISOString().slice(0,10), min:loc.getUTCHours()*60+loc.getUTCMinutes()+loc.getUTCSeconds()/60}; }
 function addDays(ymd,k){ const d=new Date(ymd+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+k); return d.toISOString().slice(0,10); }
 const dayLabel = ymd => { const d=new Date(ymd+"T12:00:00Z"); return d.toLocaleDateString("tr-TR",{day:"numeric",month:"long",timeZone:"UTC"}); };
 
 // canlı veri
 let LIVE={}; // "no|service" -> status
 async function fetchLive(){
-  try{ const r=await fetch("/api/status"); if(!r.ok) throw 0; const j=await r.json(); LIVE = (j && j.trains) || {}; }
+  try{ const r=await fetch("/api/status"); syncClock(r); if(!r.ok) throw 0; const j=await r.json(); LIVE = (j && j.trains) || {}; }
   catch(e){ LIVE={}; }
   render();
 }
-function liveAge(L){ return L && L.updatedAt ? (Date.now()-Date.parse(L.updatedAt))/60000 : null; }
+function liveAge(L){ return L && L.updatedAt ? (nowMs()-Date.parse(L.updatedAt))/60000 : null; }
 function newestAge(){ const a=Object.values(LIVE).map(liveAge).filter(x=>x!=null); return a.length ? Math.min(...a) : null; }
 const agoTxt = m => m<1 ? "az" : m<60 ? `${Math.max(0,Math.round(m))} dk` : m<1440 ? `${Math.round(m/60)} sa` : `${Math.round(m/1440)} gün`;
 function setPill(age){ const p=$("live"), t=$("liveText"); p.hidden=false;
   if(age==null){ p.className="live"; t.textContent="Tarifeye göre"; }
   else if(age<=30){ p.className="live on"; t.textContent=`TCDD verisi · ${agoTxt(age)} önce`; }
   else { p.className="live"; t.textContent=`Tarifeye göre · son veri ${agoTxt(age)} önce`; } }
-function liveFor(T,service){ const L=LIVE[T.no+"|"+service]; if(!L || !L.updatedAt) return null; const age=(Date.now()-Date.parse(L.updatedAt))/60000; return age<100 ? {...L, age} : null; }
+function liveFor(T,service){ const L=LIVE[T.no+"|"+service]; if(!L || !L.updatedAt) return null; const age=(nowMs()-Date.parse(L.updatedAt))/60000; return age<100 ? {...L, age} : null; }
 
 // Bir sefer (kalkış günü) için durum
 function serviceState(T, service){
@@ -713,7 +718,7 @@ track("visit",{r:document.referrer||null});
 // yönetim panelinde kapatılan seferleri çıkar (yanıt gelmezse hepsi gösterilir)
 (async()=>{
   try{ const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),2500);
-    const j=await (await fetch("/api/config",{signal:ctl.signal})).json(); clearTimeout(to);
+    const rc=await fetch("/api/config",{signal:ctl.signal}); syncClock(rc); const j=await rc.json(); clearTimeout(to);
     if(Array.isArray(j.enabled)){ const on=new Set(j.enabled); for(let i=TRAINS.length-1;i>=0;i--) if(!on.has(TRAINS[i].slug)) TRAINS.splice(i,1); }
   }catch(_){}
   route(); fetchLive();
