@@ -546,7 +546,18 @@ if(window.ResizeObserver) new ResizeObserver(()=>{ if(svg.clientWidth===0) retur
 const allBtn=$("allBtn"), allPanel=$("allPanel"), allList=$("allList");
 allBtn.addEventListener("click",()=>{ const open=allPanel.hidden; allPanel.hidden=!open; allBtn.setAttribute("aria-expanded",open);
   if(open){ const n=allList.querySelector(".next,.now"); if(n) allList.scrollTop=n.offsetTop-allList.clientHeight/3; } });
-document.addEventListener("click",e=>{ if(!allPanel.hidden && !e.target.closest(".status")){ allPanel.hidden=true; allBtn.setAttribute("aria-expanded",false);} });
+document.addEventListener("click",e=>{ if(allPanel.hidden || PANEL_KEEP) return;
+  // tıklanan eleman bu arada yeniden çizilmiş olabilir (DOM'dan ayrılır); bu yüzden olay yolu kontrol edilir
+  if(!e.composedPath().some(n=>n===$("statusCard"))){ allPanel.hidden=true; allBtn.setAttribute("aria-expanded",false);} });
+let PANEL_KEEP=false;
+// bir durağı listede aç: paneli göster, satırın ayrıntısını aç, satırı görünür yap
+function openStop(i){ const S=LAST_S; if(!S) return;
+  const was=allList.querySelector(`.stop[data-i="${i}"]`), passed = was && !was.classList.contains("fut");
+  if(HIST && OPEN && OPEN.slug===S.T.slug && !passed){ OPEN.i=i; try{ localStorage.setItem("pr_open_"+S.T.slug,i); }catch(_){} }
+  allPanel.hidden=false; allBtn.setAttribute("aria-expanded",true); lastStopsKey=""; renderStops(S);
+  PANEL_KEEP=true; setTimeout(()=>PANEL_KEEP=false,0);          // bu tıklama paneli hemen kapatmasın
+  const r=allList.querySelector(`.stop[data-i="${i}"]`); if(r) allList.scrollTop = r.offsetTop - 40;
+  if(isMob()) $("statusCard").scrollIntoView({behavior:"smooth",block:"start"}); }
 let lastStopsKey="", chosenService=null, firstFrame=true;
 function renderStops(S){
   const T=S.T, st=T.st;
@@ -621,11 +632,11 @@ function renderStops(S){
     ns.innerHTML = `<span class="nk">Sıradaki</span>` + ids.map((i,k)=>{ const pl=(S.running&&!(S.atStation&&i===S.atIdx)) ? (st[i].a||st[i].d) : plan(i), eta=fmt(toMin(pl)+S.delay), late=S.running&&S.delay>=1;
       return `<button class="ns${k===0?" first":""}" data-i="${i}"><span class="pn"></span><span><div class="nn">${short(st[i].name)}</div><div class="nt">${late?`<b>${eta}</b> · tarife ${pl}`:pl}</div></span></button>`; }).join("")
       + `<button class="nsall" type="button">Tümü ›</button>`;
-    ns.querySelectorAll(".ns").forEach(b=>b.onclick=()=>{ const s=st[+b.dataset.i]; setFollow(false); if(vb.w>closeW()) vb.w=closeW()*0.8; centerOn(s.xy[0],s.xy[1]); });
-    ns.querySelector(".nsall").onclick=e=>{ e.stopPropagation(); window.scrollTo({top:0,behavior:"smooth"}); allBtn.click(); };
+    ns.querySelectorAll(".ns").forEach(b=>b.onclick=()=>{ const i=+b.dataset.i, s=st[i]; setFollow(false); if(vb.w>closeW()) vb.w=closeW()*0.8; centerOn(s.xy[0],s.xy[1]); if(HIST) openStop(i); });
+    ns.querySelector(".nsall").onclick=e=>{ e.stopPropagation(); window.scrollTo({top:0,behavior:"smooth"}); if(allPanel.hidden) allBtn.click(); };
   }
   allList.querySelectorAll(".stop").forEach(r=>r.addEventListener("click",()=>{ const i=+r.dataset.i, s=st[i]; setFollow(false); if(vb.w>closeW()) vb.w=closeW()*0.8; centerOn(s.xy[0],s.xy[1]);
-    if(r.classList.contains("fut")){ OPEN.i = OPEN.i===i ? null : i; try{ if(OPEN.i!=null) localStorage.setItem("pr_open_"+T.slug, OPEN.i); }catch(_){} lastStopsKey=""; renderStops(LAST_S); } }));
+    if(r.classList.contains("fut")){ const top=allList.scrollTop; OPEN.i = OPEN.i===i ? null : i; try{ if(OPEN.i!=null) localStorage.setItem("pr_open_"+T.slug, OPEN.i); }catch(_){} lastStopsKey=""; renderStops(LAST_S); allList.scrollTop=top; } }));
 }
 // dokunulan istasyon: bugünkü tahmin + geçmiş seferlerde tipik saat aralığı
 function stopDetail(T,S,i,pl){
@@ -787,7 +798,10 @@ function fitRunning(){ const ms=[...ovMarks.querySelectorAll(".mk")].map(m=>[+m.
   const xs=ms.map(p=>p[0]), ys=ms.map(p=>p[1]), m=40;
   fitBox(Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m*4,Math.max(...ys)+m,1.15); }
 $("expand").onclick=e=>{ e.stopPropagation(); setFull(!document.body.classList.contains("mapfull")); };
-svg.addEventListener("click",()=>{ if(!VIEW && isMob() && !lastMoved) setFull(true); });
+svg.addEventListener("click",e=>{ if(!VIEW && isMob() && !lastMoved) setFull(true);
+  if(VIEW && HIST && CUR && !lastMoved && LAST_S){ const p=toSvg(e.clientX,e.clientY), tol=18*vb.w/svg.getBoundingClientRect().width;
+    let best=-1, bd=tol; CUR.T.st.forEach((s,i)=>{ const d=Math.hypot(s.xy[0]-p.x,s.xy[1]-p.y); if(d<bd){ bd=d; best=i; } });
+    if(best>=0) openStop(best); } });
 function showPop(S){
   const T=S.T, st=T.st, n=st[Math.min(S.nextIdx,st.length-1)];
   const where = S.atStation ? st[S.atIdx].name : `${short(st[S.atIdx].name)} → ${short(n.name)}`;
