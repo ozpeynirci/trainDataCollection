@@ -140,8 +140,15 @@ function makeQuery(browser, T) {
       log(`    ${T.no}@${T.stops[i].tcdd}: listede yok`); return { kind: "absent" };
     }
     const rowTime = (row[3].match(/\d{1,2}:\d{2}/) || [""])[0].padStart(5, "0");
-    if (rowTime !== schedAt(T, i)) { log(`    ${T.no}@${T.stops[i].tcdd}: tutarsız satır ${rowTime}`); return { kind: "unknown" }; }
-    const c = classify(row[4]);
+    // TCDD'nin "Kalkış/Varış Saati" sütunu bazen varışı bazen kalkışı gösteriyor: ikisinden biri tutuyorsa satır doğru
+    const okTimes = [schedAt(T, i), T.stops[i].a, T.stops[i].d].filter(Boolean);
+    if (!okTimes.includes(rowTime)) { log(`    ${T.no}@${T.stops[i].tcdd}: tutarsız satır ${rowTime}`); return { kind: "unknown" }; }
+    let c = classify(row[4]);
+    // "PERONA GİDİNİZ": tren peronda, kalkmak üzere. Tarifedeki saatte bekleniyor say; saati geçtiyse en az şimdiye kadar gecikmiş
+    if (c.kind === "unknown" && /PERONA/i.test(String(row[4]).toLocaleUpperCase("tr-TR"))) {
+      const sch = schedAt(T, i), late = ago(sch);
+      c = { kind: "expected", time: late > 0 ? fmtMin(nowMin) : sch };
+    }
     // Beklenen saat çoktan geçmişse tren o istasyonu geçmiştir (TCDD bazen "GİTTİ" yazmayı unutuyor)
     if (c.kind === "expected") {
       if (ago(c.time) > 3) { log(`    ${T.no}@${T.stops[i].tcdd}: "${row[4]}" geçmişte, GİTTİ sayıldı`); return { kind: "passed", inferred: true }; }
@@ -150,6 +157,8 @@ function makeQuery(browser, T) {
     return c;
   };
 }
+
+const fmtMin = m => { m = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
 
 // ---- ana akış ----
 const LOOP = process.argv.includes("--loop");
