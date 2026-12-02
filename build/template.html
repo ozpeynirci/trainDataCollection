@@ -146,6 +146,7 @@
   .chip.bd{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
   .est{color:var(--mute);font-size:12.5px}
   .hline{font-size:12px;color:var(--mute);margin-top:4px}
+  .bnote{margin:6px 16px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#f59e0b 12%,transparent);color:var(--ink);font-size:12.5px;line-height:1.45}
   .stop.fut .name::after{content:"›";display:inline-block;margin-left:6px;color:var(--mute);transform:rotate(90deg);font-size:12px}
   .stop.fut.open .name::after{transform:rotate(-90deg)}
   .stop.open{background:color-mix(in srgb,var(--done) 9%,transparent)}
@@ -257,7 +258,7 @@
 
   <div class="modal" id="modal" hidden><div class="box">
     <h2>Hakkında</h2>
-    Peronda resmi bir TCDD hizmeti değildir. Tren konumları TCDD'nin herkese açık sefer bilgisi ve tarifeden hesaplanır; gecikmeli veya hatalı olabilir. Yolculuk kararlarınız için TCDD'yi esas alın.<br><br>GPS değildir; ara istasyonların haritadaki yeri yaklaşıktır.
+    Peronda resmi bir TCDD hizmeti değildir. Tren konumları TCDD'nin herkese açık sefer bilgisi ve tarifeden hesaplanır; gecikmeli veya hatalı olabilir. Yolculuk kararlarınız için TCDD'yi esas alın.<br><br>GPS değildir; ara istasyonların haritadaki yeri yaklaşıktır.<br><br>Bazı trenler haftanın her günü kalkmaz. Bu trenlerin gece yarısından sonraki bölümü için TCDD istasyon bilgisi vermez; Peronda bu bölümde konumu tarifeye göre tahmin eder.
     <div class="muted" id="dbg" style="margin-top:6px"></div>
     <div class="muted" style="margin-top:8px">Harita: Natural Earth · il sınırları: tr-geojson</div>
     <button class="close" id="closeModal" type="button">Kapat</button><div style="clear:both"></div>
@@ -335,9 +336,14 @@ function liveFor(T,service){ const L=LIVE[T.no+"|"+service]; if(!L || !L.updated
 function serviceState(T, service){
   const {ymd,min}=trNow();
   const k = Math.round((Date.parse(ymd)-Date.parse(service))/86400000);
-  const L = liveFor(T,service);
+  const st0=T.st, t0 = min + k*1440 - T.DEP;
+  let si=0; while(si<st0.length-1 && st0[si].dep < t0) si++;          // tarifeye göre sıradaki durak
+  const blind = t0>=0 && t0<=T.TOTAL && blindAt(T, service, si);
+  const Lraw = LIVE[T.no+"|"+service];
+  const L = blind ? null : liveFor(T,service);                         // kör bölümde "canlı" veri yok sayılır
   // son geçilen istasyondaki gecikme; tahminlerde yalnızca ileri kaydırılır (erken geldiyse tarife korunur)
-  const rawDelay = L && Number.isFinite(L.delayMin) ? L.delayMin : (L && Number.isFinite(L.lastDelay) ? L.lastDelay : 0);
+  const rawDelay = L && Number.isFinite(L.delayMin) ? L.delayMin : (L && Number.isFinite(L.lastDelay) ? L.lastDelay
+                 : (blind && Lraw && Number.isFinite(Lraw.lastDelay) ? Lraw.lastDelay : 0));
   const delay = Math.max(0, rawDelay);
   let t = min + k*1440 - T.DEP - delay;
   const st=T.st, N=st.length;
@@ -355,11 +361,15 @@ function serviceState(T, service){
       if(nx!=null && nx<N && ((T.dir>0 && sPos>st[nx].s) || (T.dir<0 && sPos<st[nx].s))){ sPos=st[nx].s; atIdx=nx-1; nextIdx=nx; atStation=false; approaching=true; }
     }
   } else if(arrived){ sPos=st[N-1].s; atIdx=N-1; nextIdx=N; }
-  return {T,service,t,delay,rawDelay,running,arrived,sPos,atIdx,nextIdx,atStation,approaching,live:L,
+  return {T,service,t,delay,rawDelay,running,arrived,sPos,atIdx,nextIdx,atStation,approaching,live:L,blind:blind&&running,
           pct: arrived?1: running? Math.min(1,t/T.TOTAL):0};
 }
 // O an ilgilenilen seferler: yolda olanlar; yoksa sıradaki kalkış
 const runsOn = (T, ymd) => !T.wd || T.wd.includes(new Date(ymd+"T12:00:00Z").getUTCDay());
+// TCDD, her gün kalkmayan bir trenin ertesi güne düşen duraklarını (o gün kalkışı yoksa) hiç yayımlamıyor: "kör" bölüm
+function blindAt(T, service, i){ if(!T.wd) return false; const s=T.st[i], t=(i===T.st.length-1?s.arr:s.dep), k=Math.floor((T.DEP+t)/1440); return k>0 && !runsOn(T, addDays(service,k)); }
+function lastReal(T, service){ const L=LIVE[T.no+"|"+service], H=(L&&L.hist)||{}; let b=null;
+  for(const k of Object.keys(H)){ const i=+k, h=H[k]; if(h.a && !h.x && !blindAt(T,service,i) && (!b || i>b.i)) b={i, a:h.a, s:h.s}; } return b; }
 const GUN = ["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
 const daysText = T => !T.wd ? "her gün" : [1,2,3,4,5,6,0].filter(d=>T.wd.includes(d)).map(d=>GUN[d]).join(", ");
 function servicesFor(T){
@@ -566,32 +576,36 @@ function renderStops(S){
   if(HIST){ if(!OPEN || OPEN.slug!==T.slug){ let m=null; try{ m=localStorage.getItem("pr_open_"+T.slug); }catch(_){}
       OPEN={slug:T.slug, i: m!=null ? +m : (S.running ? S.nextIdx : st.length-1)}; }
   }
-  const key=[T.slug,S.service,S.running,S.atIdx,S.atStation,S.nextIdx,Math.round(S.delay),S.live&&S.live.updatedAt,!!HIST,OPEN&&OPEN.i].join("|");
+  const key=[T.slug,S.service,S.running,S.atIdx,S.atStation,S.nextIdx,Math.round(S.delay),S.live&&S.live.updatedAt,!!HIST,OPEN&&OPEN.i,S.blind].join("|");
   if(key===lastStopsKey) return; lastStopsKey=key; LAST_S=S;
-  const H = (S.live && S.live.hist) || {}, N=st.length;
+  const H = (S.live && S.live.hist) || (S.blind && LIVE[T.no+"|"+S.service] && LIVE[T.no+"|"+S.service].hist) || {}, N=st.length;
   const plan = i => i===N-1 ? st[i].a : (st[i].d||st[i].a);
   const dmin = (a,b) => { let d=toMin(a)-toMin(b); if(d<-720) d+=1440; if(d>720) d-=1440; return d; };
   const chip = d => d<=1 ? `<span class="chip ok">zamanında</span>` : `<span class="chip ${d>=15?"bd":"wa"}">+${d}</span>`;
   // ölçüm noktaları: TCDD'den görülen saatler (geçilmiş istasyonlar) + şu anki sıradaki istasyon
-  const P = Object.keys(H).map(Number).filter(i=>i<=passedUpTo && H[i].a && !H[i].x)
+  const B = i => blindAt(T, S.service, i);
+  const P = Object.keys(H).map(Number).filter(i=>i<=passedUpTo && H[i].a && !H[i].x && !B(i))
     .map(i=>({ i, t:H[i].a, d:dmin(H[i].a, H[i].s||plan(i)) })).sort((a,b)=>a.i-b.i);
-  if(S.live && S.running && ni>=0 && Number.isFinite(S.delay)) P.push({ i:ni, t:fmt(toMin(plan(ni))+S.delay), d:Math.round(S.delay), now:true });
+  if(S.live && S.running && !S.blind && ni>=0 && Number.isFinite(S.delay)) P.push({ i:ni, t:fmt(toMin(plan(ni))+S.delay), d:Math.round(S.delay), now:true });
   const interp = i => { let a=null,b=null; for(const p of P){ if(p.i<=i) a=p; else if(!b) b=p; }
     if(a&&b) return Math.round(a.d+(b.d-a.d)*(i-a.i)/(b.i-a.i)); return a ? a.d : null; };   // ilk ölçümden önceki duraklar bilinmiyor
   const head = `<div class="stophead"><span></span><span>İstasyon</span><span>Tarife</span><span>Durum</span></div>`;
+  const firstBlind = st.findIndex((_,i)=>B(i));
+  const bnote = `<div class="bnote">Bu sefer gece yarısını geçtikten sonra TCDD bu tren için istasyon bilgisi yayımlamıyor. Bu bölümde konum tarifeye göre tahmin ediliyor.</div>`;
   allList.innerHTML = head + st.map((s,i)=>{
     let cls="", act="";
-    const h=H[i];
+    const h=H[i], bl=B(i);
     if(i<=passedUpTo){ cls="passed";
-      if(h && h.a && !h.x){ const d=dmin(h.a,h.s||plan(i)); act = d<=1 ? chip(d) : `${h.a} ${chip(d)}`; }
+      if(bl){ act = `<span class="na">geçmiş olmalı</span>`; }
+      else if(h && h.a && !h.x){ const d=dmin(h.a,h.s||plan(i)); act = d<=1 ? chip(d) : `${h.a} ${chip(d)}`; }
       else { const d=interp(i); act = d==null ? `<span class="na">–</span>` : `<span class="est">~ ${d>1?"+"+d+" dk":"zamanında"}</span>`; } }
     else { const now = S.running && S.atStation && i===S.atIdx; cls = now ? "now" : (i===ni ? "next" : "");
       const eta = fmt(toMin(plan(i)) + S.delay);
-      act = (cls && S.live) ? (S.delay>1 ? `<b>${eta}</b> ${chip(Math.round(S.delay))}` : `<b>${eta}</b>`) : `<span class="est">~${eta}</span>`; }
+      act = bl ? `<span class="est">~${eta}</span> <span class="na">veri yok</span>` : (cls && S.live) ? (S.delay>1 ? `<b>${eta}</b> ${chip(Math.round(S.delay))}` : `<b>${eta}</b>`) : `<span class="est">~${eta}</span>`; }
     const fut = !!HIST, open = fut && OPEN && OPEN.i===i;
     // geçilmiş durak için bugünkü durum: ölçülen saat ya da ölçümler arası tahmin
-    const past = i<=passedUpTo ? (h && h.a && !h.x ? { t:h.a, d:dmin(h.a,h.s||plan(i)), m:true } : (()=>{ const d=interp(i); return d==null ? {} : { t:fmt(toMin(plan(i))+d), d, m:false }; })()) : null;
-    return `<div class="stop ${cls}${fut?" fut":""}${open?" open":""}" data-i="${i}"><span class="pin"></span><div class="name">${s.name}</div><div class="t">${plan(i)}</div><div class="t act">${act}</div></div>`
+    const past = bl ? { blind:true } : i<=passedUpTo ? (h && h.a && !h.x ? { t:h.a, d:dmin(h.a,h.s||plan(i)), m:true } : (()=>{ const d=interp(i); return d==null ? {} : { t:fmt(toMin(plan(i))+d), d, m:false }; })()) : null;
+    return (i===firstBlind ? bnote : "") + `<div class="stop ${cls}${fut?" fut":""}${open?" open":""}" data-i="${i}"><span class="pin"></span><div class="name">${s.name}</div><div class="t">${plan(i)}</div><div class="t act">${act}</div></div>`
       + (open ? stopDetail(T,S,i,plan(i),past) : "");
   }).join("");
   // özet cümlesi: rötar ne zaman başladı, nasıl gelişti
@@ -643,7 +657,10 @@ function renderStops(S){
 function stopDetail(T,S,i,pl,past){
   const h = histAt(T,i), last = i===T.st.length-1, verb = last ? "varış" : "geçiş";
   let today = S.running ? Math.round(S.delay) : null, eta = today!=null ? fmt(toMin(pl)+today) : null, top;
-  if(past){ today = past.d ?? null;
+  if(past && past.blind){ const r=lastReal(T,S.service), ld=r ? (()=>{ let d=toMin(r.a)-toMin(r.s); if(d<-720)d+=1440; if(d>720)d-=1440; return d; })() : null;
+    today = null;
+    top = `<div class="sk">Bugün</div><div class="sv">veri yok</div><div class="sn">tarifeye göre ${pl}${ld==null?"":ld>1?` · son bilinen rötar +${ld} dk`:" · son bilinen rötar yok"}</div>`; }
+  else if(past){ today = past.d ?? null;
     top = past.t ? `<div class="sk">Bugün ${past.m?"":"yaklaşık "}${verb}</div><div class="sv">${past.m?"":"~"}${past.t}</div><div class="sn">tarife ${pl} · ${today>1?`+${today} dk`:"zamanında"}${past.m?"":" · ölçülmedi, komşu ölçümlerden"}</div>`
                  : `<div class="sk">Bugün</div><div class="sv">geçti</div><div class="sn">tarife ${pl} · bu istasyonda ölçüm yok</div>`; }
   else top = eta ? `<div class="sk">Bugün tahmini ${last?"varış":"geçiş"}</div><div class="sv">${eta}</div><div class="sn">tarife ${pl}${today>1?` · şu an +${today} dk`:""}${S.live?"":" · canlı veri yok, tarifeye göre"}</div>`
@@ -674,7 +691,7 @@ function renderTrain(T){
 
   // harita
   const p=atS(S.sPos); trainXY={x:p.x,y:p.y};
-  trainG.setAttribute("transform",`translate(${p.x},${p.y})`);
+  trainG.setAttribute("transform",`translate(${p.x},${p.y})`); trainG.style.opacity = S.blind ? .5 : "";
   trainAng = angOf(atS(S.sPos-T.dir*25), atS(S.sPos+T.dir*25)); tArrow.style.display = S.running ? "" : "none";
   const R=CUR.R;
   const done = !S.running && !S.arrived ? [] : T.dir>0 ? [...R.slice(0,p.i+1),[p.x,p.y]] : [[p.x,p.y],...R.slice(p.i+1)];
@@ -690,9 +707,12 @@ function renderTrain(T){
     state = S.atStation ? "İstasyonda" : "Yolda";
     $("sWhere").innerHTML = S.atStation ? `${st[S.atIdx].name}<small>istasyonda bekliyor</small>`
       : `${short(st[S.atIdx].name)} → ${short(n.name)}<small>${S.approaching?"istasyona yaklaşıyor":"iki istasyon arasında"}</small>`;
+    if(S.blind) $("sWhere").innerHTML = S.atStation ? `${st[S.atIdx].name}<small>tarifeye göre</small>` : `${short(st[S.atIdx].name)} → ${short(n.name)}<small>tarifeye göre</small>`;
     const planN = n.a||n.d, etaN = fmt(toMin(planN)+S.delay);
     $("sNext").innerHTML = `${n.name}<small>${S.approaching ? "birazdan" : etaN+(S.delay>0?` (tarifede ${planN})`:"")+" · "+dur(n.arr-S.t)+" sonra"}</small>`;
     if(L) state += S.rawDelay>=1 ? ` · ${S.rawDelay} dk gecikmeli` : S.rawDelay<=-1 ? ` · ${-S.rawDelay} dk erken` : " · zamanında";
+    if(S.blind){ const r=lastReal(T,S.service);
+      state = `Yolda · konum tahmini<small>${r ? `Son bilgi: ${r.a} ${short(st[r.i].name)}, ${(()=>{ const d=Math.round(toMin(r.a)-toMin(r.s)); const dd=d<-720?d+1440:d>720?d-1440:d; return dd>1?`+${dd} dk gecikmeliydi`:"zamanındaydı"; })()}` : "Bu bölüm için TCDD bilgi vermiyor"}</small>`; }
     $("sProg").innerHTML = `%${Math.round(S.pct*100)}<small>varışa ${dur(T.TOTAL-S.t)}</small>`;
   } else {
     state = "Kalkmayı bekliyor";
@@ -700,7 +720,7 @@ function renderTrain(T){
     $("sNext").innerHTML = `Kalkış ${T.stops[0].d}<small>${dur(S.waitMin)} sonra</small>`;
     $("sProg").innerHTML = `%0<small>yolculuk ${dur(T.TOTAL)}</small>`;
   }
-  $("sState").textContent=state; $("pbar").style.width=(S.running?S.pct*100:0)+"%";
+  $("sState").innerHTML=state; $("pbar").style.width=(S.running?S.pct*100:0)+"%";
   renderStops(S);
 
   if(firstFrame){ firstFrame=false;
