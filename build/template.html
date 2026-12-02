@@ -158,6 +158,9 @@
   .sdet .rg b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--done)}
   .sdet .rg u{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--accent);border:2px solid var(--card)}
   .sdet .sn{font-size:11.5px;color:var(--mute)}
+  .sdet .rg s{position:absolute;top:-5px;bottom:-5px;border-left:1px dashed var(--mute)}
+  .sdet .rgt{position:relative;height:14px;margin:-2px 0 6px;font-size:10.5px;color:var(--mute)}
+  .sdet .rgt span{position:absolute;transform:translateX(-50%);white-space:nowrap}
   .pvw{position:fixed;left:10px;bottom:10px;z-index:50;font-size:11.5px;padding:3px 9px;border-radius:999px;background:#7c3aed;color:#fff;opacity:.9;pointer-events:none}
   .dsum{grid-column:1 / -1;border-top:1px solid var(--line);padding-top:9px;margin-top:2px;font-size:13.5px;line-height:1.45}
   .dsum .chip{margin-right:6px}
@@ -370,7 +373,8 @@ const runsOn = (T, ymd) => !T.wd || T.wd.includes(new Date(ymd+"T12:00:00Z").get
 // TCDD, her gün kalkmayan bir trenin ertesi güne düşen duraklarını (o gün kalkışı yoksa) hiç yayımlamıyor: "kör" bölüm
 function blindAt(T, service, i){ if(!T.wd) return false; const s=T.st[i], t=(i===T.st.length-1?s.arr:s.dep), k=Math.floor((T.DEP+t)/1440); return k>0 && !runsOn(T, addDays(service,k)); }
 function lastReal(T, service){ const L=LIVE[T.no+"|"+service], H=(L&&L.hist)||{}; let b=null;
-  for(const k of Object.keys(H)){ const i=+k, h=H[k]; if(h.a && !h.x && !blindAt(T,service,i) && (!b || i>b.i)) b={i, a:h.a, s:h.s}; } return b; }
+  for(const k of Object.keys(H)){ const i=+k, h=H[k]; if(h.a && !h.x && h.s && dmin2(h.a,h.s)>=-15 && !blindAt(T,service,i) && (!b || i>b.i)) b={i, a:h.a, s:h.s}; } return b; }
+function dmin2(a,b){ let d=toMin(a)-toMin(b); if(d<-720) d+=1440; if(d>720) d-=1440; return d; }
 const GUN = ["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
 const daysText = T => !T.wd ? "her gün" : [1,2,3,4,5,6,0].filter(d=>T.wd.includes(d)).map(d=>GUN[d]).join(", ");
 function servicesFor(T){
@@ -587,7 +591,8 @@ function renderStops(S){
     return `<span class="chip ${c}${est?" e":""}">${est?"~ ":""}${txt}</span>`; };
   // ölçüm noktaları: TCDD'den görülen saatler (geçilmiş istasyonlar) + şu anki sıradaki istasyon
   const B = i => blindAt(T, S.service, i);
-  const P = Object.keys(H).map(Number).filter(i=>i<=passedUpTo && H[i].a && !H[i].x && !B(i))
+  const isReal = i => { const h=H[i]; return h && h.a && !h.x && dmin(h.a, h.s||plan(i)) >= -15; };   // 15 dk'dan erken: şüpheli, ölçüm sayılmaz
+  const P = Object.keys(H).map(Number).filter(i=>i<=passedUpTo && isReal(i) && !B(i))
     .map(i=>({ i, t:H[i].a, d:dmin(H[i].a, H[i].s||plan(i)) })).sort((a,b)=>a.i-b.i);
   if(S.live && S.running && !S.blind && ni>=0 && Number.isFinite(S.delay)) P.push({ i:ni, t:fmt(toMin(plan(ni))+S.delay), d:Math.round(S.delay), now:true });
   const interp = i => { let a=null,b=null; for(const p of P){ if(p.i<=i) a=p; else if(!b) b=p; }
@@ -600,14 +605,14 @@ function renderStops(S){
     const h=H[i], bl=B(i);
     if(i<=passedUpTo){ cls="passed";
       if(bl){ act = `<span class="na">geçmiş olmalı</span>`; }
-      else if(h && h.a && !h.x){ const d=dmin(h.a,h.s||plan(i)); act = (d<=1 && d>=-1) ? chip(d) : `${h.a} ${chip(d)}`; }
+      else if(isReal(i)){ const d=dmin(h.a,h.s||plan(i)); act = (d<=1 && d>=-1) ? chip(d) : `${h.a} ${chip(d)}`; }
       else { const d=interp(i); act = d==null ? `<span class="na">–</span>` : chip(d, true); } }
     else { const now = S.running && S.atStation && i===S.atIdx; cls = now ? "now" : (i===ni ? "next" : "");
       const eta = fmt(toMin(plan(i)) + S.delay);
       act = bl ? `<span class="est">~${eta}</span> <span class="na">veri yok</span>` : (cls && S.live) ? (S.delay>1 ? `<b>${eta}</b> ${chip(Math.round(S.delay), true)}` : `<b>${eta}</b>`) : `<span class="est">~${eta}</span>`; }
     const fut = !!HIST, open = fut && OPEN && OPEN.i===i;
     // geçilmiş durak için bugünkü durum: ölçülen saat ya da ölçümler arası tahmin
-    const past = bl ? { blind:true } : i<=passedUpTo ? (h && h.a && !h.x ? { t:h.a, d:dmin(h.a,h.s||plan(i)), m:true } : (()=>{ const d=interp(i); return d==null ? {} : { t:fmt(toMin(plan(i))+d), d, m:false }; })()) : null;
+    const past = bl ? { blind:true } : i<=passedUpTo ? (isReal(i) ? { t:h.a, d:dmin(h.a,h.s||plan(i)), m:true } : (()=>{ const d=interp(i); return d==null ? {} : { t:fmt(toMin(plan(i))+d), d, m:false }; })()) : null;
     return (i===firstBlind ? bnote : "") + `<div class="stop ${cls}${fut?" fut":""}${open?" open":""}" data-i="${i}"><span class="pin"></span><div class="name">${s.name}</div><div class="t">${plan(i)}</div><div class="t act">${act}</div></div>`
       + (open ? stopDetail(T,S,i,plan(i),past) : "");
   }).join("");
@@ -669,12 +674,15 @@ function stopDetail(T,S,i,pl,past){
   else top = eta ? `<div class="sk">Bugün tahmini ${last?"varış":"geçiş"}</div><div class="sv">${eta}</div><div class="sn">tarife ${pl}${today>1?` · şu an +${today} dk`:""}${S.live?"":" · canlı veri yok, tarifeye göre"}</div>`
                 : `<div class="sk">Tarife</div><div class="sv">${pl}</div><div class="sn">tren henüz yola çıkmadı</div>`;
   if(!h) return `<div class="sdet">${top}<div class="sn" style="margin-top:8px">Bu istasyon için henüz yeterli geçmiş veri yok.</div></div>`;
-  const [n,lo,md,hi]=h, a=Math.min(0,lo,today??0)-3, b=Math.max(15,hi,today??0)+3, X=v=>((v-a)/(b-a)*100).toFixed(1);
+  // sabit ölçek: −10 … +30 dk; veri aşarsa 15'er dk genişler. Etiketler: tarife, +15, +30 (…)
+  const [n,lo,md,hi]=h, a=Math.min(-10, lo-3), b=Math.max(30, Math.ceil((Math.max(hi, today??0)+3)/15)*15), X=v=>((v-a)/(b-a)*100).toFixed(1);
+  const ticks=[0,15,30,45,60,90,120,180].filter(v=>v<=b).map(v=>`<span style="left:${X(v)}%">${v?"+"+v:"tarife"}</span>`).join("");
   const range = hi<=5 ? "genelde zamanında" : `genelde <b>${fmt(toMin(pl)+lo)}–${fmt(toMin(pl)+hi)}</b> arası`;
   return `<div class="sdet">${top}
-    <div class="rg"><i style="left:${X(lo)}%;width:${Math.max(1,X(hi)-X(lo))}%"></i><b style="left:${X(md)}%"></b>${today!=null?`<u style="left:${X(today)}%"></u>`:""}</div>
+    <div class="rg"><s style="left:${X(0)}%"></s><i style="left:${X(lo)}%;width:${Math.max(1,X(hi)-X(lo))}%"></i><b style="left:${X(md)}%"></b>${today!=null?`<u style="left:${X(today)}%"></u>`:""}</div>
+    <div class="rgt">${ticks}</div>
     <div>Geçmiş seferlerde ${last?"varış":"geçiş"} ${range}</div>
-    <div class="sn">son ${n} sefer${today!=null?" · turuncu nokta bugün":""}${PREVIEW() && n<HIST.min?" · önizleme: veri az":""} · geçmiş veriye dayanır, garanti değildir</div></div>`;
+    <div class="sn">son ${n} sefer · mavi: seferlerin %80'i, koyu çizgi: ortanca${today!=null?", turuncu: bugün":""}${PREVIEW() && n<HIST.min?" · önizleme: veri az":""} · geçmiş veriye dayanır, garanti değildir</div></div>`;
 }
 function renderTrain(T){
   const run=servicesFor(T);
