@@ -144,6 +144,7 @@
   .chip.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
   .chip.wa{background:color-mix(in srgb,#d48806 17%,transparent);color:#b07000}
   .chip.bd{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+  .chip.e{background:transparent;font-weight:500;border:1px dashed currentColor;padding:0 6px}   /* tahmin: aynı renk, içi boş */
   .est{color:var(--mute);font-size:12.5px}
   .hline{font-size:12px;color:var(--mute);margin-top:4px}
   .bnote{margin:6px 16px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#f59e0b 12%,transparent);color:var(--ink);font-size:12.5px;line-height:1.45}
@@ -581,7 +582,9 @@ function renderStops(S){
   const H = (S.live && S.live.hist) || (S.blind && LIVE[T.no+"|"+S.service] && LIVE[T.no+"|"+S.service].hist) || {}, N=st.length;
   const plan = i => i===N-1 ? st[i].a : (st[i].d||st[i].a);
   const dmin = (a,b) => { let d=toMin(a)-toMin(b); if(d<-720) d+=1440; if(d>720) d-=1440; return d; };
-  const chip = d => d<=1 ? `<span class="chip ok">zamanında</span>` : `<span class="chip ${d>=15?"bd":"wa"}">+${d}</span>`;
+  // renk rötar seviyesi, dolgu kesinlik: dolu = TCDD'den görülen saat, kesikli + "~" = tahmin
+  const chip = (d, est) => { const c = d>=15 ? "bd" : d>=2 ? "wa" : "ok", txt = d<=-2 ? `−${-d}` : d<=1 ? "zamanında" : `+${d}`;
+    return `<span class="chip ${c}${est?" e":""}">${est?"~ ":""}${txt}</span>`; };
   // ölçüm noktaları: TCDD'den görülen saatler (geçilmiş istasyonlar) + şu anki sıradaki istasyon
   const B = i => blindAt(T, S.service, i);
   const P = Object.keys(H).map(Number).filter(i=>i<=passedUpTo && H[i].a && !H[i].x && !B(i))
@@ -597,11 +600,11 @@ function renderStops(S){
     const h=H[i], bl=B(i);
     if(i<=passedUpTo){ cls="passed";
       if(bl){ act = `<span class="na">geçmiş olmalı</span>`; }
-      else if(h && h.a && !h.x){ const d=dmin(h.a,h.s||plan(i)); act = d<=1 ? chip(d) : `${h.a} ${chip(d)}`; }
-      else { const d=interp(i); act = d==null ? `<span class="na">–</span>` : `<span class="est">~ ${d>1?"+"+d+" dk":"zamanında"}</span>`; } }
+      else if(h && h.a && !h.x){ const d=dmin(h.a,h.s||plan(i)); act = (d<=1 && d>=-1) ? chip(d) : `${h.a} ${chip(d)}`; }
+      else { const d=interp(i); act = d==null ? `<span class="na">–</span>` : chip(d, true); } }
     else { const now = S.running && S.atStation && i===S.atIdx; cls = now ? "now" : (i===ni ? "next" : "");
       const eta = fmt(toMin(plan(i)) + S.delay);
-      act = bl ? `<span class="est">~${eta}</span> <span class="na">veri yok</span>` : (cls && S.live) ? (S.delay>1 ? `<b>${eta}</b> ${chip(Math.round(S.delay))}` : `<b>${eta}</b>`) : `<span class="est">~${eta}</span>`; }
+      act = bl ? `<span class="est">~${eta}</span> <span class="na">veri yok</span>` : (cls && S.live) ? (S.delay>1 ? `<b>${eta}</b> ${chip(Math.round(S.delay), true)}` : `<b>${eta}</b>`) : `<span class="est">~${eta}</span>`; }
     const fut = !!HIST, open = fut && OPEN && OPEN.i===i;
     // geçilmiş durak için bugünkü durum: ölçülen saat ya da ölçümler arası tahmin
     const past = bl ? { blind:true } : i<=passedUpTo ? (h && h.a && !h.x ? { t:h.a, d:dmin(h.a,h.s||plan(i)), m:true } : (()=>{ const d=interp(i); return d==null ? {} : { t:fmt(toMin(plan(i))+d), d, m:false }; })()) : null;
