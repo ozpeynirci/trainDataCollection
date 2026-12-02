@@ -49,6 +49,11 @@ export function passDate(T, service, i) {
   const t = (i === T.LAST ? s.arr : s.dep);
   return addDays(service, Math.floor((T.DEP + t) / 1440));
 }
+// TCDD istasyon listesi "tren bugün çalışıyor mu" sorusunu istasyonun tarihine göre soruyor: her gün kalkmayan bir trenin
+// ertesi güne düşen durakları, o gün kalkışı yoksa hiç listelenmiyor ("kör" bölüm). Sorgulamak boşuna.
+export function blindDay(T, service, ymd) {
+  return !!T.wd && ymd !== service && !T.wd.includes(new Date(ymd + "T12:00:00Z").getUTCDay());
+}
 // Yalnızca bugün listelenen istasyonlar sorgulanabilir (TCDD istasyon listesi günlük)
 export function queryableRange(T, service, now = new Date()) {
   const { ymd } = istanbulNow(now);

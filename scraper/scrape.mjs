@@ -11,7 +11,7 @@
 
 import { chromium } from "playwright-core";
 import { existsSync as fileExists } from "node:fs";
-import { activeServices, queryableRange, estimateIndex, findBoundary, classify, schedAt, istanbulNow, toMin, delayFrom } from "./logic.mjs";
+import { activeServices, queryableRange, estimateIndex, findBoundary, classify, schedAt, istanbulNow, toMin, delayFrom, blindDay } from "./logic.mjs";
 
 const PAGE = process.env.TCDD_URL || "https://ebilet.tcddtasimacilik.gov.tr/trenim-nerede";
 const SITE = (process.env.SITE_URL || "").replace(/\/$/, "");
@@ -220,6 +220,7 @@ async function quickCheck(T, query, guess, hi) {
 async function check(browser, { T, service, elapsed, delay }) {
   const now = new Date(), key = `${T.no}|${service}`, st = STATE.get(key);
   const { lo, hi } = queryableRange(T, service, now);
+  if (lo !== null && blindDay(T, service, istanbulNow(now).ymd)) { log(`${T.no}/${service}: bugünkü durakları TCDD listesinde yok (bugün kalkışı yok), sorgulanmadı`); STATE.set(key, { ...(st || {}), skipUntil: Date.now() + 60 * 60000 }); return; }
   if (lo === null) { log(`${T.no}/${service}: bugün listelenen istasyonu yok, atlandı`); STATE.set(key, { ...(st || {}), updatedAt: now.toISOString(), skipUntil: Date.now() + 30 * 60000 }); return; }
   const known = fresh(st) && st.nextIdx != null;
   const start = Math.max(lo, Math.min(hi, known ? st.nextIdx : estimateIndex(T, elapsed, delay)));
