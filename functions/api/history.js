@@ -2,6 +2,7 @@
 // Yanıt: trains[trainNo] = { trips, st: { idx: [ölçüm, %10, ortanca, %90, zamanında(≤5 dk) oranı] } }  (dakika, yaklaşık değerler hariç)
 import { db } from "../../lib/db.js";
 import { requirePreview } from "../../lib/auth.js";
+import { fixOnce } from "../../lib/delays.js";
 
 const DAYS = 60, MIN = 10;
 const q = (s, p) => { const x = (s.length - 1) * p, i = Math.floor(x); return Math.round(s[i] + ((s[Math.min(i + 1, s.length - 1)] - s[i]) * (x - i))); };
@@ -10,8 +11,9 @@ export async function onRequestGet({ request, env }) {
   const D = await db(env);
   const pub = (await D.prepare("SELECT v FROM config WHERE k = 'history_public'").first())?.v === "1";
   if (!pub) { const deny = await requirePreview(request, env); if (deny) return deny; }
+  await fixOnce(D);
   const since = new Date(Date.now() - DAYS * 86400000).toISOString().slice(0, 10);
-  const { results } = await D.prepare("SELECT tn, svc, idx, dly FROM delays WHERE approx = 0 AND svc >= ?").bind(since).all();
+  const { results } = await D.prepare("SELECT tn, svc, idx, dly FROM delays WHERE approx = 0 AND dly >= -15 AND svc >= ?").bind(since).all();
   const acc = {};
   for (const r of results) {
     const t = acc[r.tn] ||= { svcs: new Set(), st: {} };

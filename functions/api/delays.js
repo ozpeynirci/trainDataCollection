@@ -1,7 +1,7 @@
 // Rötar arşivi raporu (yalnızca yönetici). İlk çağrıda trains tablosundaki son 3 günün seferleri arşive aktarılır.
 import { db } from "../../lib/db.js";
 import { requireAdmin } from "../../lib/auth.js";
-import { archiveStmts } from "../../lib/delays.js";
+import { archiveStmts, fixOnce } from "../../lib/delays.js";
 
 async function backfill(D) {
   const done = await D.prepare("SELECT v FROM config WHERE k = 'delays_backfill'").first();
@@ -17,7 +17,7 @@ export async function onRequestGet({ request, env }) {
   const deny = await requireAdmin(request, env); if (deny) return deny;
   const days = Math.max(1, Math.min(365, parseInt(new URL(request.url).searchParams.get("days") || "60", 10) || 60));
   const D = await db(env);
-  await backfill(D);
+  await backfill(D); await fixOnce(D);
   const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
   const { results } = await D.prepare("SELECT tn, svc, idx, sch, act, dly, approx FROM delays WHERE svc >= ? ORDER BY tn, svc, idx").bind(since).all();
   const first = await D.prepare("SELECT MIN(svc) AS f, COUNT(*) AS n FROM delays").first();
