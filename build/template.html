@@ -158,6 +158,7 @@
   .sdet .rg b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--done)}
   .sdet .rg u{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--accent);border:2px solid var(--card)}
   .sdet .sn{font-size:11.5px;color:var(--mute)}
+  .sdet .hs{margin-top:10px}
   .sdet .rg s{position:absolute;top:-5px;bottom:-5px;border-left:1px dashed var(--mute)}
   .sdet .rgt{position:relative;height:14px;margin:-2px 0 6px;font-size:10.5px;color:var(--mute)}
   .sdet .rgt span{position:absolute;transform:translateX(-50%);white-space:nowrap}
@@ -664,25 +665,27 @@ function renderStops(S){
 // dokunulan istasyon: bugünkü tahmin + geçmiş seferlerde tipik saat aralığı
 function stopDetail(T,S,i,pl,past){
   const h = histAt(T,i), last = i===T.st.length-1, verb = last ? "varış" : "geçiş";
+  const late = d => d>=60 ? `${Math.floor(d/60)} sa ${d%60} dk` : `${d} dk`;
   let today = S.running ? Math.round(S.delay) : null, eta = today!=null ? fmt(toMin(pl)+today) : null, top;
-  if(past && past.blind){ const r=lastReal(T,S.service), ld=r ? (()=>{ let d=toMin(r.a)-toMin(r.s); if(d<-720)d+=1440; if(d>720)d-=1440; return d; })() : null;
-    today = null;
-    top = `<div class="sk">Bugün</div><div class="sv">veri yok</div><div class="sn">tarifeye göre ${pl}${ld==null?"":ld>1?` · son bilinen rötar +${ld} dk`:" · son bilinen rötar yok"}</div>`; }
+  if(past && past.blind){ today = null;
+    top = `<div class="sk">Bugün</div><div class="sv">veri yok</div><div class="sn">TCDD bu bölüm için bilgi vermiyor</div>`; }
   else if(past){ today = past.d ?? null;
-    top = past.t ? `<div class="sk">Bugün ${past.m?"":"yaklaşık "}${verb}</div><div class="sv">${past.m?"":"~"}${past.t}</div><div class="sn">tarife ${pl} · ${today>1?`+${today} dk`:"zamanında"}${past.m?"":" · ölçülmedi, komşu ölçümlerden"}</div>`
-                 : `<div class="sk">Bugün</div><div class="sv">geçti</div><div class="sn">tarife ${pl} · bu istasyonda ölçüm yok</div>`; }
-  else top = eta ? `<div class="sk">Bugün tahmini ${last?"varış":"geçiş"}</div><div class="sv">${eta}</div><div class="sn">tarife ${pl}${today>1?` · şu an +${today} dk`:""}${S.live?"":" · canlı veri yok, tarifeye göre"}</div>`
+    top = past.t ? `<div class="sk">Bugün ${verb}</div><div class="sv">${past.m?"":"~"}${past.t}</div><div class="sn">${today>1?`${late(today)} geç`:today<=-2?`${-today} dk erken`:"zamanında"}${past.m?"":" (tahmini)"}</div>`
+                 : `<div class="sk">Bugün</div><div class="sv">geçti</div><div class="sn">bu istasyonda ölçüm yok</div>`; }
+  else top = eta ? `<div class="sk">Bugün tahmini ${verb}</div><div class="sv">${eta}</div><div class="sn">${today>1?`${late(today)} geç`:"zamanında"}${S.live?"":" (tarifeye göre)"}</div>`
                 : `<div class="sk">Tarife</div><div class="sv">${pl}</div><div class="sn">tren henüz yola çıkmadı</div>`;
-  if(!h) return `<div class="sdet">${top}<div class="sn" style="margin-top:8px">Bu istasyon için henüz yeterli geçmiş veri yok.</div></div>`;
-  // sabit ölçek: −10 … +30 dk; veri aşarsa 15'er dk genişler. Etiketler: tarife, +15, +30 (…)
-  const [n,lo,md,hi]=h, a=Math.min(-10, lo-3), b=Math.max(30, Math.ceil((Math.max(hi, today??0)+3)/15)*15), X=v=>((v-a)/(b-a)*100).toFixed(1);
+  if(!h) return `<div class="sdet">${top}</div>`;
+  // geçmiş: dar dağılımda tek cümle, geniş dağılımda cümle + çubuk (istatistik dili yok)
+  const [n,lo,md,hi]=h, spread = hi-lo;
+  if(spread < 5){
+    const txt = md<=1 ? "Bu tren burada genelde zamanında." : `Bu tren burada genelde ${late(md)} geç.`;
+    return `<div class="sdet">${top}<div class="hs">${txt}</div></div>`; }
+  const txt = lo<=1 ? `Bu tren burada bazen zamanında, bazen ${late(hi)}'ya kadar geç.` : `Bu tren burada genelde ${lo} ile ${late(hi)} arası geç.`;
+  const a=Math.min(-10, lo-3), b=Math.max(30, Math.ceil((Math.max(hi, today??0)+3)/15)*15), X=v=>((v-a)/(b-a)*100).toFixed(1);
   const ticks=[0,15,30,45,60,90,120,180].filter(v=>v<=b).map(v=>`<span style="left:${X(v)}%">${v?"+"+v:"tarife"}</span>`).join("");
-  const range = hi<=5 ? "genelde zamanında" : `genelde <b>${fmt(toMin(pl)+lo)}–${fmt(toMin(pl)+hi)}</b> arası`;
-  return `<div class="sdet">${top}
-    <div class="rg"><s style="left:${X(0)}%"></s><i style="left:${X(lo)}%;width:${Math.max(1,X(hi)-X(lo))}%"></i><b style="left:${X(md)}%"></b>${today!=null?`<u style="left:${X(today)}%"></u>`:""}</div>
-    <div class="rgt">${ticks}</div>
-    <div>Geçmiş seferlerde ${last?"varış":"geçiş"} ${range}</div>
-    <div class="sn">son ${n} sefer · mavi: seferlerin %80'i, koyu çizgi: ortanca${today!=null?", turuncu: bugün":""}${PREVIEW() && n<HIST.min?" · önizleme: veri az":""} · geçmiş veriye dayanır, garanti değildir</div></div>`;
+  return `<div class="sdet">${top}<div class="hs">${txt}</div>
+    <div class="rg"><s style="left:${X(0)}%"></s><i style="left:${X(lo)}%;width:${Math.max(1,X(hi)-X(lo))}%"></i>${today!=null?`<u style="left:${X(today)}%"></u>`:""}</div>
+    <div class="rgt">${ticks}</div>${today!=null?`<div class="sn">turuncu: bugün</div>`:""}</div>`;
 }
 function renderTrain(T){
   const run=servicesFor(T);
