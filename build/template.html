@@ -392,7 +392,8 @@ function serviceState(T, service){
     if(L){ // canlı sınır
       const lp=L.lastPassedIdx, nx=L.nextIdx;
       if(lp!=null && (atIdx<lp || (atIdx===lp && atStation))){ atIdx=lp; nextIdx=lp+1; atStation=false; const q=st[Math.min(N-1,lp+1)]; sPos=st[lp].s+(q.s-st[lp].s)*0.05; }
-      if(nx===0){ sPos=st[0].s; atIdx=0; nextIdx=1; atStation=true; approaching=false; }   // TCDD: henüz kalkmadı ("PERONA GİDİNİZ")
+      // TCDD "henüz kalkmadı" dediyse (PERONA GİDİNİZ) tren, bilinen gecikme dolana kadar kalkış istasyonunda bekler; sonra tarifeyle ilerler
+      if(nx===0){ if(t <= Math.max(0,rawDelay)){ sPos=st[0].s; atIdx=0; nextIdx=1; atStation=true; approaching=false; } }
       else if(nx!=null && nx<N && ((T.dir>0 && sPos>st[nx].s) || (T.dir<0 && sPos<st[nx].s))){ sPos=st[nx].s; atIdx=nx-1; nextIdx=nx; atStation=false; approaching=true; }
     }
   } else if(arrived){ sPos=st[N-1].s; atIdx=N-1; nextIdx=N; }
