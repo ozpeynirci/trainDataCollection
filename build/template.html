@@ -18,8 +18,12 @@
     --rail:#bdb5a8; --plabel:#a69d8f;
     --route:#9db8e8; --done:#1d5fd6; --accent:#e4572e; --stfill:#fff; --ok:#22a35a; --idle:#b8bec8;
   }
+  :root[data-theme=dark]{ --bg:#0f1318; --card:#181e26; --ink:#e6eaf0; --mute:#95a0ad; --line:#2a323d;
+      --sea:#132331; --land:#1e242c; --prov:#323a45; --lake:#1b3247; --river:#244661;
+      --rail:#4a525c; --plabel:#6c7480;
+      --route:#2f4f86; --done:#5b93f5; --accent:#ff7a50; --stfill:#181e26; --idle:#3a424d; }
   @media (prefers-color-scheme:dark){
-    :root{ --bg:#0f1318; --card:#181e26; --ink:#e6eaf0; --mute:#95a0ad; --line:#2a323d;
+    :root:not([data-theme=light]){ --bg:#0f1318; --card:#181e26; --ink:#e6eaf0; --mute:#95a0ad; --line:#2a323d;
       --sea:#132331; --land:#1e242c; --prov:#323a45; --lake:#1b3247; --river:#244661;
       --rail:#4a525c; --plabel:#6c7480;
       --route:#2f4f86; --done:#5b93f5; --accent:#ff7a50; --stfill:#181e26; --idle:#3a424d; }
@@ -121,6 +125,23 @@
   .mapbtns .z{font-size:20px;line-height:1}
   #expand{display:none}
   body.mapfull #homeMapSlot{height:auto!important;flex:1 1 auto}
+  /* tam ekran harita (#harita): sadece harita ve aktif trenler */
+  #kiosk{display:none}
+  body.kiosk #mapcard{background:var(--sea);position:fixed;inset:0;z-index:200;border-radius:0;border:0;margin:0;max-height:none;height:100vh;height:100dvh}
+  body.kiosk .mapbtns,body.kiosk #pop{display:none!important}
+  body.kiosk #kiosk{display:block}
+  #kiosk .kc{position:absolute;right:18px;top:12px;text-align:right;pointer-events:none;font-variant-numeric:tabular-nums}
+  #kiosk .kt{font-size:clamp(26px,4.2vw,52px);font-weight:600;line-height:1.05;color:var(--ink)}
+  #kiosk .kd{font-size:clamp(12px,1.4vw,17px);color:var(--mute);margin-top:2px}
+  #kiosk .kf{position:absolute;left:18px;right:18px;bottom:12px;display:flex;justify-content:space-between;gap:12px;font-size:clamp(11px,1.15vw,14px);color:var(--mute);pointer-events:none}
+  #kiosk .kf b{font-weight:600}
+  #kiosk .kx{position:absolute;left:14px;top:12px;display:flex;gap:8px;align-items:center;transition:opacity .4s}
+  #kiosk .kx.off{opacity:0;pointer-events:none}
+  #kiosk .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+  #kiosk .seg button{border:0;background:none;padding:5px 12px;border-radius:999px;font-size:13px;color:var(--mute);cursor:pointer}
+  #kiosk .seg button.on{background:var(--line);color:var(--ink)}
+  #kiosk .kclose{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+
   body.mapfull .homegrid .tlist,body.mapfull #home .search{display:none}
   .khead{display:flex;align-items:center;justify-content:space-between;gap:6px}
   .khead .k,.allbtn{white-space:nowrap}
@@ -249,6 +270,12 @@
     <div class="card mapcard" id="mapcard">
       <svg id="map" role="img" aria-label="Güzergah haritası"></svg>
       <div class="pop" id="pop" hidden></div>
+      <div id="kiosk">
+        <div class="kx" id="kx"><div class="seg" id="kTheme"><button data-t="light">Açık</button><button data-t="dark">Koyu</button><button data-t="">Sistem</button></div>
+          <button class="kclose" id="kClose" aria-label="Tam ekrandan çık">×</button></div>
+        <div class="kc"><div class="kt" id="kTime"></div><div class="kd" id="kDate"></div></div>
+        <div class="kf"><b>peronda.org</b><span id="kInfo"></span></div>
+      </div>
       <div class="mapbtns">
         <button class="z" id="zin" type="button" aria-label="Yakınlaştır">+</button>
         <button class="z" id="zout" type="button" aria-label="Uzaklaştır">−</button>
@@ -257,6 +284,7 @@
         <button id="tr" type="button" title="Tüm Türkiye">TR</button>
         <button id="onlyRun" type="button" title="Sadece yoldaki trenlerin hatlarını göster"><span class="dsk">Yoldakiler</span><span class="mob">Yolda</span></button>
         <button id="expand" type="button">Büyüt</button>
+        <button class="z" id="kOpen" type="button" title="Tam ekran harita" aria-label="Tam ekran harita">⛶</button>
       </div>
     </div>
   </div>
@@ -493,20 +521,21 @@ function applyVB(){
   plTexts.forEach(t=>{t.setAttribute("font-size",(z<1?10:12)/z); t.style.display = z>0.35 ? "" : "none";});
   halo.setAttribute("r",16/z); core.setAttribute("r",7/z); core.setAttribute("stroke-width",2.5/z); tArrow.setAttribute("transform",`rotate(${trainAng}) scale(${1/z})`);
   ghostG.querySelectorAll("circle").forEach(c=>c.setAttribute("r",6/z));
-  ovMarks.querySelectorAll(".mk").forEach(m=>m.setAttribute("transform",`translate(${m.dataset.x},${m.dataset.y}) rotate(${m.dataset.a}) scale(${(m.dataset.big?1.35:1)/z})`));
-  const mob=isMob(), fs=mob?11:12;
+  const ks = KIOSK ? (isMob()?1.2:1.5) : 1;
+  ovMarks.querySelectorAll(".mk").forEach(m=>m.setAttribute("transform",`translate(${m.dataset.x},${m.dataset.y}) rotate(${m.dataset.a}) scale(${(m.dataset.big?1.35:1)*ks/z})`));
+  const mob=isMob(), fs=KIOSK ? (mob?13:Math.max(15,Math.min(20,innerWidth/90))) : mob?11:12;
   const texts=[...ovMarks.querySelectorAll("text")].sort((a,b)=>(b.dataset.big?1:0)-(a.dataset.big?1:0));
   const taken=[], mr=svg.getBoundingClientRect();
   // işaretlerin kendisi de dolu alan sayılır
   ovMarks.querySelectorAll(".mk circle").forEach(c=>{ const r=c.getBoundingClientRect(); if(r.width) taken.push(r); });
-  texts.forEach(t=>{ t.textContent = (mob && !t.dataset.big) ? t.dataset.s : t.dataset.l;
-    t.setAttribute("font-size",fs/z); t.setAttribute("stroke-width",3/z); t.setAttribute("dx",(t.dataset.big?14:11)/z); t.setAttribute("dy",4/z); t.setAttribute("font-weight", t.dataset.big?800:600);
+  texts.forEach(t=>{ if(KIOSK) t.innerHTML = t.dataset.k; else t.textContent = (mob && !t.dataset.big) ? t.dataset.s : t.dataset.l;
+    t.setAttribute("font-size",fs/z); t.setAttribute("stroke-width",3/z); t.setAttribute("dx",(t.dataset.big?14:11*ks+(KIOSK?6:0))/z); t.setAttribute("dy",4/z); t.setAttribute("font-weight", t.dataset.big?800:600);
     t.style.display="";
     if(!t.dataset.big && z<=0.3 && !mob){ t.style.display="none"; return; }
     const pad=2, coll = r => r.left<mr.left+2 || r.right>mr.right-2 || taken.some(q=>!(r.right+pad<q.left || r.left-pad>q.right || r.bottom+pad<q.top || r.top-pad>q.bottom));
     t.setAttribute("text-anchor","start");
     let r=t.getBoundingClientRect();
-    if(!t.dataset.big && coll(r)){ t.setAttribute("text-anchor","end"); t.setAttribute("dx",-11/z); r=t.getBoundingClientRect();
+    if(!t.dataset.big && coll(r)){ t.setAttribute("text-anchor","end"); t.setAttribute("dx",-(11*ks+(KIOSK?6:0))/z); r=t.getBoundingClientRect();
       if(coll(r)){ t.style.display="none"; return; } }
     taken.push(r); });
 }
@@ -523,13 +552,13 @@ function sizeHomeMap(){ const slot=$("homeMapSlot");
   const h = isMob() ? w*r*HPAD + BTN_STRIP : Math.min(w*r*HPAD, innerHeight*0.46);
   slot.style.setProperty("--homeh", Math.round(h)+"px"); slot.classList.add("fit"); }
 function fitHome(){
-  const strip = (isMob() && !document.body.classList.contains("mapfull")) ? BTN_STRIP : 0;
+  const strip = (isMob() && !document.body.classList.contains("mapfull") && !KIOSK) ? BTN_STRIP : 0;
   const R = svg.getBoundingClientRect(); if(!R.width) return fitBox(TRBOX.x0,TRBOX.y0,TRBOX.x1,TRBOX.y1,1.08);
   const usable = Math.max(40, R.height - strip), bw = TRBOX.x1-TRBOX.x0, bh = TRBOX.y1-TRBOX.y0;
   vb.w = Math.max(bw*HPAD, bh*HPAD*R.width/usable);
   const visH = vb.w*usable/R.width;                     // düğme şeridinin üstünde kalan görünür yükseklik (harita birimi)
   vb.x = (TRBOX.x0+TRBOX.x1)/2 - vb.w/2; vb.y = (TRBOX.y0+TRBOX.y1)/2 - visH/2; applyVB(); }
-let rzH; addEventListener("resize",()=>{ clearTimeout(rzH); rzH=setTimeout(()=>{ if(!VIEW){ const was=$("homeMapSlot").style.getPropertyValue("--homeh"); sizeHomeMap(); if($("homeMapSlot").style.getPropertyValue("--homeh")!==was) requestAnimationFrame(fitHome); } },150); });
+let rzH; addEventListener("resize",()=>{ clearTimeout(rzH); rzH=setTimeout(()=>{ if(KIOSK){ fitHome(); return; } if(!VIEW){ const was=$("homeMapSlot").style.getPropertyValue("--homeh"); sizeHomeMap(); if($("homeMapSlot").style.getPropertyValue("--homeh")!==was) requestAnimationFrame(fitHome); } },150); });
 function centerOn(x,y){vb.x=x-vb.w/2; vb.y=y-vb.w*aspect()/2; applyVB();}
 function fitBox(x0,y0,x1,y1,pad=1.12){ vb.w=Math.max((x1-x0)*pad,(y1-y0)*pad/aspect()); centerOn((x0+x1)/2,(y0+y1)/2); }
 function zoomAt(f,cx,cy){ const nw=Math.max(MIN_W(),Math.min(MAX_W(),vb.w*f)); const k=nw/vb.w; vb.x=cx-(cx-vb.x)*k; vb.y=cy-(cy-vb.y)*k; vb.w=nw; if(follow) centerOn(trainXY.x,trainXY.y); else applyVB(); }
@@ -758,7 +787,9 @@ function trackSearch(){ const q=qI.value.trim(); if(q.length<2 || norm(q)===norm
 
 // ---------- yönlendirme ----------
 let VIEW=null;
+let KIOSK=false;
 function route(){
+  setKiosk(location.hash==="#harita");
   const m=location.hash.match(/^#tren-([a-z0-9-]+)$/);
   const T=m && TRAINS.find(t=>t.slug===m[1]);
   if(T){
@@ -772,12 +803,12 @@ function route(){
     VIEW=null; $("home").hidden=false; $("trainView").hidden=true; $("backBtn").hidden=true;
     $("homeMapSlot").appendChild($("mapcard")); setMode("ov");
     sizeHomeMap();
-    if(wasTrain){ ovInit=true; requestAnimationFrame(()=>{ setFollow(false); fitHome(); }); }
+    if(wasTrain || KIOSK_FIT){ ovInit=true; KIOSK_FIT=false; requestAnimationFrame(()=>{ setFollow(false); fitHome(); }); }
     $("hTitle").textContent="Peronda"; $("hSub").textContent="Canlı tren takip"; document.title="Peronda · Canlı tren takip";
   }
   render();
 }
-function render(){ if(VIEW) renderTrain(VIEW); else { setPill(newestAge()); renderList(); renderOverview(); } }
+function render(){ if(VIEW) renderTrain(VIEW); else { setPill(newestAge()); renderList(); renderOverview(); if(KIOSK) kioskInfo(); } }
 let ovInit=false, popKey=null, pendingService=null;
 function setMode(m){
   const ov = m==="ov";
@@ -794,7 +825,7 @@ function renderOverview(){
   ovMarks.innerHTML=""; ovDoneG.innerHTML="";
   const all=[];
   TRAINS.forEach(T=>servicesFor(T).forEach(S=>all.push(S)));
-  const active=new Set(all.map(S=>S.T.line)), hide = ONLY_RUN && active.size>0;
+  const active=new Set(all.map(S=>S.T.line)), hide = ONLY_RUN && active.size>0 && !KIOSK;
   $("onlyRun").classList.toggle("on", ONLY_RUN);
   const tracked=new Set(TRAINS.map(T=>T.line));
   const hT=hoverSlug && TRAINS.find(T=>T.slug===hoverSlug), hoverLine=hT && hT.line;
@@ -813,14 +844,16 @@ function renderOverview(){
     const g=el("g",{class:"ovm"+(hoverSlug&&T.slug!==hoverSlug?" ovdim":""),style:"cursor:pointer"},ovMarks);
     g.addEventListener("mouseenter",()=>cardHov(T.slug,true)); g.addEventListener("mouseleave",()=>cardHov(T.slug,false));
     const m=el("g",{class:"mk"},g); m.dataset.x=p.x; m.dataset.y=p.y; m.dataset.a=ang; if(big) m.dataset.big=1;
-    const c=el("circle",{r:7,fill:LINE_COLOR[T.line],stroke:"#fff","stroke-width":2.5},m);
+    const dc = !S.live ? "#8a94a3" : S.rawDelay>=15 ? "#ef4444" : S.rawDelay>=2 ? "#f59e0b" : "#22a35a";   // tam ekranda renk = rötar
+    const c=el("circle",{r:7,fill:KIOSK?dc:LINE_COLOR[T.line],stroke:"#fff","stroke-width":2.5},m);
     el("path",{d:ARROW,fill:"#fff"},m);
     el("title",{},c).textContent=`${T.name} · ${T.from} → ${T.to}`;
     const t=el("text",{x:p.x,y:p.y,class:"ovl"},g); if(big) t.dataset.big=1;
     const nm=short(T.name.replace(" Treni","").replace(" Ekspresi","")), nmS=norm(short(T.to)).startsWith(norm(nm)) ? T.name.replace(" Ekspresi"," Eks.") : nm;
     const dl=S.live&&S.rawDelay>=1?" · +"+S.rawDelay+" dk":"";
     t.dataset.l=`${nmS} → ${short(T.to)}${dl}`; t.dataset.s=`${nmS}${dl}`; t.textContent=t.dataset.l;
-    g.addEventListener("click",e=>{ e.stopPropagation(); popKey=key; render();
+    t.dataset.k = `${nmS}${S.live&&S.rawDelay>=2?` <tspan fill="${dc}">+${S.rawDelay}</tspan>`:""}`;
+    g.addEventListener("click",e=>{ e.stopPropagation(); if(KIOSK) return; popKey=key; render();
       const card=tlist.querySelector(`[data-slug="${T.slug}"]`); if(card) card.scrollIntoView({block:"nearest",behavior:"smooth"}); });
   });
   if(popKey){ const S=all.find(S=>S.T.slug+"|"+S.service===popKey); if(S) showPop(S); else { popKey=null; $("pop").hidden=true; } }
@@ -836,7 +869,7 @@ function fitRunning(){ const ms=[...ovMarks.querySelectorAll(".mk")].map(m=>[+m.
   const xs=ms.map(p=>p[0]), ys=ms.map(p=>p[1]), m=40;
   fitBox(Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m*4,Math.max(...ys)+m,1.15); }
 $("expand").onclick=e=>{ e.stopPropagation(); setFull(!document.body.classList.contains("mapfull")); };
-svg.addEventListener("click",e=>{ if(!VIEW && isMob() && !lastMoved) setFull(true);
+svg.addEventListener("click",e=>{ if(!VIEW && !KIOSK && isMob() && !lastMoved) setFull(true);
   if(VIEW && HIST && CUR && !lastMoved && LAST_S){ const p=toSvg(e.clientX,e.clientY), tol=18*vb.w/svg.getBoundingClientRect().width;
     let best=-1, bd=tol; CUR.T.st.forEach((s,i)=>{ const d=Math.hypot(s.xy[0]-p.x,s.xy[1]-p.y); if(d<bd){ bd=d; best=i; } });
     if(best>=0) openStop(best); } });
@@ -856,6 +889,32 @@ function showPop(S){
   pop.querySelector(".px").onclick=e=>{ e.stopPropagation(); popKey=null; pop.hidden=true; render(); };
   pop.querySelector(".pgo").onclick=()=>{ pendingService=S.service; popKey=null; location.hash="tren-"+T.slug; };
 }
+// ---------- tam ekran harita (#harita) ----------
+let KIOSK_FIT=false, wakeLock=null, kTimer=null, kHide=null;
+const KTHEME_KEY="pr_kiosk_theme";
+function kTheme(){ try{ return localStorage.getItem(KTHEME_KEY)||""; }catch(_){ return ""; } }
+function applyKTheme(){ const t=KIOSK?kTheme():""; if(t) document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme;
+  $("kTheme").querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.t===kTheme())); }
+async function keepAwake(on){ try{ if(on && "wakeLock" in navigator && document.visibilityState==="visible") wakeLock=await navigator.wakeLock.request("screen");
+  else if(!on && wakeLock){ await wakeLock.release(); wakeLock=null; } }catch(_){} }
+document.addEventListener("visibilitychange",()=>{ if(KIOSK && document.visibilityState==="visible") keepAwake(true); });
+function kClock(){ const d=new Date(nowMs()), tz={timeZone:"Europe/Istanbul"};
+  $("kTime").textContent=d.toLocaleTimeString("tr-TR",{...tz,hour:"2-digit",minute:"2-digit"});
+  $("kDate").textContent=d.toLocaleDateString("tr-TR",{...tz,day:"numeric",month:"long",weekday:"long"}).replace(/,/g,""); }
+function kioskInfo(){ const n=TRAINS.reduce((a,T)=>a+servicesFor(T).filter(S=>S.running).length,0);
+  const ts=Object.values(LIVE).map(L=>L&&L.updatedAt?Date.parse(L.updatedAt):0).filter(Boolean), last=ts.length?Math.max(...ts):null;
+  const lt = last ? new Date(last).toLocaleTimeString("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit"}) : null;
+  $("kInfo").textContent = `${lt?`son veri ${lt} · `:""}${n} tren yolda`; }
+function kShow(){ const x=$("kx"); x.classList.remove("off"); clearTimeout(kHide); kHide=setTimeout(()=>x.classList.add("off"),3000); }
+function setKiosk(on){ if(on===KIOSK) return; KIOSK=on; document.body.classList.toggle("kiosk",on);
+  if(on){ KIOSK_FIT=true; popKey=null; $("pop").hidden=true; kClock(); kTimer=setInterval(kClock,10000); keepAwake(true); kShow(); track("kiosk",{}); }
+  else { clearInterval(kTimer); keepAwake(false); KIOSK_FIT=true; }
+  applyKTheme(); }
+$("kOpen").onclick=e=>{ e.stopPropagation(); location.hash="harita"; };
+$("kClose").onclick=e=>{ e.stopPropagation(); location.hash=""; };
+$("kTheme").querySelectorAll("button").forEach(b=>b.onclick=e=>{ e.stopPropagation(); try{ localStorage.setItem(KTHEME_KEY,b.dataset.t); }catch(_){} applyKTheme(); kShow(); });
+["mousemove","touchstart","keydown"].forEach(ev=>addEventListener(ev,()=>{ if(KIOSK) kShow(); },{passive:true}));
+addEventListener("keydown",e=>{ if(KIOSK && e.key==="Escape") location.hash=""; });
 $("backBtn").onclick=()=>{ location.hash=""; };
 const modal=$("modal");
 $("infoBtn").onclick=()=>{modal.hidden=false;};
