@@ -127,6 +127,7 @@
   body.mapfull #homeMapSlot{height:auto!important;flex:1 1 auto}
   /* tam ekran harita (#harita): sadece harita ve aktif trenler */
   #kiosk{display:none}
+  @media (max-width:760px){ #kOpen{display:none!important} }
   body.kiosk #mapcard{background:var(--sea);position:fixed;inset:0;z-index:200;border-radius:0;border:0;margin:0;max-height:none;height:100vh;height:100dvh}
   body.kiosk .mapbtns,body.kiosk #pop{display:none!important}
   body.kiosk #kiosk{display:block}
@@ -391,7 +392,8 @@ function serviceState(T, service){
     if(L){ // canlı sınır
       const lp=L.lastPassedIdx, nx=L.nextIdx;
       if(lp!=null && (atIdx<lp || (atIdx===lp && atStation))){ atIdx=lp; nextIdx=lp+1; atStation=false; const q=st[Math.min(N-1,lp+1)]; sPos=st[lp].s+(q.s-st[lp].s)*0.05; }
-      if(nx!=null && nx<N && ((T.dir>0 && sPos>st[nx].s) || (T.dir<0 && sPos<st[nx].s))){ sPos=st[nx].s; atIdx=nx-1; nextIdx=nx; atStation=false; approaching=true; }
+      if(nx===0){ sPos=st[0].s; atIdx=0; nextIdx=1; atStation=true; approaching=false; }   // TCDD: henüz kalkmadı ("PERONA GİDİNİZ")
+      else if(nx!=null && nx<N && ((T.dir>0 && sPos>st[nx].s) || (T.dir<0 && sPos<st[nx].s))){ sPos=st[nx].s; atIdx=nx-1; nextIdx=nx; atStation=false; approaching=true; }
     }
   } else if(arrived){ sPos=st[N-1].s; atIdx=N-1; nextIdx=N; }
   return {T,service,t,delay,rawDelay,running,arrived,sPos,atIdx,nextIdx,atStation,approaching,live:L,blind:blind&&running,
@@ -789,7 +791,7 @@ function trackSearch(){ const q=qI.value.trim(); if(q.length<2 || norm(q)===norm
 let VIEW=null;
 let KIOSK=false;
 function route(){
-  setKiosk(location.hash==="#harita");
+  setKiosk(location.hash==="#harita" && !isMob());
   const m=location.hash.match(/^#tren-([a-z0-9-]+)$/);
   const T=m && TRAINS.find(t=>t.slug===m[1]);
   if(T){
@@ -808,7 +810,8 @@ function route(){
   }
   render();
 }
-function render(){ if(VIEW) renderTrain(VIEW); else { setPill(newestAge()); renderList(); renderOverview(); if(KIOSK) kioskInfo(); } }
+const safe = (f, n) => { try{ f(); }catch(e){ console.error(n, e); } };   // bir tren verisindeki hata sayfanın tamamını dondurmasın
+function render(){ if(VIEW) safe(()=>renderTrain(VIEW),"train"); else { safe(()=>setPill(newestAge()),"pill"); safe(renderList,"list"); safe(renderOverview,"map"); if(KIOSK) safe(kioskInfo,"kiosk"); } }
 let ovInit=false, popKey=null, pendingService=null;
 function setMode(m){
   const ov = m==="ov";
@@ -890,7 +893,7 @@ function showPop(S){
   pop.querySelector(".pgo").onclick=()=>{ pendingService=S.service; popKey=null; location.hash="tren-"+T.slug; };
 }
 // ---------- tam ekran harita (#harita) ----------
-let KIOSK_FIT=false, wakeLock=null, kTimer=null, kHide=null;
+let KIOSK_FIT=false, wakeLock=null, kTimer=null, kHide=null, kReload=null;
 const KTHEME_KEY="pr_kiosk_theme";
 function kTheme(){ try{ return localStorage.getItem(KTHEME_KEY)||""; }catch(_){ return ""; } }
 function applyKTheme(){ const t=KIOSK?kTheme():""; if(t) document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme;
@@ -907,8 +910,9 @@ function kioskInfo(){ const n=TRAINS.reduce((a,T)=>a+servicesFor(T).filter(S=>S.
   $("kInfo").textContent = `${lt?`son veri ${lt} · `:""}${n} tren yolda`; }
 function kShow(){ const x=$("kx"); x.classList.remove("off"); clearTimeout(kHide); kHide=setTimeout(()=>x.classList.add("off"),3000); }
 function setKiosk(on){ if(on===KIOSK) return; KIOSK=on; document.body.classList.toggle("kiosk",on);
-  if(on){ KIOSK_FIT=true; popKey=null; $("pop").hidden=true; kClock(); kTimer=setInterval(kClock,10000); keepAwake(true); kShow(); track("kiosk",{}); }
-  else { clearInterval(kTimer); keepAwake(false); KIOSK_FIT=true; }
+  if(on){ KIOSK_FIT=true; popKey=null; $("pop").hidden=true; kClock(); kTimer=setInterval(kClock,10000); keepAwake(true); kShow(); track("kiosk",{});
+    kReload=setTimeout(()=>location.reload(), 6*3600000); }
+  else { clearInterval(kTimer); clearTimeout(kReload); keepAwake(false); KIOSK_FIT=true; }
   applyKTheme(); }
 $("kOpen").onclick=e=>{ e.stopPropagation(); location.hash="harita"; };
 $("kClose").onclick=e=>{ e.stopPropagation(); location.hash=""; };
