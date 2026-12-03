@@ -34,6 +34,14 @@ export async function onRequestPost({ request, env }) {
     if (isSys(e.st)) continue;
     if (e.ok) { ok++; ms += int(e.ms) || 0; } else fail++;
   }
+  // olay listesi (gölge) planları: olay zamanı gelene kadar en son plan geçerli; zamanı geçince plan donar
+  for (const e of (Array.isArray(body?.shadow) ? body.shadow : []).slice(0, 300)) {
+    if (!e || !Number.isFinite(+e.due) || !Number.isFinite(+e.made) || !e.tn || !e.svc || +e.due <= now) continue;
+    stmts.push(D.prepare(`INSERT INTO shadow (tn, svc, idx, due, tau, d, lead, made) VALUES (?,?,?,?,?,?,?,?)
+      ON CONFLICT(tn, svc, idx) DO UPDATE SET due=excluded.due, tau=excluded.tau, d=excluded.d, lead=excluded.lead, made=excluded.made WHERE shadow.due > ?`)
+      .bind(clip(e.tn, 8), clip(e.svc, 10), int(e.idx), int(e.due), int(e.tau), int(e.d), +e.lead || 0, int(e.made), now));
+  }
+  stmts.push(D.prepare("DELETE FROM shadow WHERE due < ?").bind(now - KEEP_MS));
   if (run) stmts.push(D.prepare("UPDATE machines SET ok = ok + ?, fail = fail + ?, ms = ms + ?, blocked = MAX(blocked, ?), last = ? WHERE run = ?").bind(ok, fail, ms, blocked, now, run));
   stmts.push(D.prepare("DELETE FROM health WHERE ts < ?").bind(now - KEEP_MS));
   stmts.push(D.prepare("DELETE FROM machines WHERE ts < ?").bind(now - KEEP_MACHINES_MS));
