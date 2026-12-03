@@ -9,6 +9,7 @@
 //   node scrape.mjs --dry      # sadece ekrana yaz, gönderme/kaydetme
 // Ortam: SITE_URL, PUSH_SECRET, TCDD_URL (test için), CHROME_PATH (test için)
 
+import { planEvents } from "./events.mjs";
 import { chromium } from "playwright-core";
 import { existsSync as fileExists } from "node:fs";
 import { activeServices, queryableRange, estimateIndex, findBoundary, classify, schedAt, istanbulNow, toMin, delayFrom, blindDay } from "./logic.mjs";
@@ -60,11 +61,12 @@ async function machineInfo() {
   return m;
 }
 const health = (ok, extra = {}) => HEALTH.push({ ts: Date.now(), ok: ok ? 1 : 0, ...extra });
+const SHADOW = [];   // olay listesi (gölge) planları; sağlık kaydıyla birlikte gönderilir
 async function flushHealth() {
-  if (DRY || !SITE || !SECRET || !HEALTH.length) return;
-  const events = HEALTH.splice(0, 100);
+  if (DRY || !SITE || !SECRET || (!HEALTH.length && !SHADOW.length)) return;
+  const events = HEALTH.splice(0, 100), shadow = SHADOW.splice(0, 300);
   try {
-    const body = { run: RUN, events }; if (MACHINE && !machineSent) body.machine = MACHINE;
+    const body = { run: RUN, events, shadow }; if (MACHINE && !machineSent) body.machine = MACHINE;
     const r = await fetch(SITE + "/api/health", { method: "POST", headers: { "content-type": "application/json", "x-push-secret": SECRET }, body: JSON.stringify(body) });
     if (!r.ok) log(`  sağlık kaydı gönderilemedi: ${r.status}`); else if (body.machine) machineSent = true;
   } catch (e) { log("  sağlık kaydı gönderilemedi:", e.message); }
@@ -255,6 +257,8 @@ async function check(browser, { T, service, elapsed, delay }) {
   if (!r.ok) { STATE.set(key, { ...(st || {}), skipUntil: Date.now() + 10 * 60000 }); return; }
   if (!Number.isFinite(s.delayMin) && st && Number.isFinite(st.delayMin)) s.delayMin = st.delayMin;  // yeni bilgi yoksa eski rötar
   STATE.set(key, s);
+  // olay listesi (gölge): bu bilgiyle sıradaki varışlar ne zaman sorgulanırdı? (sorgu atılmaz)
+  try { for (const e of planEvents(T, service, s)) SHADOW.push({ tn: T.no, svc: service, ...e, made: Date.now() }); } catch (e) { log("  gölge plan hatası:", e.message); }
   if (!DRY && SITE && SECRET) {
     try {
       const res = await fetch(SITE + "/api/push", { method: "POST", headers: { "content-type": "application/json", "x-push-secret": SECRET }, body: JSON.stringify({ statuses: [s] }) });
