@@ -171,7 +171,14 @@
         <div class="card panel"><h3>İşlemciye göre</h3><div id="gCpu"></div></div>
         <div class="card panel wide"><h3>Son kayıtlar <small>en yeni üstte</small></h3><div class="logwrap" id="hLog"></div></div>
       </div>
-    </div>
+          <div class="card panel wide" style="margin-top:10px"><h3>Olay listesi (gölge) <small>sorgu atılmaz · her plan eski yöntemin gerçek ölçümüyle karşılaştırılır · son 48 saat</small></h3>
+        <div class="kpis" id="shKpi"></div>
+        <div class="sub" style="margin:10px 0 4px">Saatlik yük (son 24 saat): koyu = eski yöntemin gerçek sorgusu, açık = olay listesinin planladığı</div>
+        <div id="shLoad"></div>
+        <div class="sub" style="margin:12px 0 4px">Kaçan olaylar (en son 15)</div>
+        <div id="shMiss"></div>
+      </div>
+</div>
 
     <div id="delayTab" hidden>
       <div class="card hstat"><span class="light" id="dLight" style="background:var(--warn)"></span><div><b id="dTitle">Rötar arşivi</b><div class="sub" id="dSub">–</div></div></div>
@@ -253,10 +260,10 @@ $("lf").onsubmit = async e => { e.preventDefault(); $("lerr").textContent="";
 $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { TAB=b.dataset.t;
   $("tabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
   $("statsTab").hidden = TAB!=="stats"; $("trainsTab").hidden = TAB!=="trains"; $("healthTab").hidden = TAB!=="health"; $("delayTab").hidden = TAB!=="delay";
-  if (TAB==="health") loadHealth(); if (TAB==="delay") { loadDelays(); loadFlags(); }
+  if (TAB==="health") { loadHealth(); loadShadow(); } if (TAB==="delay") { loadDelays(); loadFlags(); }
   $("range").style.display = TAB==="stats" ? "" : "none"; if (TAB==="stats" && DATA) render(); });
 $("logout").onclick = () => logout();
-$("refresh").onclick = () => { load(); loadConfig(); if (TAB==="health") loadHealth(); if (TAB==="delay") loadDelays(); };
+$("refresh").onclick = () => { load(); loadConfig(); if (TAB==="health") { loadHealth(); loadShadow(); } if (TAB==="delay") loadDelays(); };
 $("range").querySelectorAll("button").forEach(b => b.onclick = () => { $("range").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); DAYS=+b.dataset.d; load(); });
 function syncNotrack(){ try{ $("notrack").checked = localStorage.getItem("tt_admin")==="1"; }catch(_){} }
 $("notrack").onchange = e => { try{ localStorage.setItem("tt_admin", e.target.checked ? "1" : "0"); }catch(_){} };
@@ -538,6 +545,28 @@ function renderTrainDelay(ts){
     <div class="sub" style="margin-top:6px">Negatif değer: tren o kesimde rötarın bir kısmını kapatmış. Yaklaşık değerler bu tabloya hiç katılmaz.</div>` : `<div class="empty">Aynı seferde en az iki ölçüm gerekiyor.</div>`;
 }
 $("dApprox").onchange = renderDelays;
+
+// ---- olay listesi (gölge) ----
+async function loadShadow(){
+  const r=await fetch("/api/shadow",{headers:authH(),cache:"no-store"}).catch(()=>null);
+  if(!r || !r.ok){ $("shKpi").innerHTML=`<div class="empty">Gölge verisi alınamadı</div>`; return; }
+  const j=await r.json(), E=j.events, by=c=>E.filter(e=>e[5]===c).length, known=E.filter(e=>e[5]!=="bilinmiyor").length;
+  const pct=n=>known?Math.round(n/known*100)+"%":"–";
+  const k=(l,v,d)=>`<div class="card kpi"><div class="k">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  $("shKpi").innerHTML = k("Planlanan olay",E.length,`${known} tanesi ölçümle karşılaştırılabildi`)+k("İsabet",pct(by("isabet")),"geçişten 1–15 dk önce")
+    +k("Erken",pct(by("erken")),"15 dk'dan önce · ikinci sorgu gerekirdi")+k("Kaçan",pct(by("kaçan")),"geçişten sonra sorulurdu");
+  const P=Object.fromEntries(j.planned.map(x=>[x.h,x.n])), A=Object.fromEntries(j.actual.map(x=>[x.h,x.n]));
+  const hNow=new Date(j.now+3*3600000).getUTCHours(), hours=[...Array(24)].map((_,i)=>(hNow+1+i)%24), mx=Math.max(5,...hours.map(h=>Math.max(P[h]||0,A[h]||0)));
+  $("shLoad").innerHTML=`<div style="display:flex;gap:3px;align-items:flex-end;height:90px">${hours.map(h=>`<div style="flex:1;display:flex;gap:1px;align-items:flex-end;height:100%" title="${String(h).padStart(2,"0")}:00 · eski ${A[h]||0} · olay ${P[h]||0}">
+    <i style="flex:1;height:${(A[h]||0)/mx*100}%;background:var(--bar);border-radius:2px 2px 0 0"></i><i style="flex:1;height:${(P[h]||0)/mx*100}%;background:#9db8e8;border-radius:2px 2px 0 0"></i></div>`).join("")}</div>
+    <div style="display:flex;justify-content:space-between" class="sub"><span>${String(hours[0]).padStart(2,"0")}:00</span><span>şimdi</span></div>
+    <div class="sub">Toplam: eski ${hours.reduce((a,h)=>a+(A[h]||0),0)} sorgu · olay listesi ${hours.reduce((a,h)=>a+(P[h]||0),0)} olay</div>`;
+  const nm=no=>{ const c=CATALOG.find(x=>x.no===no); return c?`${c.name} <span class="sub">${esc(c.from)} → ${esc(c.to)}</span>`:no; };
+  const st=(no,i)=>{ const c=CATALOG.find(x=>x.no===no); return c&&c.st?c.st[i]:"#"+i; };
+  const miss=E.filter(e=>e[5]==="kaçan").slice(-15).reverse();
+  $("shMiss").innerHTML = miss.length ? `<table class="dtab"><tr><th>Tren</th><th>İstasyon</th><th class="n">Plan</th><th class="n">Gerçek geçiş</th><th class="n">Fark</th><th class="n">Bilinen rötar</th></tr>${miss.map(e=>`<tr><td>${nm(e[0])}</td><td>${esc(st(e[0],e[2]))}</td><td class="n">${new Date(e[3]+3*3600000).toISOString().slice(11,16)}</td><td class="n">${e[8]||"–"}</td><td class="n">${e[4]} dk</td><td class="n">+${e[6]} dk</td></tr>`).join("")}</table>`
+    : `<div class="empty">Kaçan olay yok${known?"":" (henüz karşılaştırılacak ölçüm yok)"}</div>`;
+}
 
 // ---- sitede gösterim anahtarları ----
 const PKEY="peronda_preview";
