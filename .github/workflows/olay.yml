@@ -1,0 +1,55 @@
+name: Olay listesi deneyi
+
+on:
+  schedule:
+    - cron: "37 * * * *"       # 7 günlük deney: saat başı yarımda; deney bitince toplayıcı hemen çıkar
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "GitHub makine tipi"
+        required: false
+        default: "windows-latest"
+      hop:
+        description: "Bu saat içinde kaçıncı makine değişimi (toplayıcı kendisi doldurur)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: read
+  actions: write               # TCDD bu makineyi engellerse toplayıcı yeni bir makine isteyebilsin
+
+concurrency:
+  group: olay
+  cancel-in-progress: false
+
+jobs:
+  olay:
+    runs-on: ${{ inputs.runner || 'windows-latest' }}
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: scraper/package-lock.json
+      - name: Bağımlılıklar
+        working-directory: scraper
+        run: npm ci --no-audit --no-fund
+      - name: Tarayıcı (Chrome yoksa)
+        if: runner.arch == 'ARM64'
+        working-directory: scraper
+        run: npx playwright-core install --with-deps chromium
+      - name: Olay listesiyle TCDD'den oku (siteye yansımaz, /api/exp)
+        working-directory: scraper
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          PUSH_SECRET: ${{ secrets.PUSH_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+          RUNNER_LABEL: ${{ inputs.runner || 'windows-latest' }}
+          RUNNER_ROTATION: windows-latest,ubuntu-latest,ubuntu-24.04-arm
+          MODE: event
+          WORKFLOW_FILE: olay.yml
+          HOP: ${{ inputs.hop || '0' }}
+          LOOP_MIN: "180"           # çalışan makinede 3 saat kal; saat başı tetik bu sırada kuyrukta bekler
+        run: node scrape.mjs --loop
