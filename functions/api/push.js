@@ -1,7 +1,7 @@
 // Veri çekicinin gönderdiği canlı durumları kaydeder (yalnızca doğru gizli anahtarla).
 import { db, same } from "../../lib/db.js";
 import { merge } from "../../lib/merge.js";
-import { archiveStmts } from "../../lib/delays.js";
+import { archiveStmts, obsStmts } from "../../lib/delays.js";
 
 export async function onRequestPost({ request, env }) {
   const secret = env.PUSH_SECRET;
@@ -19,6 +19,7 @@ export async function onRequestPost({ request, env }) {
     await D.batch([
       D.prepare("INSERT INTO trains (key, v, updated) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET v = excluded.v, updated = excluded.updated").bind(key, v, now),
       ...archiveStmts(D, key, merged, now, prev),
+      ...obsStmts(D, "old", s, now),        // deney: eski yöntemin gözlemleri
     ]);
     saved++;
   }
