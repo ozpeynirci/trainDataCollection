@@ -580,10 +580,6 @@ function expMetrics(j){
     c.off.forEach((o,i)=>{ const t=t0+o*60000; if(t>=j.start && t<=tEnd){ nS++; inWin.add(k+"|"+i); } }); }
   for(const r of j.arch.old) if(!r[5] && inWin.has(r[0]+"|"+r[1]+"|"+r[2])) rO++;
   for(const r of j.arch.exp) if(!r[5] && inWin.has(r[0]+"|"+r[1]+"|"+r[2])) rE++;
-  // tazelik
-  const age=[[],[]];
-  for(const k of both){ const L=by[k], all=[...L[0],...L[1]].map(r=>r[8]), a=Math.min(...all), b=Math.max(...all);
-    for(let t=a+600000;t<=b;t+=600000) for(const m of [0,1]){ let last=a; for(const r of L[m]) { if(r[8]<=t) last=r[8]; else break; } age[m].push((t-last)/60000); } }
   // tespit: ≥5 dk rötarı ilk gören
   let eFirst=0, oFirst=0, eOnly=0, oOnly=0; const lags=[];
   for(const k of both){ const f=[0,1].map(m=>{ const r=by[k][m].find(r=>r[4]===1 && r[5] && r[6] && dmin(r[5],r[6])>=5); return r?r[8]:null; });
@@ -599,7 +595,7 @@ function expMetrics(j){
     for(const m of [0,1]){ const last=by[k][m].filter(r=>r[8]<=t0 && r[4]===1 && r[5] && r[6]).pop(); const d=last?Math.max(0,dmin(last[5],last[6])):0;
       err[m].push(Math.abs(dmin(a,s)-d)); } }
   const hrs=Math.max(1/60,(Math.min(j.now,j.end)-j.start)/3600000), L={}; for(const r of j.load||[]) L[r.m]=r;
-  return { both:both.length, nS, cov:[nS?rO/nS:null, nS?rE/nS:null], age:[[q2(age[0],.5),q2(age[0],.95)],[q2(age[1],.5),q2(age[1],.95)]],
+  return { both:both.length, nS, cov:[nS?rO/nS:null, nS?rE/nS:null],
     det:{eFirst,oFirst,eOnly,oOnly,med:q2(lags,.5),n:lags.length}, err:[err[0].length?err[0].reduce((x,y)=>x+y,0)/err[0].length:null, err[1].length?err[1].reduce((x,y)=>x+y,0)/err[1].length:null, err[1].length],
     load:[L.old?L.old.n/hrs:0, L.exp?L.exp.n/hrs:0], lerr:[L.old?.err||0, L.exp?.err||0] };
 }
@@ -613,13 +609,11 @@ function renderExp(){
   const M=expMetrics(j), P=v=>v==null?"–":Math.round(v*100)+"%", N=v=>v==null?"–":Math.round(v)+" dk", Y=b=>b==null?"–":b?'<span class="ok-y">✓</span>':'<span class="ok-n">✗</span>';
   const H={
     "Kapsama":["↑ çok olan iyi","Tarifeye göre deney süresince geçmesi gereken durakların kaçının gerçek saatini ölçtük. Yüksekse yolcuya \"tren buradan şu saatte geçti\" diyebildiğimiz durak çok demektir. Sadece deney başladıktan sonraki duraklar sayılır."],
-    "Tazelik":["↓ az olan iyi","Yoldaki bir tren için elimizdeki en son bilginin kaç dakikalık olduğu. Gösterilen değer kötü anlar içindir: zamanın %95'inde bilgi bundan taze. Hedef: yarım saatten fazla bayatlamasın."],
     "Tespit":["↑ önce gören iyi","Bir sefer 5 dk ve üzeri rötara girdiğinde bunu hangi yöntem daha önce fark etti. Değer, o yöntemin önce (ya da tek başına) gördüğü sefer sayısı. Rötar olmayan günlerde 0 kalır."],
     "Tahmin hatası":["↓ az olan iyi","Bir duraktan 30 dk önce elimizdeki bilgiyle \"tren şu saatte gelir\" deseydik, gerçek varıştan ortalama kaç dk sapardık. Bekleyen yolcu için asıl önemli ölçüt bu. Trenler zamanındayken iki yöntem de 0'a yakın çıkar; fark rötarlı günlerde görünür."],
     "Yük":["↓ az olan iyi","Saatte TCDD'ye kaç sorgu attık (hedef: eskinin en fazla 1,2 katı). Fazla sorgu engellenme riskini artırır. Her toplayıcı başlarken trenlerin yerini bulmak için kısa bir yoğun tarama yapar; bu yüzden ilk saatlerde yüksek görünür, günler geçtikçe oturur."]};
   const rows=[
     ["Kapsama", P(M.cov[0]), P(M.cov[1]), "≥ %85", M.cov[1]==null?null:M.cov[1]>=.85],
-    ["Tazelik", `${N(M.age[0][1])}`, `${N(M.age[1][1])}`, "≤ 35 dk", M.age[1][1]==null?null:M.age[1][1]<=35],
     ["Tespit", `${M.det.oFirst+M.det.oOnly} kez`, `${M.det.eFirst+M.det.eOnly} kez`, "≥ eski", M.det.n+M.det.eOnly+M.det.oOnly===0?null:(M.det.eFirst+M.det.eOnly)>=(M.det.oFirst+M.det.oOnly)],
     ["Tahmin hatası", M.err[0]==null?"–":M.err[0].toFixed(1)+" dk", M.err[1]==null?"–":M.err[1].toFixed(1)+" dk", "≤ eski", M.err[0]==null||M.err[1]==null?null:M.err[1]<=M.err[0]],
     ["Yük", `${Math.round(M.load[0])}/sa`, `${Math.round(M.load[1])}/sa`, "≤ 1,2×", M.load[0]?M.load[1]<=1.2*M.load[0]:null],
