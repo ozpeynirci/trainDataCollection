@@ -9,7 +9,7 @@
 //   node scrape.mjs --dry      # sadece ekrana yaz, gönderme/kaydetme
 // Ortam: SITE_URL, PUSH_SECRET, TCDD_URL (test için), CHROME_PATH (test için)
 
-import { planEvents, LEAD_MIN } from "./events.mjs";
+import { planEvents, LEAD_MIN, CONFIRM_GAP, RETRY_MIN, nextOpen, stationChecks } from "./events.mjs";
 import { chromium } from "playwright-core";
 import { existsSync as fileExists } from "node:fs";
 import { activeServices, queryableRange, estimateIndex, findBoundary, classify, schedAt, istanbulNow, toMin, delayFrom, blindDay } from "./logic.mjs";
@@ -42,7 +42,7 @@ const cache = new Map();   // "İSTASYON|mod" -> { trenNo: [hücreler] }
 let lastFromCache = false; // son cevap TCDD'den değil önbellekten mi geldi (sağlık kaydına TCDD sorgusu diye yazılmaz)
 // ---- sağlık kayıtları: her TCDD sorgusunun sonucu siteye gönderilir (yönetim → Sağlık) ----
 const MODE = process.env.MODE === "event" ? "event" : "classic";   // event: 7 günlük deneydeki olay listesi yöntemi
-const RUN = (MODE === "event" ? "E" : "") + (process.env.GITHUB_RUN_NUMBER ? `#${process.env.GITHUB_RUN_NUMBER}` : (process.env.RUN_LABEL || "yerel"));
+const RUN = (MODE === "event" ? "H" : "") + (process.env.GITHUB_RUN_NUMBER ? `#${process.env.GITHUB_RUN_NUMBER}` : (process.env.RUN_LABEL || "yerel"));
 const HEALTH = [];
 let MACHINE = null, machineSent = false;
 // Bu turun çalıştığı makine: GitHub makine tipi, IP, Cloudflare'in gördüğü bölge, işlemci, bellek
@@ -285,7 +285,7 @@ async function check(browser, { T, service, elapsed, delay }) {
 async function expApi(method, body) {
   if (DRY || !SITE || !SECRET) return null;
   try {
-    const r = await fetch(SITE + "/api/exp" + (method === "GET" ? "?state=1" : ""), { method, headers: { "content-type": "application/json", "x-push-secret": SECRET }, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(SITE + "/api/exp" + (method === "GET" ? "?state=1&v=hyb" : ""), { method, headers: { "content-type": "application/json", "x-push-secret": SECRET }, body: body ? JSON.stringify({ ...body, v: "hyb" }) : undefined });
     return r.ok ? await r.json() : null;
   } catch (e) { log("  deney sunucusuna ulaşılamadı:", e.message); return null; }
 }
@@ -303,14 +303,18 @@ async function runEvents(browser) {
     if (r && r.active === false) { log("deney süresi doldu"); return false; }
     return true;
   };
-  const replan = (x, now) => {                // sıradaki istasyon için olay zamanı
+  // sıradaki açık istasyona geç: önce tarifeye göre, rötar varsa bir de rötar kadar kaydırılmış saatte bak
+  const toStation = (x, i, now) => {
     if (x.arrived) { x.due = Infinity; return; }
-    const ev = planEvents(x.T, x.service, { nextIdx: x.next, delayMin: x.delay }, now - 60 * 60000, 1)[0];
-    x.target = ev ? ev.idx : null;
-    x.due = ev ? Math.max(now, ev.due) : Infinity;
+    const n = i == null ? null : nextOpen(x.T, x.service, Math.max(0, i));
+    if (n == null) { x.target = null; x.due = Infinity; return; }
+    x.target = n; x.phase = "lead";
+    let c = stationChecks(x.T, x.service, n, x.delay); while (c.length > 1 && c[1] <= now) c.shift();
+    x.due = Math.max(now, c.shift()); x.checks = c;
   };
-  log("olay listesi deneyi başladı");
-  health(true, { st: "(tur başladı)", tr: `olay listesi deneyi · ${MACHINE?.label || "?"}${HOP ? " · değişim " + HOP : ""}` }); await flushHealth();
+  const replan = (x, now) => toStation(x, x.next, now);
+  log("hibrit olay listesi deneyi başladı");
+  health(true, { st: "(tur başladı)", tr: `hibrit olay listesi · ${MACHINE?.label || "?"}${HOP ? " · değişim " + HOP : ""}` }); await flushHealth();
   while (Date.now() < deadline) {
     const now = Date.now();
     if (now - refreshedAt > 5 * 60000) {        // aktif seferler ve deneyin hâlâ sürdüğü 5 dk'da bir yenilenir
@@ -348,28 +352,35 @@ async function runEvents(browser) {
         const obs = r.observations.filter(o => o.kind === "passed" || o.kind === "expected").map(o => ({ idx: o.idx, sched: o.sched, kind: o.kind, time: o.time, inferred: o.inferred }));
         if (!await pushExp(x, obs)) break; replan(x, Date.now()); continue;
       }
-      const i = x.target ?? x.next;
-      log(`[olay] ${T.no} ${T.name} [${x.service}] ${T.stops[i].tcdd} (rötar ${x.delay})`);
+      const i = x.target ?? x.next, conf = x.phase === "confirm";
+      log(`[hibrit] ${T.no} ${T.name} [${x.service}] ${T.stops[i].tcdd} (rötar ${x.delay}${conf ? ", teyit" : ""})`);
       const r = await query(i); x.q++;
-      const sch = schedAt(T, i), obs = [];
+      const sch = schedAt(T, i), obs = [], now2 = Date.now();
       if (r.kind === "expected" && r.time) {
         x.empty = 0; x.err = 0; x.e[i] = r.time; x.delay = Math.max(0, delayFrom(r.time, sch));
-        // önceki istasyonlar artık kesin geçilmiş
         if (i > x.next) { for (let k = x.next; k < i; k++) obs.push({ idx: k, sched: schedAt(T, k), kind: "passed", inferred: true }); x.last = i - 1; }
         x.next = i; obs.push({ idx: i, sched: sch, kind: "expected", time: r.time });
-        const left = (clockNear(r.time, Date.now()) - Date.now()) / 60000;
-        if (left > LEAD_MIN + 10) { x.target = i; x.due = clockNear(r.time, Date.now()) - LEAD_MIN * 60000; }    // uzak: yaklaşınca tekrar sor
-        else { x.target = i + 1 <= T.LAST ? i + 1 : null; const nx = x.target != null ? planEvents(T, x.service, { nextIdx: x.target, delayMin: x.delay }, Date.now() - 60 * 60000, 1)[0] : null;
-          x.target = nx ? nx.idx : null; x.due = nx ? Math.max(Date.now() + 60000, nx.due) : clockNear(r.time, Date.now()) + 3 * 60000; }   // son istasyon: varıştan sonra "-" ile doğrula
+        const eAt = clockNear(r.time, now2), left = (eAt - now2) / 60000;
+        x.checks = [];                                    // TCDD saati verdi; kaydırılmış ek kontrol gereksiz
+        if (left > LEAD_MIN + 10) { x.phase = "lead"; x.target = i; x.due = eAt - LEAD_MIN * 60000; }      // uzak: yaklaşınca tekrar sor
+        else if (conf) { x.target = i; x.due = now2 + RETRY_MIN * 60000; }                               // beklenen saatte gelmedi: 10 dk sonra yine bak
+        else {
+          // yakın: sıradaki olay uzaksa varıştan sonra teyit et (gelmezse rötarı erken yakalarız); yakınsa doğrudan ona geç
+          const n = i < T.LAST ? nextOpen(T, x.service, i + 1) : null;
+          const nAt = n == null ? Infinity : stationChecks(T, x.service, n, x.delay)[0];
+          if (i === T.LAST || nAt - eAt > CONFIRM_GAP * 60000) { x.phase = "confirm"; x.target = i; x.due = Math.max(now2 + 60000, eAt + 2 * 60000); }
+          else toStation(x, i + 1, now2);
+        }
       } else if (r.kind === "passed" || r.kind === "absent") {
-        // geçmiş (ya da listeden düşmüş): olay kaçtı -> bir adım ileri, hemen sor
         if (r.kind === "passed") { obs.push({ idx: i, sched: sch, kind: "passed", inferred: !!r.inferred }); x.last = i; x.empty = 0; }
         else x.empty++;
-        if (x.empty > 2) { x.empty = 0; x.next = Math.max(x.next, estimateIndex(T, (Date.now() - absMs(x.service, T.DEP)) / 60000, x.delay)); replan(x, Date.now()); log("  iki boş sonuç: tarife + rötarla ilerleniyor"); }
-        else if (i >= T.LAST) { if (r.kind === "passed") { x.arrived = true; x.due = Infinity; } else { x.due = Date.now() + 5 * 60000; } }
-        else { x.next = r.kind === "passed" ? i + 1 : x.next; x.target = i + 1; x.due = Date.now(); }
+        if (x.empty > 2) { x.empty = 0; x.next = Math.max(x.next, estimateIndex(T, (now2 - absMs(x.service, T.DEP)) / 60000, x.delay)); replan(x, now2); log("  iki boş sonuç: tarife + rötarla ilerleniyor"); }
+        else if (i >= T.LAST) { if (r.kind === "passed") { x.arrived = true; x.due = Infinity; } else { x.due = now2 + 5 * 60000; } }
+        else if (conf && r.kind === "passed") { x.next = i + 1; toStation(x, i + 1, now2); }          // teyit: geçti, sıradakine
+        else if (x.checks && x.checks.length && x.target === i && r.kind !== "passed") { x.due = Math.max(now2, x.checks.shift()); }
+        else { x.next = r.kind === "passed" ? i + 1 : x.next; x.phase = "lead"; x.checks = []; x.target = nextOpen(T, x.service, i + 1); x.due = x.target == null ? Infinity : now2; }   // olay kaçtı: bir adım ileri, hemen sor
       } else {                                  // hata / atlandı / bilinmiyor: kısa süre sonra aynı yeri tekrar dene
-        x.err++; x.due = Date.now() + (x.err > 3 ? 10 : 2) * 60000;
+        x.err++; x.due = now2 + (x.err > 3 ? 10 : 2) * 60000;
       }
       if (obs.length && !await pushExp(x, obs)) break;
     } catch (e) { log(`  [olay] ${T.no}: beklenmeyen hata ${e.message}`); health(false, { tr: `${T.no} ${T.name}`, err: "olay: " + e.message }); x.due = Date.now() + 5 * 60000; }

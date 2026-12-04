@@ -8,7 +8,7 @@ export const CATCHUP = 0.10;        // tren bir aralıkta tarifeli sürenin en �
 export const NEXT_K = 3;            // her kontrolde sıradaki kaç olay planlanır
 
 // Sefer günü + kalkıştan itibaren dakika -> epoch ms (İstanbul UTC+3, yaz saati yok)
-const epochOf = (service, T, minFromDep) => {
+export const epochOf = (service, T, minFromDep) => {
   const [y, m, d] = service.split("-").map(Number);
   return Date.UTC(y, m - 1, d) + (T.DEP + minFromDep) * 60000 - 3 * 3600000;
 };
@@ -28,4 +28,15 @@ export function planEvents(T, service, s, nowMs = Date.now(), k = NEXT_K) {
     out.push({ idx: i, tau, due, d: delay, lead: Math.round(lead * 10) / 10 });
   }
   return out;
+}
+
+// ---- Hibrit olay listesi (deneyin 2. aşaması) ----
+export const CONFIRM_GAP = 15;      // sıradaki olay bundan uzaksa varıştan sonra "geçti mi?" diye teyit et
+export const RETRY_MIN = 10;        // beklenen saatte gelmediyse bu kadar sonra yine bak
+export const nextOpen = (T, service, i) => { for (; i <= T.LAST; i++) if (!blindDay(T, service, passDate(T, service, i))) return i; return null; };
+// istasyon i için kontrol saatleri: tarifeye göre (tren rötarı kapatmış olabilir) ve bilinen rötar kadar kaydırılmış
+export function stationChecks(T, service, i, delay) {
+  const st = T.st[i], arr = epochOf(service, T, i === 0 ? st.dep : st.arr), L = (i === 0 ? ORIGIN_LEAD : LEAD_MIN) * 60000;
+  const c = [arr - L]; if (delay >= 5) c.push(arr + delay * 60000 - L);
+  return c;
 }
