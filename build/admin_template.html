@@ -20,6 +20,11 @@
   .alarm{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:-4px 0 14px;padding:12px 14px;border-radius:12px;border:1px solid #f59e0b;background:color-mix(in srgb,#f59e0b 14%,var(--card));font-size:14px}
   .alarm-b{display:flex;gap:6px;flex-wrap:wrap}
   .exprog{height:8px;border-radius:4px;background:var(--grid);overflow:hidden;margin:6px 0 10px} .exprog i{display:block;height:100%;background:var(--bar)}
+  .mt{font-weight:600} .mdir{font-size:11px;color:var(--mute);white-space:nowrap} .mexp{font-size:12px;color:var(--mute);line-height:1.4;margin-top:3px;max-width:520px}
+  .km{padding:10px 0;border-top:1px solid var(--line)} .km:first-child{border-top:0}
+  .km-h{display:flex;gap:8px;align-items:baseline} .km-ok{margin-left:auto;font-size:16px}
+  .km-v{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px;font-size:14px;font-variant-numeric:tabular-nums}
+  .km-v i{display:block;font-style:normal;font-size:11px;color:var(--mute)}
   .ok-y{color:var(--ok);font-weight:600} .ok-n{color:var(--err);font-weight:600}
   .dtab{width:100%;border-collapse:collapse;font-size:13px}
   .dtab th{text-align:left;color:var(--mute);font-weight:500;font-size:12px;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -182,7 +187,7 @@
           <div class="card panel wide" id="expPanel" style="margin-top:10px"><h3>Deney: eski yöntem ve olay listesi <small>iki yöntem aynı trenleri aynı anda izliyor · olay listesi siteye yansımaz</small></h3>
         <div id="expHead" class="sub">–</div><div class="exprog"><i id="expBar" style="width:0"></i></div>
         <div id="expTable"></div>
-        <div class="sub" style="margin-top:8px">Kapsama: gerçek saati ölçülen durakların oranı · Tazelik: yoldaki bir trenin en son bilgisinin yaşı (10 dk'da bir örneklenir) · Tespit: ≥5 dk'lık rötarı ilk gören · Tahmin hatası: bir duraktan 30 dk önce verilen varış tahmininin sapması · Yük: saatlik TCDD sorgusu</div>
+        <div class="sub" style="margin-top:8px">İlk günlerde rakamlar oynak olur; karar için 7 günün toplamına bakacağız.</div>
       </div>
       <div class="card panel wide" style="margin-top:10px"><h3>Olay listesi (gölge) <small>sorgu atılmaz · her plan eski yöntemin gerçek ölçümüyle karşılaştırılır · son 48 saat</small></h3>
         <div class="kpis" id="shKpi"></div>
@@ -572,9 +577,12 @@ function expMetrics(j){
   const O=j.obs||[], by={}; for(const r of O){ const k=r[1]+"|"+r[2]; (by[k] ||= [[],[]])[r[0]].push(r); }
   const both=Object.keys(by).filter(k=>by[k][0].length && by[k][1].length);
   // kapsama
-  const cnt=(rows)=>{ const c={}; for(const r of rows) if(!r[5]) c[r[0]+"|"+r[1]]=(c[r[0]+"|"+r[1]]||0)+1; return c; };
-  const cO=cnt(j.arch.old), cE=cnt(j.arch.exp); let nS=0, rO=0, rE=0;
-  for(const k of both){ const c=CATALOG.find(x=>x.no===k.split("|")[0]); if(!c) continue; nS+=c.st.length; rO+=cO[k]||0; rE+=cE[k]||0; }
+  // payda: deney başladıktan sonra tarifeye göre geçmesi gereken (ve 15 dk'dan eski) duraklar; öncesi eski yönteme haksız avantaj verirdi
+  const tEnd=Math.min(j.now,j.end)-15*60000, inWin=new Set(); let nS=0, rO=0, rE=0;
+  for(const k of both){ const [tn,svc]=k.split("|"), c=CATALOG.find(x=>x.no===tn); if(!c||!c.off) continue; const t0=Date.parse(svc+"T00:00:00+03:00")+c.dep*60000;
+    c.off.forEach((o,i)=>{ const t=t0+o*60000; if(t>=j.start && t<=tEnd){ nS++; inWin.add(k+"|"+i); } }); }
+  for(const r of j.arch.old) if(!r[5] && inWin.has(r[0]+"|"+r[1]+"|"+r[2])) rO++;
+  for(const r of j.arch.exp) if(!r[5] && inWin.has(r[0]+"|"+r[1]+"|"+r[2])) rE++;
   // tazelik
   const age=[[],[]];
   for(const k of both){ const L=by[k], all=[...L[0],...L[1]].map(r=>r[8]), a=Math.min(...all), b=Math.max(...all);
@@ -594,7 +602,7 @@ function expMetrics(j){
     for(const m of [0,1]){ const last=by[k][m].filter(r=>r[8]<=t0 && r[4]===1 && r[5] && r[6]).pop(); const d=last?Math.max(0,dmin(last[5],last[6])):0;
       err[m].push(Math.abs(dmin(a,s)-d)); } }
   const hrs=Math.max(1/60,(Math.min(j.now,j.end)-j.start)/3600000), L={}; for(const r of j.load||[]) L[r.m]=r;
-  return { both:both.length, cov:[nS?rO/nS:null, nS?rE/nS:null], age:[[q2(age[0],.5),q2(age[0],.95)],[q2(age[1],.5),q2(age[1],.95)]],
+  return { both:both.length, nS, cov:[nS?rO/nS:null, nS?rE/nS:null], age:[[q2(age[0],.5),q2(age[0],.95)],[q2(age[1],.5),q2(age[1],.95)]],
     det:{eFirst,oFirst,eOnly,oOnly,med:q2(lags,.5),n:lags.length}, err:[err[0].length?err[0].reduce((x,y)=>x+y,0)/err[0].length:null, err[1].length?err[1].reduce((x,y)=>x+y,0)/err[1].length:null, err[1].length],
     load:[L.old?L.old.n/hrs:0, L.exp?L.exp.n/hrs:0], lerr:[L.old?.err||0, L.exp?.err||0] };
 }
@@ -606,6 +614,12 @@ function renderExp(){
   $("expHead").innerHTML = j.active ? `Gün <b>${day} / ${j.days}</b> · ${f(j.start)} → ${f(j.end)}` : `Deney bitti (${f(j.end)})${j.choice?` · seçim: <b>${j.choice==="event"?"olay listesi":"eski yöntem"}</b>`:" · seçim bekleniyor"}`;
   $("expBar").style.width = Math.min(100,(Math.min(j.now,j.end)-j.start)/(j.end-j.start)*100)+"%";
   const M=expMetrics(j), P=v=>v==null?"–":Math.round(v*100)+"%", N=v=>v==null?"–":Math.round(v)+" dk", Y=b=>b==null?"–":b?'<span class="ok-y">✓</span>':'<span class="ok-n">✗</span>';
+  const H={
+    "Kapsama":["↑ çok olan iyi","Tarifeye göre deney süresince geçmesi gereken durakların kaçının gerçek saatini ölçtük. Yüksekse yolcuya \"tren buradan şu saatte geçti\" diyebildiğimiz durak çok demektir. Sadece deney başladıktan sonraki duraklar sayılır."],
+    "Tazelik (ortanca / %95)":["↓ az olan iyi","Yoldaki bir tren için elimizdeki en son bilginin kaç dakikalık olduğu. Ortanca tipik durumu, %95 kötü anları gösterir (zamanın %95'inde bilgi bundan taze). %95 ≤ 35 dk hedefi: bilgi hiçbir zaman yarım saatten fazla bayatlamasın."],
+    "Tespit (≥5 dk rötar)":["↑ önce gören iyi","Bir sefer 5 dk ve üzeri rötara girdiğinde bunu hangi yöntem daha önce fark etti. \"N kez önce\" o yöntemin önde olduğu sefer sayısı, \"tek\" yalnızca onun gördüğü. Ortanca: olay listesinin kaç dk önde (+) ya da geride (−) olduğu. Rötar olmayan günlerde boş kalır."],
+    "Tahmin hatası (30 dk önce)":["↓ az olan iyi","Bir duraktan 30 dk önce elimizdeki bilgiyle \"tren şu saatte gelir\" deseydik, gerçek varıştan ortalama kaç dk sapardık. Bekleyen yolcu için asıl önemli ölçüt bu. Trenler zamanındayken iki yöntem de 0'a yakın çıkar; fark rötarlı günlerde görünür."],
+    "Yük (sorgu / saat)":["↓ az olan iyi","Saatte TCDD'ye kaç sorgu attık. Fazla sorgu engellenme riskini artırır. Her toplayıcı başlarken trenlerin yerini bulmak için kısa bir yoğun tarama yapar; bu yüzden ilk saatlerde yüksek görünür, günler geçtikçe oturur."]};
   const rows=[
     ["Kapsama", P(M.cov[0]), P(M.cov[1]), "≥ %85", M.cov[1]==null?null:M.cov[1]>=.85],
     ["Tazelik (ortanca / %95)", `${N(M.age[0][0])} / ${N(M.age[0][1])}`, `${N(M.age[1][0])} / ${N(M.age[1][1])}`, "%95 ≤ 35 dk", M.age[1][1]==null?null:M.age[1][1]<=35],
@@ -613,8 +627,11 @@ function renderExp(){
     ["Tahmin hatası (30 dk önce)", M.err[0]==null?"–":M.err[0].toFixed(1)+" dk", M.err[1]==null?"–":M.err[1].toFixed(1)+" dk", "eskiden küçük", M.err[0]==null||M.err[1]==null?null:M.err[1]<=M.err[0]],
     ["Yük (sorgu / saat)", `${Math.round(M.load[0])}${M.lerr[0]?` · ${M.lerr[0]} hata`:""}`, `${Math.round(M.load[1])}${M.lerr[1]?` · ${M.lerr[1]} hata`:""}`, "≤ 1,2 × eski", M.load[0]?M.load[1]<=1.2*M.load[0]:null],
   ];
-  $("expTable").innerHTML = `<table class="dtab"><tr><th>Ölçüt</th><th class="n">Eski yöntem</th><th class="n">Olay listesi</th><th class="n">Hedef</th><th class="n"></th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n sub">${r[3]}</td><td class="n">${Y(r[4])}</td></tr>`).join("")}</table>
-    <div class="sub" style="margin-top:6px">${M.both} sefer iki yöntemle de izlendi.${M.err[2]?` Tahmin hatası ${M.err[2]} durak üzerinden.`:""}</div>`;
+  $("expTable").innerHTML = rows.map(r=>`<div class="km" title="${H[r[0]][1].replace(/"/g,"&quot;")}">
+      <div class="km-h"><b class="mt">${r[0]}</b><span class="mdir">${H[r[0]][0]}</span><span class="km-ok">${Y(r[4])}</span></div>
+      <div class="mexp">${H[r[0]][1]}</div>
+      <div class="km-v"><span><i>Eski yöntem</i>${r[1]}</span><span><i>Olay listesi</i>${r[2]}</span><span><i>Hedef</i>${r[3]}</span></div></div>`).join("")+`
+    <div class="sub" style="margin-top:6px">${M.both} sefer iki yöntemle de izlendi; kapsama ${M.nS} durak üzerinden.${M.err[2]?` Tahmin hatası ${M.err[2]} durak üzerinden.`:""}</div>`;
 }
 $("expSee").onclick=()=>{ document.querySelector('#tabs button[data-t="health"]').click(); setTimeout(()=>$("expPanel").scrollIntoView({behavior:"smooth"}),300); };
 document.querySelectorAll("#expAlarm [data-choice]").forEach(b=>b.onclick=async()=>{
