@@ -187,6 +187,18 @@ async function requestNewMachine() {
     return r.status === 204 ? next : false;
   } catch (e) { log("yeni makine istenemedi:", e.message); return false; }
 }
+// Deneyde zamanlayıcıya bağlı kalmamak için: tur süresi dolunca bir sonraki turu toplayıcı kendisi başlatır
+// (aynı grupta sıraya girer, bu tur bitince başlar)
+async function chainNext() {
+  const token = process.env.GH_TOKEN, repo = process.env.GITHUB_REPOSITORY;
+  if (!token || !repo) return false;
+  try {
+    const r = await fetch(`${process.env.GITHUB_API_URL || "https://api.github.com"}/repos/${repo}/actions/workflows/${process.env.WORKFLOW_FILE || "olay.yml"}/dispatches`, { method: "POST",
+      headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "content-type": "application/json" },
+      body: JSON.stringify({ ref: process.env.GITHUB_REF_NAME || "main", inputs: { hop: "0", runner: process.env.RUNNER_LABEL || RUNNERS[0] } }) });
+    log(`sonraki tur istendi: ${r.status}`); return r.status === 204;
+  } catch (e) { log("sonraki tur istenemedi:", e.message); return false; }
+}
 const LOOP_MIN = Number(process.env.LOOP_MIN || 50);   // Actions 180 verir: makine cevap verdiği sürece 3 saat aynı makinede kalınır
 const RECHECK_MIN = 30;          // her tren en fazla bu kadar dakikada bir kontrol edilir (rötar bilgisi en çok 30 dk eski)
 const AFTER_PASS_MIN = 2;        // TCDD "GİTTİ"yi geçişten 1–2 dk sonra yazıyor
@@ -300,7 +312,7 @@ async function runEvents(browser) {
       lastPassedIdx: x.last, nextIdx: x.next > x.T.LAST ? null : x.next, nextExpected: x.e[x.next] || null,
       delayMin: x.delay, lastDelay: x.delay, arrived: !!x.arrived, queries: x.q, obs: extra };
     const r = await expApi("POST", { statuses: [s] });
-    if (r && r.active === false) { log("deney süresi doldu"); return false; }
+    if (r && r.active === false) { log("deney süresi doldu"); ended = true; return false; }
     return true;
   };
   // sıradaki açık istasyona geç: önce tarifeye göre, rötar varsa bir de rötar kadar kaydırılmış saatte bak
@@ -313,13 +325,14 @@ async function runEvents(browser) {
     x.due = Math.max(now, c.shift()); x.checks = c;
   };
   const replan = (x, now) => toStation(x, x.next, now);
+  let ended = false;                          // deney bitti ya da makine değişti: zincirleme yok
   log("hibrit olay listesi deneyi başladı");
   health(true, { st: "(tur başladı)", tr: `hibrit olay listesi · ${MACHINE?.label || "?"}${HOP ? " · değişim " + HOP : ""}` }); await flushHealth();
   while (Date.now() < deadline) {
     const now = Date.now();
     if (now - refreshedAt > 5 * 60000) {        // aktif seferler ve deneyin hâlâ sürdüğü 5 dk'da bir yenilenir
       refreshedAt = now;
-      const st = await expApi("GET"); if (st && st.active === false) { log("deney süresi doldu; çıkılıyor"); health(true, { st: "(deney bitti)" }); break; }
+      const st = await expApi("GET"); if (st && st.active === false) { log("deney süresi doldu; çıkılıyor"); health(true, { st: "(deney bitti)" }); ended = true; break; }
       services = activeServices(new Date(), Object.fromEntries([...ES].map(([k, v]) => [k, { arrived: v.arrived }])));
       for (const sv of services) {
         const key = `${sv.T.no}|${sv.service}`, cur = ES.get(key);
@@ -388,9 +401,10 @@ async function runEvents(browser) {
     if (consecFail >= BLOCK_MID || (runOk === 0 && consecFail >= BLOCK_START)) {
       const next = await requestNewMachine();
       health(false, { st: next ? "(makine engelli)" : "(tur durdu)", tr: next ? `yeni makine: ${next}` : "makine değişim hakkı bitti", err: `${consecFail} art arda zaman aşımı` }); await flushHealth();
-      break;
+      ended = !!next; break;
     }
   }
+  if (!ended) await chainNext();               // süre doldu (ya da değişim hakkı bitti): bir sonraki tur sıraya girsin
 }
 
 const browser = await chromium.launch({ args: ["--no-sandbox"], ...(CHROME ? { executablePath: CHROME } : {}) });
