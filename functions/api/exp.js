@@ -15,7 +15,10 @@ const setCfg = (D, k, v, keep) => D.prepare(`INSERT INTO config (k, v) VALUES (?
 // aşamalar: olay listesi [exp_start, hyb_start) · hibrit [hyb_start, hyb_start + 6 gün)
 async function phases(D) {
   const now = Date.now(), es = Number(await cfg(D, "exp_start")) || null, hs = Number(await cfg(D, "hyb_start")) || null;
-  const ev = { start: es, end: hs || (es ? es + EV_DAYS * DAY : null) };
+  // olay listesi yalnızca toplayıcısı çalıştığı sürece ölçülür: son gözleminden 30 dk sonra biter
+  const lastEv = (await D.prepare("SELECT MAX(ts) AS t FROM obs_log WHERE m = 'exp'").first())?.t || null;
+  const evCap = hs || (es ? es + EV_DAYS * DAY : null);
+  const ev = { start: es, end: evCap && lastEv && hs ? Math.min(evCap, lastEv + 30 * 60000) : evCap };
   const hyb = { start: hs, end: hs ? hs + HYB_DAYS * DAY : null };
   return { now, ev, hyb, active: !hs || now < hyb.end, choice: await cfg(D, "exp_choice"), choiceAt: Number(await cfg(D, "exp_choice_at")) || null };
 }
