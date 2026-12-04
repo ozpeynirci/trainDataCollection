@@ -20,11 +20,8 @@
   .alarm{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:-4px 0 14px;padding:12px 14px;border-radius:12px;border:1px solid #f59e0b;background:color-mix(in srgb,#f59e0b 14%,var(--card));font-size:14px}
   .alarm-b{display:flex;gap:6px;flex-wrap:wrap}
   .exprog{height:8px;border-radius:4px;background:var(--grid);overflow:hidden;margin:6px 0 10px} .exprog i{display:block;height:100%;background:var(--bar)}
-  .mt{font-weight:600} .mdir{font-size:11px;color:var(--mute);white-space:nowrap} .mexp{font-size:12px;color:var(--mute);line-height:1.4;margin-top:3px;max-width:520px}
-  .km{padding:10px 0;border-top:1px solid var(--line)} .km:first-child{border-top:0}
-  .km-h{display:flex;gap:8px;align-items:baseline} .km-ok{margin-left:auto;font-size:16px}
-  .km-v{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px;font-size:14px;font-variant-numeric:tabular-nums}
-  .km-v i{display:block;font-style:normal;font-size:11px;color:var(--mute)}
+  .xt td,.xt th{white-space:nowrap} .xr{cursor:help} .xi{color:var(--mute);font-size:11px;margin-left:2px}
+  .xe td{white-space:normal;font-size:12px;color:var(--mute);line-height:1.45;background:var(--grid);padding:8px 10px}
   .ok-y{color:var(--ok);font-weight:600} .ok-n{color:var(--err);font-weight:600}
   .dtab{width:100%;border-collapse:collapse;font-size:13px}
   .dtab th{text-align:left;color:var(--mute);font-weight:500;font-size:12px;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -187,7 +184,7 @@
           <div class="card panel wide" id="expPanel" style="margin-top:10px"><h3>Deney: eski yöntem ve olay listesi <small>iki yöntem aynı trenleri aynı anda izliyor · olay listesi siteye yansımaz</small></h3>
         <div id="expHead" class="sub">–</div><div class="exprog"><i id="expBar" style="width:0"></i></div>
         <div id="expTable"></div>
-        <div class="sub" style="margin-top:8px">İlk günlerde rakamlar oynak olur; karar için 7 günün toplamına bakacağız.</div>
+        <div class="sub" style="margin-top:8px">Ölçütün üstüne gel (telefonda dokun): ne anlama geldiği açılır. ↑ çok olan iyi, ↓ az olan iyi. İlk günlerde rakamlar oynak olur.</div>
       </div>
       <div class="card panel wide" style="margin-top:10px"><h3>Olay listesi (gölge) <small>sorgu atılmaz · her plan eski yöntemin gerçek ölçümüyle karşılaştırılır · son 48 saat</small></h3>
         <div class="kpis" id="shKpi"></div>
@@ -616,23 +613,22 @@ function renderExp(){
   const M=expMetrics(j), P=v=>v==null?"–":Math.round(v*100)+"%", N=v=>v==null?"–":Math.round(v)+" dk", Y=b=>b==null?"–":b?'<span class="ok-y">✓</span>':'<span class="ok-n">✗</span>';
   const H={
     "Kapsama":["↑ çok olan iyi","Tarifeye göre deney süresince geçmesi gereken durakların kaçının gerçek saatini ölçtük. Yüksekse yolcuya \"tren buradan şu saatte geçti\" diyebildiğimiz durak çok demektir. Sadece deney başladıktan sonraki duraklar sayılır."],
-    "Tazelik (ortanca / %95)":["↓ az olan iyi","Yoldaki bir tren için elimizdeki en son bilginin kaç dakikalık olduğu. Ortanca tipik durumu, %95 kötü anları gösterir (zamanın %95'inde bilgi bundan taze). %95 ≤ 35 dk hedefi: bilgi hiçbir zaman yarım saatten fazla bayatlamasın."],
-    "Tespit (≥5 dk rötar)":["↑ önce gören iyi","Bir sefer 5 dk ve üzeri rötara girdiğinde bunu hangi yöntem daha önce fark etti. \"N kez önce\" o yöntemin önde olduğu sefer sayısı, \"tek\" yalnızca onun gördüğü. Ortanca: olay listesinin kaç dk önde (+) ya da geride (−) olduğu. Rötar olmayan günlerde boş kalır."],
-    "Tahmin hatası (30 dk önce)":["↓ az olan iyi","Bir duraktan 30 dk önce elimizdeki bilgiyle \"tren şu saatte gelir\" deseydik, gerçek varıştan ortalama kaç dk sapardık. Bekleyen yolcu için asıl önemli ölçüt bu. Trenler zamanındayken iki yöntem de 0'a yakın çıkar; fark rötarlı günlerde görünür."],
-    "Yük (sorgu / saat)":["↓ az olan iyi","Saatte TCDD'ye kaç sorgu attık. Fazla sorgu engellenme riskini artırır. Her toplayıcı başlarken trenlerin yerini bulmak için kısa bir yoğun tarama yapar; bu yüzden ilk saatlerde yüksek görünür, günler geçtikçe oturur."]};
+    "Tazelik":["↓ az olan iyi","Yoldaki bir tren için elimizdeki en son bilginin kaç dakikalık olduğu. Gösterilen değer kötü anlar içindir: zamanın %95'inde bilgi bundan taze. Hedef: yarım saatten fazla bayatlamasın."],
+    "Tespit":["↑ önce gören iyi","Bir sefer 5 dk ve üzeri rötara girdiğinde bunu hangi yöntem daha önce fark etti. Değer, o yöntemin önce (ya da tek başına) gördüğü sefer sayısı. Rötar olmayan günlerde 0 kalır."],
+    "Tahmin hatası":["↓ az olan iyi","Bir duraktan 30 dk önce elimizdeki bilgiyle \"tren şu saatte gelir\" deseydik, gerçek varıştan ortalama kaç dk sapardık. Bekleyen yolcu için asıl önemli ölçüt bu. Trenler zamanındayken iki yöntem de 0'a yakın çıkar; fark rötarlı günlerde görünür."],
+    "Yük":["↓ az olan iyi","Saatte TCDD'ye kaç sorgu attık (hedef: eskinin en fazla 1,2 katı). Fazla sorgu engellenme riskini artırır. Her toplayıcı başlarken trenlerin yerini bulmak için kısa bir yoğun tarama yapar; bu yüzden ilk saatlerde yüksek görünür, günler geçtikçe oturur."]};
   const rows=[
     ["Kapsama", P(M.cov[0]), P(M.cov[1]), "≥ %85", M.cov[1]==null?null:M.cov[1]>=.85],
-    ["Tazelik (ortanca / %95)", `${N(M.age[0][0])} / ${N(M.age[0][1])}`, `${N(M.age[1][0])} / ${N(M.age[1][1])}`, "%95 ≤ 35 dk", M.age[1][1]==null?null:M.age[1][1]<=35],
-    ["Tespit (≥5 dk rötar)", `${M.det.oFirst} kez önce${M.det.oOnly?`, ${M.det.oOnly} kez tek`:""}`, `${M.det.eFirst} kez önce${M.det.eOnly?`, ${M.det.eOnly} kez tek`:""}${M.det.med!=null?` · ortanca ${M.det.med>0?"+":""}${Math.round(M.det.med)} dk`:""}`, "geride değil", M.det.n+M.det.eOnly+M.det.oOnly===0?null:(M.det.eFirst+M.det.eOnly)>=(M.det.oFirst+M.det.oOnly)],
-    ["Tahmin hatası (30 dk önce)", M.err[0]==null?"–":M.err[0].toFixed(1)+" dk", M.err[1]==null?"–":M.err[1].toFixed(1)+" dk", "eskiden küçük", M.err[0]==null||M.err[1]==null?null:M.err[1]<=M.err[0]],
-    ["Yük (sorgu / saat)", `${Math.round(M.load[0])}${M.lerr[0]?` · ${M.lerr[0]} hata`:""}`, `${Math.round(M.load[1])}${M.lerr[1]?` · ${M.lerr[1]} hata`:""}`, "≤ 1,2 × eski", M.load[0]?M.load[1]<=1.2*M.load[0]:null],
+    ["Tazelik", `${N(M.age[0][1])}`, `${N(M.age[1][1])}`, "≤ 35 dk", M.age[1][1]==null?null:M.age[1][1]<=35],
+    ["Tespit", `${M.det.oFirst+M.det.oOnly} kez`, `${M.det.eFirst+M.det.eOnly} kez`, "≥ eski", M.det.n+M.det.eOnly+M.det.oOnly===0?null:(M.det.eFirst+M.det.eOnly)>=(M.det.oFirst+M.det.oOnly)],
+    ["Tahmin hatası", M.err[0]==null?"–":M.err[0].toFixed(1)+" dk", M.err[1]==null?"–":M.err[1].toFixed(1)+" dk", "≤ eski", M.err[0]==null||M.err[1]==null?null:M.err[1]<=M.err[0]],
+    ["Yük", `${Math.round(M.load[0])}/sa`, `${Math.round(M.load[1])}/sa`, "≤ 1,2×", M.load[0]?M.load[1]<=1.2*M.load[0]:null],
   ];
-  $("expTable").innerHTML = rows.map(r=>`<div class="km" title="${H[r[0]][1].replace(/"/g,"&quot;")}">
-      <div class="km-h"><b class="mt">${r[0]}</b><span class="mdir">${H[r[0]][0]}</span><span class="km-ok">${Y(r[4])}</span></div>
-      <div class="mexp">${H[r[0]][1]}</div>
-      <div class="km-v"><span><i>Eski yöntem</i>${r[1]}</span><span><i>Olay listesi</i>${r[2]}</span><span><i>Hedef</i>${r[3]}</span></div></div>`).join("")+`
+  const esc=t=>t.replace(/"/g,"&quot;");
+  $("expTable").innerHTML = `<div style="overflow-x:auto"><table class="dtab xt"><tr><th>Ölçüt</th><th class="n">Eski</th><th class="n">Olay</th><th class="n">Hedef</th><th class="n"></th></tr>${rows.map((r,k)=>`<tr class="xr" data-k="${k}" title="${esc(H[r[0]][0]+" · "+H[r[0]][1])}"><td>${r[0]} <span class="xi">${H[r[0]][0][0]}ⓘ</span></td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n sub">${r[3]}</td><td class="n">${Y(r[4])}</td></tr><tr class="xe" data-k="${k}" hidden><td colspan="5"><b>${H[r[0]][0]}.</b> ${H[r[0]][1]}</td></tr>`).join("")}</table></div>
     <div class="sub" style="margin-top:6px">${M.both} sefer iki yöntemle de izlendi; kapsama ${M.nS} durak üzerinden.${M.err[2]?` Tahmin hatası ${M.err[2]} durak üzerinden.`:""}</div>`;
 }
+$("expTable").addEventListener("click",e=>{ const r=e.target.closest(".xr"); if(!r) return; const x=$("expTable").querySelector(`.xe[data-k="${r.dataset.k}"]`); x.hidden=!x.hidden; });
 $("expSee").onclick=()=>{ document.querySelector('#tabs button[data-t="health"]').click(); setTimeout(()=>$("expPanel").scrollIntoView({behavior:"smooth"}),300); };
 document.querySelectorAll("#expAlarm [data-choice]").forEach(b=>b.onclick=async()=>{
   const c=b.dataset.choice; if(!confirm(c==="event"?"Olay listesi yöntemi seçilsin mi? (Geçişi ayrıca uygulayacağız.)":"Eski yöntemde kalınsın mı?")) return;
