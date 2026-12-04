@@ -151,6 +151,11 @@ function makeQuery(browser, T) {
       const sch = schedAt(T, i), late = ago(sch);
       c = { kind: "expected", time: late > 0 ? fmtMin(nowMin) : sch };
     }
+    // Son istasyonda vardıktan sonra (Gelen listesi) ve kalkış istasyonunda kalktıktan sonra TCDD saat yerine "-" yazıyor:
+    // tarifesi geçmişse tren varmış/kalkmış demektir (varış saati olarak merge son beklenen saati kullanır)
+    if (c.kind === "unknown" && (i === T.LAST || i === 0) && String(row[4]).trim() === "-" && ago(schedAt(T, i)) > 0) {
+      log(`    ${T.no}@${T.stops[i].tcdd}: "-" ve tarifesi geçmiş -> ${i === 0 ? "kalktı" : "vardı"} sayıldı`); return { kind: "passed", inferred: true };
+    }
     // Beklenen saat çoktan geçmişse tren o istasyonu geçmiştir (TCDD bazen "GİTTİ" yazmayı unutuyor)
     if (c.kind === "expected") {
       if (ago(c.time) > 3) { log(`    ${T.no}@${T.stops[i].tcdd}: "${row[4]}" geçmişte, GİTTİ sayıldı`); return { kind: "passed", inferred: true }; }
