@@ -332,6 +332,14 @@ async function runEvents(browser) {
   log("deney 3 (olay listesi + ara kontrol) başladı");
   health(true, { st: "(tur başladı)", tr: `deney 3 · ${MACHINE?.label || "?"}${HOP ? " · değişim " + HOP : ""}` }); await flushHealth();
   while (Date.now() < deadline) {
+    // makine engelli mi? Döngü başında bakılır: yer bulma başarısız olunca aşağıdaki "continue" kontrolü atlıyordu
+    await flushHealth();
+    if (consecFail >= BLOCK_MID || (runOk === 0 && consecFail >= BLOCK_START)) {
+      const next = await requestNewMachine();
+      log(next ? `bu makine TCDD'ye ulaşamıyor; ${next} makinesine geçiliyor` : "makine değişim hakkı bitti");
+      health(false, { st: next ? "(makine engelli)" : "(tur durdu)", tr: next ? `yeni makine: ${next}` : "makine değişim hakkı bitti", err: `${consecFail} art arda zaman aşımı` }); await flushHealth();
+      ended = !!next; break;
+    }
     const now = Date.now();
     if (now - refreshedAt > 5 * 60000) {        // aktif seferler ve deneyin hâlâ sürdüğü 5 dk'da bir yenilenir
       refreshedAt = now;
@@ -400,12 +408,6 @@ async function runEvents(browser) {
       }
       if (obs.length && !await pushExp(x, obs)) break;
     } catch (e) { log(`  [olay] ${T.no}: beklenmeyen hata ${e.message}`); health(false, { tr: `${T.no} ${T.name}`, err: "olay: " + e.message }); x.due = Date.now() + 5 * 60000; }
-    await flushHealth();
-    if (consecFail >= BLOCK_MID || (runOk === 0 && consecFail >= BLOCK_START)) {
-      const next = await requestNewMachine();
-      health(false, { st: next ? "(makine engelli)" : "(tur durdu)", tr: next ? `yeni makine: ${next}` : "makine değişim hakkı bitti", err: `${consecFail} art arda zaman aşımı` }); await flushHealth();
-      ended = !!next; break;
-    }
   }
   if (!ended) await chainNext();               // süre doldu (ya da değişim hakkı bitti): bir sonraki tur sıraya girsin
 }
