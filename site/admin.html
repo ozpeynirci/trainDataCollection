@@ -152,8 +152,8 @@
       </div>
     </header>
     <div class="alarm" id="expAlarm" hidden>
-      <div><b>6 günlük hibrit deneyi tamamlandı.</b> Eski yöntem ile hibrit olay listesini karşılaştıran sonuçlar hazır. Sonuçları inceleyip bir yöntem seç; seçim yapılana kadar bu uyarı burada kalır.</div>
-      <div class="alarm-b"><button class="btn" id="expSee" type="button">Sonuçları gör</button><button class="btn" data-choice="old" type="button">Eski yöntemde kal</button><button class="btn" data-choice="hybrid" type="button">Hibrite geç</button></div>
+      <div><b>Deney 3 tamamlandı.</b> Eski yöntem ile deney 3 yöntemini (olay listesi + ara kontrol) karşılaştıran sonuçlar hazır. Sonuçları inceleyip bir yöntem seç; seçim yapılana kadar bu uyarı burada kalır.</div>
+      <div class="alarm-b"><button class="btn" id="expSee" type="button">Sonuçları gör</button><button class="btn" data-choice="old" type="button">Eski yöntemde kal</button><button class="btn" data-choice="hybrid" type="button">Deney 3 yöntemine geç</button></div>
     </div>
 
     <div id="trainsTab" hidden>
@@ -565,7 +565,7 @@ $("dApprox").onchange = renderDelays;
 let EXP=null;
 async function loadExp(){
   const r=await fetch("/api/exp",{headers:authH(),cache:"no-store"}).catch(()=>null); if(!r || !r.ok) return;
-  EXP=await r.json(); $("expAlarm").hidden = !(EXP.hyb && EXP.hyb.start && EXP.now>=EXP.hyb.end && !EXP.choice); if(TAB==="health") renderExp();
+  EXP=await r.json(); const END=EXP.h3&&EXP.h3.end; $("expAlarm").hidden = !(END && EXP.now>=END && !EXP.choice); if(TAB==="health") renderExp();
 }
 const q2=(a,p)=>{ if(!a.length) return null; const s=[...a].sort((x,y)=>x-y); return s[Math.min(s.length-1,Math.floor((s.length-1)*p))]; };
 const toMinA=t=>{ const [h,m]=t.split(":").map(Number); return h*60+m; };
@@ -575,7 +575,7 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 function expMetrics(j, m, ph, loadRows){
   const to=Math.min(j.now, ph.end), by={};
   for(const r of j.obs||[]){ if(r[8]<ph.start || r[8]>to || (r[0]!==0 && r[0]!==m)) continue; const k=r[1]+"|"+r[2]; (by[k] ||= [[],[]])[r[0]===0?0:1].push(r); }
-  const both=Object.keys(by).filter(k=>by[k][0].length && by[k][1].length), aNew=m===1?j.arch.exp:j.arch.hyb;
+  const both=Object.keys(by).filter(k=>by[k][0].length && by[k][1].length), aNew=({1:j.arch.exp,2:j.arch.hyb,3:j.arch.h3||[]})[m];
   // kapsama: dönem içinde tarifeye göre geçmesi gereken (ve 15 dk'dan eski) duraklar
   const tEnd=to-15*60000, inWin=new Set(); let nS=0, rO=0, rE=0;
   for(const k of both){ const [tn,svc]=k.split("|"), c=CATALOG.find(x=>x.no===tn); if(!c||!c.off) continue; const t0=Date.parse(svc+"T00:00:00+03:00")+c.dep*60000;
@@ -592,7 +592,7 @@ function expMetrics(j, m, ph, loadRows){
     const near=[...by[k][0],...by[k][1]].filter(r=>r[3]===+idx && r[4]===1 && r[5]).pop(); if(!near) continue;
     const t0=near[8]+dmin(a,near[5])*60000-30*60000;
     for(const x of [0,1]){ const last=by[k][x].filter(r=>r[8]<=t0 && r[4]===1 && r[5] && r[6]).pop(); err[x].push(Math.abs(dmin(a,s)-(last?Math.max(0,dmin(last[5],last[6])):0))); } }
-  const hrs=Math.max(1/60,(to-ph.start)/3600000), L={}; for(const r of loadRows||[]) L[r.m]=r; const mk=m===1?"exp":"hyb";
+  const hrs=Math.max(1/60,(to-ph.start)/3600000), L={}; for(const r of loadRows||[]) L[r.m]=r; const mk=({1:"exp",2:"hyb",3:"h3"})[m];
   return { both:both.length, nS, cov:[nS?rO/nS:null, nS?rE/nS:null], det:[oF,eF], err:[avg(err[0]),avg(err[1])], nErr:err[1].length,
     load:[L.old?L.old.n/hrs:0, L[mk]?L[mk].n/hrs:0] };
 }
@@ -616,21 +616,23 @@ function renderExp(){
   const f=t=>new Date(t).toLocaleString("tr-TR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
   if(!j.ev || !j.ev.start){ $("expHead").textContent="Deney henüz başlamadı."; $("expTable").innerHTML=""; return; }
   let html="";
-  if(j.hyb.start){
-    const day=Math.min(j.hybDays, Math.floor((Math.min(j.now,j.hyb.end)-j.hyb.start)/86400000)+1), done=j.now>=j.hyb.end;
-    $("expHead").innerHTML = !done ? `Hibrit: gün <b>${day} / ${j.hybDays}</b> · ${f(j.hyb.start)} → ${f(j.hyb.end)}` : `Hibrit deney bitti (${f(j.hyb.end)})${j.choice?` · seçim: <b>${{old:"eski yöntem",hybrid:"hibrit olay listesi",event:"olay listesi"}[j.choice]}</b>`:" · seçim bekleniyor"}`;
-    $("expBar").style.width = Math.min(100,(Math.min(j.now,j.hyb.end)-j.hyb.start)/(j.hyb.end-j.hyb.start)*100)+"%";
-    html += `<div class="xh">Hibrit olay listesi <span class="sub">· karar bu tabloya göre verilecek</span></div>` + expTable(expMetrics(j,2,j.hyb,j.load.hyb),"Hibrit",true,"h");
+  const END=j.h3.end, done=END && j.now>=END;
+  if(j.h3.start){
+    const days=Math.round((END-j.h3.start)/86400000), day=Math.min(days, Math.floor((Math.min(j.now,END)-j.h3.start)/86400000)+1);
+    $("expHead").innerHTML = !done ? `Deney 3: gün <b>${day} / ${days}</b> · ${f(j.h3.start)} → ${f(END)}` : `Deney bitti (${f(END)})${j.choice?` · seçim: <b>${{old:"eski yöntem",hybrid:"deney 3 yöntemi",event:"olay listesi"}[j.choice]}</b>`:" · seçim bekleniyor"}`;
+    $("expBar").style.width = Math.min(100,(Math.min(j.now,END)-j.h3.start)/(END-j.h3.start)*100)+"%";
+    html += `<div class="xh">Deney 3 · olay listesi + ara kontrol <span class="sub">· karar bu tabloya göre</span></div>` + expTable(expMetrics(j,3,j.h3,j.load.h3),"Deney 3",true,"t");
   } else {
-    $("expHead").textContent="Hibrit aşama, hibrit toplayıcının ilk sonucuyla başlayacak (6 gün)."; $("expBar").style.width="0";
+    $("expHead").textContent="Deney 3, toplayıcısının ilk sonucuyla başlayacak (bitiş 10 Aralık 23:47)."; $("expBar").style.width="0";
   }
-  html += `<div class="xh" style="margin-top:16px">Olay listesi, ilk deneme <span class="sub">· ${f(j.ev.start)} → ${f(Math.min(j.now,j.ev.end))} · artık çalışmıyor</span></div>` + expTable(expMetrics(j,1,j.ev,j.load.ev),"Olay",false,"e");
+  if(j.hyb.start) html += `<div class="xh" style="margin-top:16px">Deney 2 · hibrit, teyitli <span class="sub">· ${f(j.hyb.start)} → ${f(Math.min(j.now,j.hyb.end))}${j.h3.start?" · kapandı":""}</span></div>` + expTable(expMetrics(j,2,j.hyb,j.load.hyb),"Deney 2",false,"h");
+  html += `<div class="xh" style="margin-top:16px">Deney 1 · olay listesi <span class="sub">· ${f(j.ev.start)} → ${f(Math.min(j.now,j.ev.end))} · kapandı</span></div>` + expTable(expMetrics(j,1,j.ev,j.load.ev),"Deney 1",false,"e");
   $("expTable").innerHTML = html;
 }
 $("expTable").addEventListener("click",e=>{ const r=e.target.closest(".xr"); if(!r) return; const x=$("expTable").querySelector(`.xe[data-k="${r.dataset.k}"]`); x.hidden=!x.hidden; });
 $("expSee").onclick=()=>{ document.querySelector('#tabs button[data-t="health"]').click(); setTimeout(()=>$("expPanel").scrollIntoView({behavior:"smooth"}),300); };
 document.querySelectorAll("#expAlarm [data-choice]").forEach(b=>b.onclick=async()=>{
-  const c=b.dataset.choice; if(!confirm(c==="hybrid"?"Hibrit olay listesi seçilsin mi? (Geçişi ayrıca uygulayacağız.)":"Eski yöntemde kalınsın mı?")) return;
+  const c=b.dataset.choice; if(!confirm(c==="hybrid"?"Deney 3 yöntemi seçilsin mi? (Geçişi ayrıca uygulayacağız.)":"Eski yöntemde kalınsın mı?")) return;
   const r=await fetch("/api/exp",{method:"POST",headers:{...authH(),"content-type":"application/json"},body:JSON.stringify({choice:c})}).catch(()=>null);
   if(r && r.ok){ $("expAlarm").hidden=true; loadExp(); } });
 
