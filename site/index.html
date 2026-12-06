@@ -87,7 +87,7 @@
   .tseg button.on{background:var(--ink);color:var(--card)}
   .tseg button span{margin-left:4px;opacity:.75;color:inherit}
   /* bilgisayarda tek parça çubuk: "Yolda N" | tür seçimi | arama — hepsi aynı 48 px satırda, aynı yazı boyunda */
-  .srow{display:flex;align-items:center;height:48px;margin:10px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
+  .srow{flex:none;display:flex;align-items:center;height:48px;margin:10px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
   .srow .search{flex:1;min-width:0;height:46px;margin:0!important;border:0;border-radius:0;box-shadow:none;background:none}
   .sdiv{width:1px;align-self:stretch;background:var(--line)}
   .runtop{padding:0 14px;font-weight:600;color:var(--ink);white-space:nowrap} .runtop span{color:var(--mute);font-weight:400;margin-left:5px}
@@ -163,7 +163,7 @@
   #kiosk .seg button.on{background:var(--line);color:var(--ink)}
   #kiosk .kclose{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 
-  body.mapfull .homegrid .tlist,body.mapfull #home .search,body.mapfull #tsegTop{display:none}
+  body.mapfull .homegrid .tlist,body.mapfull #home .srow{display:none}
   .khead{display:flex;align-items:center;justify-content:space-between;gap:6px}
   .khead .k,.allbtn{white-space:nowrap}
   .mob{display:none}
