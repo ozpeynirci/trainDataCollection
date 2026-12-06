@@ -44,6 +44,7 @@ ANCHORS = {  # (lat, lon) yaklaşık
   "BOZÜYÜK": (39.9070, 30.0370), "BİLECİK": (40.1430, 29.9790), "ARİFİYE": (40.7130, 30.3630),
   "KARAMAN": (37.1935, 33.2156), "ÇUMRA": (37.5737, 32.7747), "SELÇUKLU YHT (KONYA)": (37.9300, 32.5250),
   "BİLECİK YHT": (40.1500, 29.9790), "BOZÜYÜK YHT": (39.9150, 30.0400),
+  "POLATLI YHT": (39.5802, 32.1811), "ERYAMAN YHT": (39.9640, 32.6420),   # Vikipedi; Eryaman yaklaşık
   "İZMİT YHT": (40.7630, 29.9270), "GEBZE": (40.8020, 29.4320), "İSTANBUL(PENDİK)": (40.8780, 29.2330),
   "İSTANBUL(BOSTANCI)": (40.9510, 29.0940), "İSTANBUL(SÖĞÜTLÜÇEŞME)": (40.9910, 29.0390),
   "İSTANBUL(BAKIRKÖY)": (40.9790, 28.8730), "İSTANBUL(HALKALI)": (41.0220, 28.7700),
@@ -77,8 +78,10 @@ LINES = {  # hat -> (ileri yön treni, geri yön treni)
   "guney": ("52013", None),
   "van-golu": ("22012", None),
   "karaman-yht": ("81340", "81341"),
+  "ankara-karaman-yht": ("81271", "81270"),
 }
 # Natural Earth'te olmayan hızlı tren hatları: çapa çifti -> ara noktalar (lat, lon), olduğu gibi çizilir.
+VIA_PK_FROM = (39.4911, 31.9992)   # Polatlı–Konya hattının Eskişehir–Konya hattına katıldığı yaklaşık nokta
 VIA = {  # Eskişehir–Konya YHT: OpenStreetMap "İstanbul - Karaman YHT Hattı" (rel. 18652773), sadeleştirilmiş
   ("ESKİŞEHİR", "SELÇUKLU YHT (KONYA)"): [
     (39.7817,30.5185),
@@ -126,6 +129,10 @@ VIA = {  # Eskişehir–Konya YHT: OpenStreetMap "İstanbul - Karaman YHT Hattı
     (37.9749,32.5782),
     (37.9275,32.5288)],
 }
+
+# Ankara – Karaman YHT: Polatlı YHT'den güneybatıya ayrılıp Eskişehir–Konya hattına katılır, oradan aynı yol
+_ek = VIA[("ESKİŞEHİR", "SELÇUKLU YHT (KONYA)")]
+VIA[("POLATLI YHT", "SELÇUKLU YHT (KONYA)")] = _ek[_ek.index(VIA_PK_FROM):]
 
 def is_km(n): return n.startswith("KM.")
 raw = json.load(open("data_src/tcdd_raw.json"))

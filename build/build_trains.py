@@ -24,6 +24,11 @@ META = [  # slug, trenNo, ad, hat, yön(+1 ileri / -1 geri)
   ("van-golu-ankara-tatvan", "22012", "Van Gölü Ekspresi", "van-golu", 1),
   ("karaman-yht-istanbul-karaman", "81340", "Karaman YHT", "karaman-yht", 1),
   ("karaman-yht-karaman-istanbul", "81341", "Karaman YHT", "karaman-yht", -1),
+  # Ankara – Karaman YHT (TCDD e-bilet sefer detayı, 7 Aralık 2026): her yönde günde iki sefer
+  ("ankara-karaman-yht-sabah", "81271", "Ankara–Karaman YHT", "ankara-karaman-yht", 1),
+  ("ankara-karaman-yht-ogleden-sonra", "81273", "Ankara–Karaman YHT", "ankara-karaman-yht", 1),
+  ("karaman-ankara-yht-sabah", "81270", "Ankara–Karaman YHT", "ankara-karaman-yht", -1),
+  ("karaman-ankara-yht-aksam", "81272", "Ankara–Karaman YHT", "ankara-karaman-yht", -1),
 ]
 # Hat sonu dönüşleri: Denizli ve Burdur'a giren tren aynı yoldan geri döner, Gonçalı ve Gümüşgün'den iki kez geçer.
 # TCDD sefer detayı durağı bir kez yazar, istasyon listesi ise bazen öbür geçişin saatini gösterir (6 Aralık kayıtları).
