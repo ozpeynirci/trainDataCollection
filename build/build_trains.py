@@ -25,6 +25,10 @@ META = [  # slug, trenNo, ad, hat, yön(+1 ileri / -1 geri)
   ("karaman-yht-istanbul-karaman", "81340", "Karaman YHT", "karaman-yht", 1),
   ("karaman-yht-karaman-istanbul", "81341", "Karaman YHT", "karaman-yht", -1),
 ]
+# Hat sonu dönüşleri: Denizli ve Burdur'a giren tren aynı yoldan geri döner, Gonçalı ve Gümüşgün'den iki kez geçer.
+# TCDD sefer detayı durağı bir kez yazar, istasyon listesi ise bazen öbür geçişin saatini gösterir (6 Aralık kayıtları).
+ALT = {("32013", "GONCALI"): "15:25", ("32013", "GÜMÜŞGÜN"): "19:04", ("32015", "GONCALI"): "04:28",
+       ("72012", "GÜMÜŞGÜN"): "11:13", ("72016", "GONCALI"): "01:34"}
 # kalkış günleri (0=Pazar … 6=Cumartesi); yazılmayanlar her gün
 WEEKDAYS = {"52019": [5, 0], "52013": [1, 3, 5, 6, 0], "22012": [2, 0]}
 def title(n):
@@ -47,7 +51,9 @@ for slug, no, name, line, d in META:
     for row in raw[no]:
         n, a, dep = row.split(",")
         if n.startswith("KM."): continue
-        stops.append({"tcdd": n, "name": title(n), "a": a or None, "d": dep or None})
+        st = {"tcdd": n, "name": title(n), "a": a or None, "d": dep or None}
+        if (no, n) in ALT: st["alt"] = ALT[(no, n)]   # aynı durağa öbür geçiş saati
+        stops.append(st)
     trains.append({"slug": slug, "no": no, "name": name, "line": line, "dir": d, "wd": WEEKDAYS.get(no),
                    "from": stops[0]["name"], "to": stops[-1]["name"], "stops": stops})
 json.dump(trains, open("trains.json", "w"), ensure_ascii=False, indent=1)
