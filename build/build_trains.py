@@ -60,6 +60,7 @@ for slug, no, name, line, d in META:
         if (no, n) in ALT: st["alt"] = ALT[(no, n)]   # aynı durağa öbür geçiş saati
         stops.append(st)
     trains.append({"slug": slug, "no": no, "name": name, "line": line, "dir": d, "wd": WEEKDAYS.get(no),
+                   "type": "yht" if "YHT" in name else "anahat",   # TCDD'nin ayrımı: YHT / Anahat
                    "from": stops[0]["name"], "to": stops[-1]["name"], "stops": stops})
 json.dump(trains, open("trains.json", "w"), ensure_ascii=False, indent=1)
 for t in trains: print(t["no"], t["name"], t["from"], "→", t["to"], len(t["stops"]), t["stops"][0]["d"], t["stops"][-1]["a"])

@@ -17,11 +17,6 @@
   .sub{color:var(--mute);font-size:13px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px}
   [hidden]{display:none!important}
-  .alarm{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:-4px 0 14px;padding:12px 14px;border-radius:12px;border:1px solid #f59e0b;background:color-mix(in srgb,#f59e0b 14%,var(--card));font-size:14px}
-  .alarm-b{display:flex;gap:6px;flex-wrap:wrap}
-  .exprog{height:8px;border-radius:4px;background:var(--grid);overflow:hidden;margin:6px 0 10px} .exprog i{display:block;height:100%;background:var(--bar)}
-  .xh{font-weight:600;font-size:14px;margin:4px 0 4px} .xt td,.xt th{white-space:nowrap} .xr{cursor:help} .xi{color:var(--mute);font-size:11px;margin-left:2px}
-  .xe td{white-space:normal;font-size:12px;color:var(--mute);line-height:1.45;background:var(--grid);padding:8px 10px}
   .ok-y{color:var(--ok);font-weight:600} .ok-n{color:var(--err);font-weight:600}
   .dtab{width:100%;border-collapse:collapse;font-size:13px}
   .dtab th{text-align:left;color:var(--mute);font-weight:500;font-size:12px;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -151,11 +146,6 @@
         <div style="display:flex;gap:6px"><button class="btn" id="refresh" type="button">Yenile</button><button class="btn" id="logout" type="button">Çıkış</button></div>
       </div>
     </header>
-    <div class="alarm" id="expAlarm" hidden>
-      <div><b>Deney 3 tamamlandı.</b> Eski yöntem ile deney 3 yöntemini (olay listesi + ara kontrol) karşılaştıran sonuçlar hazır. Sonuçları inceleyip bir yöntem seç; seçim yapılana kadar bu uyarı burada kalır.</div>
-      <div class="alarm-b"><button class="btn" id="expSee" type="button">Sonuçları gör</button><button class="btn" data-choice="old" type="button">Eski yöntemde kal</button><button class="btn" data-choice="hybrid" type="button">Deney 3 yöntemine geç</button></div>
-    </div>
-
     <div id="trainsTab" hidden>
       <div class="card cap"><div><b id="capN">–</b><div class="sub" id="capD"></div></div>
         <div class="savebar"><span class="sub" id="saveMsg"></span><button class="btn save" id="save" type="button" disabled>Kaydet</button></div></div>
@@ -180,18 +170,6 @@
         <div class="card panel"><h3>IP bloğuna göre</h3><div id="gNet"></div></div>
         <div class="card panel"><h3>İşlemciye göre</h3><div id="gCpu"></div></div>
         <div class="card panel wide"><h3>Son kayıtlar <small>en yeni üstte</small></h3><div class="logwrap" id="hLog"></div></div>
-      </div>
-          <div class="card panel wide" id="expPanel" style="margin-top:10px"><h3>Deney: veri toplama yöntemleri <small>yeni yöntemler eski yöntemle aynı anda aynı trenleri izler · siteye yansımaz</small></h3>
-        <div id="expHead" class="sub">–</div><div class="exprog"><i id="expBar" style="width:0"></i></div>
-        <div id="expTable"></div>
-        <div class="sub" style="margin-top:8px">Ölçütün üstüne gel (telefonda dokun): ne anlama geldiği açılır. ↑ çok olan iyi, ↓ az olan iyi. İlk günlerde rakamlar oynak olur.</div>
-      </div>
-      <div class="card panel wide" style="margin-top:10px"><h3>Olay listesi (gölge) <small>sorgu atılmaz · her plan eski yöntemin gerçek ölçümüyle karşılaştırılır · son 48 saat</small></h3>
-        <div class="kpis" id="shKpi"></div>
-        <div class="sub" style="margin:10px 0 4px">Saatlik yük (son 24 saat): koyu = eski yöntemin gerçek sorgusu, açık = olay listesinin planladığı</div>
-        <div id="shLoad"></div>
-        <div class="sub" style="margin:12px 0 4px">Kaçan olaylar (en son 15)</div>
-        <div id="shMiss"></div>
       </div>
 </div>
 
@@ -264,7 +242,7 @@ async function load(){
 }
 function logout(msg){ sessionStorage.removeItem("rayda_tok"); TOK=null; $("app").hidden=true; $("login").hidden=false; $("lerr").textContent=msg||""; $("pw").value=""; }
 function enter(){ try{ if(localStorage.getItem("tt_admin")===null) localStorage.setItem("tt_admin","1"); }catch(_){}
-  $("login").hidden=true; $("app").hidden=false; syncNotrack(); load(); loadConfig(); loadExp(); setInterval(loadExp, 10*60000); }
+  $("login").hidden=true; $("app").hidden=false; syncNotrack(); load(); loadConfig(); }
 $("lf").onsubmit = async e => { e.preventDefault(); $("lerr").textContent="";
   const btn=$("lf").querySelector("button"); btn.disabled=true;
   let r; try { r = await fetch("/api/login", { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify({ user:$("un").value, pass:$("pw").value }) }); }
@@ -275,10 +253,10 @@ $("lf").onsubmit = async e => { e.preventDefault(); $("lerr").textContent="";
 $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { TAB=b.dataset.t;
   $("tabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
   $("statsTab").hidden = TAB!=="stats"; $("trainsTab").hidden = TAB!=="trains"; $("healthTab").hidden = TAB!=="health"; $("delayTab").hidden = TAB!=="delay";
-  if (TAB==="health") { loadHealth(); loadShadow(); loadExp(); } if (TAB==="delay") { loadDelays(); loadFlags(); }
+  if (TAB==="health") { loadHealth(); } if (TAB==="delay") { loadDelays(); loadFlags(); }
   $("range").style.visibility = TAB==="stats" ? "" : "hidden"; if (TAB==="stats" && DATA) render(); });   // gizlenince yeri korunur (display:none diğer düğmeleri kaydırıyordu)
 $("logout").onclick = () => logout();
-$("refresh").onclick = () => { load(); loadConfig(); loadExp(); if (TAB==="health") { loadHealth(); loadShadow(); } if (TAB==="delay") loadDelays(); };
+$("refresh").onclick = () => { load(); loadConfig(); if (TAB==="health") { loadHealth(); } if (TAB==="delay") loadDelays(); };
 $("range").querySelectorAll("button").forEach(b => b.onclick = () => { $("range").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); DAYS=+b.dataset.d; load(); });
 function syncNotrack(){ try{ $("notrack").checked = localStorage.getItem("tt_admin")==="1"; }catch(_){} }
 $("notrack").onchange = e => { try{ localStorage.setItem("tt_admin", e.target.checked ? "1" : "0"); }catch(_){} };
@@ -560,103 +538,6 @@ function renderTrainDelay(ts){
     <div class="sub" style="margin-top:6px">Negatif değer: tren o kesimde rötarın bir kısmını kapatmış. Yaklaşık değerler bu tabloya hiç katılmaz.</div>` : `<div class="empty">Aynı seferde en az iki ölçüm gerekiyor.</div>`;
 }
 $("dApprox").onchange = renderDelays;
-
-// ---- deney: eski yöntem · olay listesi (ilk deneme) · hibrit olay listesi (6 gün) ----
-let EXP=null;
-async function loadExp(){
-  const r=await fetch("/api/exp",{headers:authH(),cache:"no-store"}).catch(()=>null); if(!r || !r.ok) return;
-  EXP=await r.json(); const END=EXP.h3&&EXP.h3.end; $("expAlarm").hidden = !(END && EXP.now>=END && !EXP.choice); if(TAB==="health") renderExp();
-}
-const q2=(a,p)=>{ if(!a.length) return null; const s=[...a].sort((x,y)=>x-y); return s[Math.min(s.length-1,Math.floor((s.length-1)*p))]; };
-const toMinA=t=>{ const [h,m]=t.split(":").map(Number); return h*60+m; };
-const dmin=(a,b)=>{ let d=toMinA(a)-toMinA(b); if(d<-720)d+=1440; if(d>720)d-=1440; return d; };
-const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
-// m: 1 = olay listesi, 2 = hibrit; ph: {start,end}; her yöntem eski yöntemle KENDİ döneminde karşılaştırılır
-function expMetrics(j, m, ph, loadRows){
-  const to=Math.min(j.now, ph.end), by={};
-  for(const r of j.obs||[]){ if(r[8]<ph.start || r[8]>to || (r[0]!==0 && r[0]!==m)) continue; const k=r[1]+"|"+r[2]; (by[k] ||= [[],[]])[r[0]===0?0:1].push(r); }
-  const both=Object.keys(by).filter(k=>by[k][0].length && by[k][1].length), aNew=({1:j.arch.exp,2:j.arch.hyb,3:j.arch.h3||[]})[m];
-  // kapsama: dönem içinde tarifeye göre geçmesi gereken (ve 15 dk'dan eski) duraklar
-  const tEnd=to-15*60000, inWin=new Set(); let nS=0, rO=0, rE=0;
-  for(const k of both){ const [tn,svc]=k.split("|"), c=CATALOG.find(x=>x.no===tn); if(!c||!c.off) continue; const t0=Date.parse(svc+"T00:00:00+03:00")+c.dep*60000;
-    c.off.forEach((o,i)=>{ const t=t0+o*60000; if(t>=ph.start && t<=tEnd){ nS++; inWin.add(k+"|"+i); } }); }
-  const cnt=A=>new Set(A.filter(r=>!r[5]).map(r=>r[0]+"|"+r[1]+"|"+r[2]).filter(k=>inWin.has(k))).size; rO=cnt(j.arch.old); rE=cnt(aNew);
-  // tespit: ≥5 dk rötarı ilk gören
-  let eF=0, oF=0;
-  for(const k of both){ const f=[0,1].map(x=>{ const r=by[k][x].find(r=>r[4]===1 && r[5] && r[6] && dmin(r[5],r[6])>=5); return r?r[8]:null; });
-    if(f[0]==null && f[1]==null) continue; if(f[0]==null) eF++; else if(f[1]==null) oF++; else if(f[1]<f[0]) eF++; else if(f[0]<f[1]) oF++; }
-  // tahmin hatası: duraktan 30 dk önce elde olan bilgiyle tahmin
-  const act={}; for(const r of [...j.arch.old,...aNew]) if(!r[5] && r[3] && inWin.has(r[0]+"|"+r[1]+"|"+r[2])) act[r[0]+"|"+r[1]+"|"+r[2]]=[r[3],r[4]];
-  const err=[[],[]];
-  for(const [key,[a,s]] of Object.entries(act)){ const [tn,svc,idx]=key.split("|"), k=tn+"|"+svc; if(!s) continue;
-    const near=[...by[k][0],...by[k][1]].filter(r=>r[3]===+idx && r[4]===1 && r[5]).pop(); if(!near) continue;
-    const t0=near[8]+dmin(a,near[5])*60000-30*60000;
-    for(const x of [0,1]){ const last=by[k][x].filter(r=>r[8]<=t0 && r[4]===1 && r[5] && r[6]).pop(); err[x].push(Math.abs(dmin(a,s)-(last?Math.max(0,dmin(last[5],last[6])):0))); } }
-  const hrs=Math.max(1/60,(to-ph.start)/3600000), L={}; for(const r of loadRows||[]) L[r.m]=r; const mk=({1:"exp",2:"hyb",3:"h3"})[m];
-  return { both:both.length, nS, cov:[nS?rO/nS:null, nS?rE/nS:null], det:[oF,eF], err:[avg(err[0]),avg(err[1])], nErr:err[1].length,
-    load:[L.old?L.old.n/hrs:0, L[mk]?L[mk].n/hrs:0] };
-}
-const EXP_H={
-  "Kapsama":["↑ çok olan iyi","Tarifeye göre o dönemde geçmesi gereken durakların kaçının gerçek saatini ölçtük. Yüksekse yolcuya \"tren buradan şu saatte geçti\" diyebildiğimiz durak çok demektir."],
-  "Tespit":["↑ önce gören iyi","Bir sefer 5 dk ve üzeri rötara girdiğinde bunu hangi yöntem daha önce fark etti. Değer, o yöntemin önce (ya da tek başına) gördüğü sefer sayısı. Rötar olmayan günlerde 0 kalır."],
-  "Tahmin hatası":["↓ az olan iyi","Bir duraktan 30 dk önce elimizdeki bilgiyle \"tren şu saatte gelir\" deseydik, gerçek varıştan ortalama kaç dk sapardık. Bekleyen yolcu için asıl önemli ölçüt bu."],
-  "Yük":["↓ az olan iyi","Saatte TCDD'ye kaç sorgu attık (hedef: eskinin en fazla 1,2 katı). Fazla sorgu engellenme riskini artırır. Toplayıcı her başlayışta trenlerin yerini bulmak için kısa bir yoğun tarama yapar; ilk saatlerde yüksek görünür."]};
-function expTable(M, name, targets, tid){
-  const P=v=>v==null?"–":Math.round(v*100)+"%", D=v=>v==null?"–":v.toFixed(1)+" dk", Y=b=>b==null?"–":b?'<span class="ok-y">✓</span>':'<span class="ok-n">✗</span>', esc=t=>t.replace(/"/g,"&quot;");
-  const rows=[
-    ["Kapsama", P(M.cov[0]), P(M.cov[1]), "≥ %85", M.cov[1]==null?null:M.cov[1]>=.85],
-    ["Tespit", `${M.det[0]} kez`, `${M.det[1]} kez`, "≥ eski", M.det[0]+M.det[1]===0?null:M.det[1]>=M.det[0]],
-    ["Tahmin hatası", D(M.err[0]), D(M.err[1]), "≤ eski", M.err[0]==null||M.err[1]==null?null:M.err[1]<=M.err[0]],
-    ["Yük", `${Math.round(M.load[0])}/sa`, `${Math.round(M.load[1])}/sa`, "≤ 1,2×", M.load[0]?M.load[1]<=1.2*M.load[0]:null]];
-  return `<div style="overflow-x:auto"><table class="dtab xt"><tr><th>Ölçüt</th><th class="n">Eski</th><th class="n">${name}</th>${targets?'<th class="n">Hedef</th><th class="n"></th>':""}</tr>${rows.map((r,k)=>`<tr class="xr" data-k="${tid}${k}" title="${esc(EXP_H[r[0]][0]+" · "+EXP_H[r[0]][1])}"><td>${r[0]} <span class="xi">${EXP_H[r[0]][0][0]}ⓘ</span></td><td class="n">${r[1]}</td><td class="n">${r[2]}</td>${targets?`<td class="n sub">${r[3]}</td><td class="n">${Y(r[4])}</td>`:""}</tr><tr class="xe" data-k="${tid}${k}" hidden><td colspan="5"><b>${EXP_H[r[0]][0]}.</b> ${EXP_H[r[0]][1]}</td></tr>`).join("")}</table></div>
-    <div class="sub" style="margin-top:6px">${M.both} sefer iki yöntemle de izlendi; kapsama ${M.nS} durak üzerinden.${M.nErr?` Tahmin hatası ${M.nErr} durak üzerinden.`:""}</div>`;
-}
-function renderExp(){
-  const j=EXP; if(!j) return;
-  const f=t=>new Date(t).toLocaleString("tr-TR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
-  if(!j.ev || !j.ev.start){ $("expHead").textContent="Deney henüz başlamadı."; $("expTable").innerHTML=""; return; }
-  let html="";
-  const END=j.h3.end, done=END && j.now>=END;
-  if(j.h3.start){
-    const days=Math.round((END-j.h3.start)/86400000), day=Math.min(days, Math.floor((Math.min(j.now,END)-j.h3.start)/86400000)+1);
-    $("expHead").innerHTML = !done ? `Deney 3: gün <b>${day} / ${days}</b> · ${f(j.h3.start)} → ${f(END)}` : `Deney bitti (${f(END)})${j.choice?` · seçim: <b>${{old:"eski yöntem",hybrid:"deney 3 yöntemi",event:"olay listesi"}[j.choice]}</b>`:" · seçim bekleniyor"}`;
-    $("expBar").style.width = Math.min(100,(Math.min(j.now,END)-j.h3.start)/(END-j.h3.start)*100)+"%";
-    html += `<div class="xh">Deney 3 · olay listesi + ara kontrol <span class="sub">· karar bu tabloya göre</span></div>` + expTable(expMetrics(j,3,j.h3,j.load.h3),"Deney 3",true,"t");
-  } else {
-    $("expHead").textContent="Deney 3, toplayıcısının ilk sonucuyla başlayacak (bitiş 10 Aralık 23:47)."; $("expBar").style.width="0";
-  }
-  if(j.hyb.start) html += `<div class="xh" style="margin-top:16px">Deney 2 · hibrit, teyitli <span class="sub">· ${f(j.hyb.start)} → ${f(Math.min(j.now,j.hyb.end))}${j.h3.start?" · kapandı":""}</span></div>` + expTable(expMetrics(j,2,j.hyb,j.load.hyb),"Deney 2",false,"h");
-  html += `<div class="xh" style="margin-top:16px">Deney 1 · olay listesi <span class="sub">· ${f(j.ev.start)} → ${f(Math.min(j.now,j.ev.end))} · kapandı</span></div>` + expTable(expMetrics(j,1,j.ev,j.load.ev),"Deney 1",false,"e");
-  $("expTable").innerHTML = html;
-}
-$("expTable").addEventListener("click",e=>{ const r=e.target.closest(".xr"); if(!r) return; const x=$("expTable").querySelector(`.xe[data-k="${r.dataset.k}"]`); x.hidden=!x.hidden; });
-$("expSee").onclick=()=>{ document.querySelector('#tabs button[data-t="health"]').click(); setTimeout(()=>$("expPanel").scrollIntoView({behavior:"smooth"}),300); };
-document.querySelectorAll("#expAlarm [data-choice]").forEach(b=>b.onclick=async()=>{
-  const c=b.dataset.choice; if(!confirm(c==="hybrid"?"Deney 3 yöntemi seçilsin mi? (Geçişi ayrıca uygulayacağız.)":"Eski yöntemde kalınsın mı?")) return;
-  const r=await fetch("/api/exp",{method:"POST",headers:{...authH(),"content-type":"application/json"},body:JSON.stringify({choice:c})}).catch(()=>null);
-  if(r && r.ok){ $("expAlarm").hidden=true; loadExp(); } });
-
-// ---- olay listesi (gölge) ----
-async function loadShadow(){
-  const r=await fetch("/api/shadow",{headers:authH(),cache:"no-store"}).catch(()=>null);
-  if(!r || !r.ok){ $("shKpi").innerHTML=`<div class="empty">Gölge verisi alınamadı</div>`; return; }
-  const j=await r.json(), E=j.events, by=c=>E.filter(e=>e[5]===c).length, known=E.filter(e=>e[5]!=="bilinmiyor").length;
-  const pct=n=>known?Math.round(n/known*100)+"%":"–";
-  const k=(l,v,d)=>`<div class="card kpi"><div class="k">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
-  $("shKpi").innerHTML = k("Planlanan olay",E.length,`${known} tanesi ölçümle karşılaştırılabildi`)+k("İsabet",pct(by("isabet")),"geçişten 1–15 dk önce")
-    +k("Erken",pct(by("erken")),"15 dk'dan önce · ikinci sorgu gerekirdi")+k("Kaçan",pct(by("kaçan")),"geçişten sonra sorulurdu");
-  const P=Object.fromEntries(j.planned.map(x=>[x.h,x.n])), A=Object.fromEntries(j.actual.map(x=>[x.h,x.n]));
-  const hNow=new Date(j.now+3*3600000).getUTCHours(), hours=[...Array(24)].map((_,i)=>(hNow+1+i)%24), mx=Math.max(5,...hours.map(h=>Math.max(P[h]||0,A[h]||0)));
-  $("shLoad").innerHTML=`<div style="display:flex;gap:3px;align-items:flex-end;height:90px">${hours.map(h=>`<div style="flex:1;display:flex;gap:1px;align-items:flex-end;height:100%" title="${String(h).padStart(2,"0")}:00 · eski ${A[h]||0} · olay ${P[h]||0}">
-    <i style="flex:1;height:${(A[h]||0)/mx*100}%;background:var(--bar);border-radius:2px 2px 0 0"></i><i style="flex:1;height:${(P[h]||0)/mx*100}%;background:#9db8e8;border-radius:2px 2px 0 0"></i></div>`).join("")}</div>
-    <div style="display:flex;justify-content:space-between" class="sub"><span>${String(hours[0]).padStart(2,"0")}:00</span><span>şimdi</span></div>
-    <div class="sub">Toplam: eski ${hours.reduce((a,h)=>a+(A[h]||0),0)} sorgu · olay listesi ${hours.reduce((a,h)=>a+(P[h]||0),0)} olay</div>`;
-  const nm=no=>{ const c=CATALOG.find(x=>x.no===no); return c?`${c.name} <span class="sub">${esc(c.from)} → ${esc(c.to)}</span>`:no; };
-  const st=(no,i)=>{ const c=CATALOG.find(x=>x.no===no); return c&&c.st?c.st[i]:"#"+i; };
-  const miss=E.filter(e=>e[5]==="kaçan").slice(-15).reverse();
-  $("shMiss").innerHTML = miss.length ? `<table class="dtab"><tr><th>Tren</th><th>İstasyon</th><th class="n">Plan</th><th class="n">Gerçek geçiş</th><th class="n">Fark</th><th class="n">Bilinen rötar</th></tr>${miss.map(e=>`<tr><td>${nm(e[0])}</td><td>${esc(st(e[0],e[2]))}</td><td class="n">${new Date(e[3]+3*3600000).toISOString().slice(11,16)}</td><td class="n">${e[8]||"–"}</td><td class="n">${e[4]} dk</td><td class="n">+${e[6]} dk</td></tr>`).join("")}</table>`
-    : `<div class="empty">Kaçan olay yok${known?"":" (henüz karşılaştırılacak ölçüm yok)"}</div>`;
-}
 
 // ---- sitede gösterim anahtarları ----
 const PKEY="peronda_preview";

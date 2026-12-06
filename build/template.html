@@ -81,6 +81,11 @@
   .lgrp{grid-column:1 / -1;display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:600;color:var(--ink);margin:6px 2px -2px}
   .lgrp:first-child{margin-top:0}
   .lgrp span{color:var(--mute);font-weight:400}
+  .lgrp .tseg{margin-left:auto;display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;font-weight:400}
+  .tseg button{border:0;border-radius:999px;padding:4px 11px;font:inherit;font-size:13px;background:transparent;color:var(--mute);cursor:pointer}
+  .tseg button.on{background:var(--ink);color:var(--card)}
+  .tseg button span{margin-left:4px;opacity:.75;color:inherit}
+  .ttag{font-size:11px;font-weight:500;padding:1px 6px;border-radius:6px;margin-left:6px;vertical-align:2px;background:color-mix(in srgb,var(--mute) 14%,transparent);color:var(--mute)}
   .mapslot{display:flex;min-height:0;flex:1 1 auto}
   .nextstops{flex:none;margin-top:10px;padding:10px 14px;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
   .nextstops::-webkit-scrollbar{display:none}
@@ -422,10 +427,14 @@ function nextDeparture(T){ const {ymd,min}=trNow();
 const qI=$("q"), tlist=$("tlist");
 const soonTxt = m => { m=Math.max(0,Math.round(m)); return m<60 ? `${m} dk` : m<180 ? `${Math.floor(m/60)} sa ${m%60} dk` : `${Math.round(m/60)} sa`; };
 let hoverSlug=null;
+// Tren türü filtresi (TCDD'nin ayrımı): Tümü / Anahat / YHT. Seçim tarayıcıda hatırlanır; arama filtreden bağımsızdır.
+let TUR = (()=>{ try{ const v=localStorage.getItem("pr_tur"); return v==="anahat"||v==="yht" ? v : "all"; }catch(e){ return "all"; } })();
+const turOk = T => TUR==="all" || T.type===TUR;
 function renderList(){
   const q=norm(qI.value).trim(), words=q.split(/\s+/).filter(Boolean);
   const items=TRAINS.map(T=>{
     if(words.length && !words.every(w=>T.search.includes(w))) return null;
+    if(!words.length && !turOk(T)) return null;
     const run=servicesFor(T);
     let hit="";
     if(words.length){ const s=T.st.find(s=>words.some(w=>norm(s.name).includes(w)) && s!==T.st[0] && s!==T.st[T.st.length-1]);
@@ -433,18 +442,22 @@ function renderList(){
     return {T,run,hit,nd: run.length?null:nextDeparture(T)};
   }).filter(Boolean).sort((a,b)=>(b.run.length>0)-(a.run.length>0) || (a.nd&&b.nd ? a.nd.inMin-b.nd.inMin : 0));
   const nRun = items.filter(x=>x.run.length).length, nLater = items.length - nRun;
-  const head = (i, running) => i===0 && running ? `<div class="lgrp">Yolda <span>${nRun}</span></div>`
-    : (!running && i===nRun) ? `<div class="lgrp">Daha sonra kalkacaklar <span>${nLater}</span></div>` : "";
+  // filtre düğmeleri: o an yoldaki sefer sayılarıyla; aramada filtre uygulanmaz, düğmeler de gizlenir
+  const runN = k => TRAINS.filter(T=>(k==="all"||T.type===k) && servicesFor(T).length).length;
+  const seg = words.length ? "" : `<span class="tseg" role="group" aria-label="Tren türü">${[["all","Tümü"],["anahat","Anahat"],["yht","YHT"]].map(([k,l])=>`<button type="button" data-tur="${k}" class="${TUR===k?"on":""}" aria-pressed="${TUR===k}">${l}<span>${runN(k)}</span></button>`).join("")}</span>`;
+  const head = (i, running) => i===0 && running ? `<div class="lgrp">Yolda <span>${nRun}</span>${seg}</div>`
+    : (!running && i===nRun) ? `<div class="lgrp">Daha sonra kalkacaklar <span>${nLater}</span>${i===0?seg:""}</div>` : "";
   tlist.innerHTML = items.length ? items.map(({T,run,hit,nd},idx)=> head(idx, run.length>0) + (()=>{
     const r=run[0], liveOn = run.some(s=>s.live);
     const badge = r ? `<span class="badge ${liveOn?"live":"run"}" title="${liveOn?"TCDD'den alınan canlı konum":"Canlı veri yok; tarifeye göre tahmini konum"}">${liveOn?"Canlı":"Tahmini"}${run.length>1?" ×"+run.length:""}</span>` : `<span class="badge">${soonTxt(nd.inMin)} sonra kalkıyor</span>`;
     const meta = r ? `<span>${r.atStation? short(r.T.st[r.atIdx].name) : short(r.T.st[r.atIdx].name)+" → "+short(r.T.st[Math.min(r.nextIdx,r.T.st.length-1)].name)}</span><span>%${Math.round(r.pct*100)}${delayChip(r)}</span>`
                    : `<span>Kalkış ${T.stops[0].d} · varış ${T.stops[T.stops.length-1].a}</span><span>${daysText(T)}</span>`;
     const sel = popKey && popKey.startsWith(T.slug+"|");
-    return `<button class="titem${sel?" sel":""}" data-slug="${T.slug}"><div class="top"><span class="nm"><span class="ldot" style="background:${LINE_COLOR[T.line]}"></span>${T.name}</span>${badge}</div>
+    return `<button class="titem${sel?" sel":""}" data-slug="${T.slug}"><div class="top"><span class="nm"><span class="ldot" style="background:${LINE_COLOR[T.line]}"></span>${T.name}${TUR==="all"?`<span class="ttag">${T.type==="yht"?"YHT":"Anahat"}</span>`:""}</span>${badge}</div>
       <div class="rt">${T.from} → ${T.to}</div>${r?`<div class="mini"><i style="width:${r.pct*100}%"></i></div>`:""}
       <div class="meta">${meta}</div>${hit?`<div class="hit">${hit}</div>`:""}${histLine(T)}</button>`;
-  })()).join("") : `<div class="empty">Sonuç bulunamadı.</div>`;
+  })()).join("") : `<div class="lgrp">${words.length?"":`Yolda <span>0</span>${seg}`}</div><div class="empty">${words.length?"Sonuç bulunamadı.":"Bu türde tren yok."}</div>`;
+  tlist.querySelectorAll(".tseg button").forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); TUR=b.dataset.tur; try{ localStorage.setItem("pr_tur",TUR); }catch(_){} render(); }; });
   tlist.querySelectorAll(".titem").forEach(b=>{ b.onclick=()=>{ location.hash="tren-"+b.dataset.slug; };
     b.onmouseenter=()=>{ hoverSlug=b.dataset.slug; renderOverview(); }; b.onmouseleave=()=>{ hoverSlug=null; renderOverview(); }; });
 }
@@ -828,15 +841,15 @@ let ONLY_RUN = (()=>{ try{ return localStorage.getItem("vg_onlyrun")!=="0"; }cat
 function renderOverview(){
   ovMarks.innerHTML=""; ovDoneG.innerHTML="";
   const all=[];
-  TRAINS.forEach(T=>servicesFor(T).forEach(S=>all.push(S)));
+  TRAINS.forEach(T=>{ if(KIOSK || turOk(T)) servicesFor(T).forEach(S=>all.push(S)); });
   const active=new Set(all.map(S=>S.T.line)), hide = ONLY_RUN && active.size>0 && !KIOSK;
   $("onlyRun").classList.toggle("on", ONLY_RUN);
-  const tracked=new Set(TRAINS.map(T=>T.line));
+  const tracked=new Set(TRAINS.map(T=>T.line)), inTur=new Set(TRAINS.filter(T=>KIOSK||turOk(T)).map(T=>T.line));
   const hT=hoverSlug && TRAINS.find(T=>T.slug===hoverSlug), hoverLine=hT && hT.line;
   for(const id in ovBase){ const on=active.has(id), b=ovBase[id];
     b.style.display = (!tracked.has(id) || (!on && hide)) ? "none" : "";
     b.setAttribute("stroke", on ? LINE_COLOR[id] : "var(--idle)");
-    b.setAttribute("opacity", on ? .3 : 1); b.setAttribute("stroke-width", on ? 4 : 2.5);
+    b.setAttribute("opacity", on ? .3 : inTur.has(id) ? 1 : .25); b.setAttribute("stroke-width", on ? 4 : 2.5);
     if(hoverLine){ if(id===hoverLine){ b.setAttribute("opacity",.55); b.setAttribute("stroke-width",6); } else b.setAttribute("opacity", on ? .12 : .35); } }
   // gidilen kısım koyu
   all.forEach(S=>{ const T=S.T, hv=T.slug===hoverSlug;
