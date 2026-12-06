@@ -4437,5 +4437,221 @@
     "d": null
    }
   ]
+ },
+ {
+  "slug": "ankara-karaman-yht-sabah",
+  "no": "81271",
+  "name": "Ankara–Karaman YHT",
+  "line": "ankara-karaman-yht",
+  "dir": 1,
+  "wd": null,
+  "from": "Ankara Gar",
+  "to": "Karaman",
+  "stops": [
+   {
+    "tcdd": "ANKARA GAR",
+    "name": "Ankara Gar",
+    "a": null,
+    "d": "06:10"
+   },
+   {
+    "tcdd": "ERYAMAN YHT",
+    "name": "Eryaman",
+    "a": "06:22",
+    "d": "06:24"
+   },
+   {
+    "tcdd": "POLATLI YHT",
+    "name": "Polatlı",
+    "a": "06:45",
+    "d": "06:46"
+   },
+   {
+    "tcdd": "SELÇUKLU YHT (KONYA)",
+    "name": "Selçuklu (Konya)",
+    "a": "08:19",
+    "d": "08:23"
+   },
+   {
+    "tcdd": "KONYA",
+    "name": "Konya",
+    "a": "08:27",
+    "d": "08:37"
+   },
+   {
+    "tcdd": "ÇUMRA",
+    "name": "Çumra",
+    "a": "08:54",
+    "d": "08:55"
+   },
+   {
+    "tcdd": "KARAMAN",
+    "name": "Karaman",
+    "a": "09:17",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "ankara-karaman-yht-ogleden-sonra",
+  "no": "81273",
+  "name": "Ankara–Karaman YHT",
+  "line": "ankara-karaman-yht",
+  "dir": 1,
+  "wd": null,
+  "from": "Ankara Gar",
+  "to": "Karaman",
+  "stops": [
+   {
+    "tcdd": "ANKARA GAR",
+    "name": "Ankara Gar",
+    "a": null,
+    "d": "15:30"
+   },
+   {
+    "tcdd": "ERYAMAN YHT",
+    "name": "Eryaman",
+    "a": "15:42",
+    "d": "15:44"
+   },
+   {
+    "tcdd": "POLATLI YHT",
+    "name": "Polatlı",
+    "a": "16:05",
+    "d": "16:06"
+   },
+   {
+    "tcdd": "SELÇUKLU YHT (KONYA)",
+    "name": "Selçuklu (Konya)",
+    "a": "17:39",
+    "d": "17:43"
+   },
+   {
+    "tcdd": "KONYA",
+    "name": "Konya",
+    "a": "17:47",
+    "d": "17:57"
+   },
+   {
+    "tcdd": "ÇUMRA",
+    "name": "Çumra",
+    "a": "18:14",
+    "d": "18:15"
+   },
+   {
+    "tcdd": "KARAMAN",
+    "name": "Karaman",
+    "a": "18:37",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "karaman-ankara-yht-sabah",
+  "no": "81270",
+  "name": "Ankara–Karaman YHT",
+  "line": "ankara-karaman-yht",
+  "dir": -1,
+  "wd": null,
+  "from": "Karaman",
+  "to": "Ankara Gar",
+  "stops": [
+   {
+    "tcdd": "KARAMAN",
+    "name": "Karaman",
+    "a": null,
+    "d": "10:50"
+   },
+   {
+    "tcdd": "ÇUMRA",
+    "name": "Çumra",
+    "a": "11:11",
+    "d": "11:12"
+   },
+   {
+    "tcdd": "KONYA",
+    "name": "Konya",
+    "a": "11:29",
+    "d": "11:39"
+   },
+   {
+    "tcdd": "SELÇUKLU YHT (KONYA)",
+    "name": "Selçuklu (Konya)",
+    "a": "11:44",
+    "d": "11:48"
+   },
+   {
+    "tcdd": "POLATLI YHT",
+    "name": "Polatlı",
+    "a": "13:18",
+    "d": "13:19"
+   },
+   {
+    "tcdd": "ERYAMAN YHT",
+    "name": "Eryaman",
+    "a": "13:41",
+    "d": "13:43"
+   },
+   {
+    "tcdd": "ANKARA GAR",
+    "name": "Ankara Gar",
+    "a": "13:55",
+    "d": null
+   }
+  ]
+ },
+ {
+  "slug": "karaman-ankara-yht-aksam",
+  "no": "81272",
+  "name": "Ankara–Karaman YHT",
+  "line": "ankara-karaman-yht",
+  "dir": -1,
+  "wd": null,
+  "from": "Karaman",
+  "to": "Ankara Gar",
+  "stops": [
+   {
+    "tcdd": "KARAMAN",
+    "name": "Karaman",
+    "a": null,
+    "d": "20:05"
+   },
+   {
+    "tcdd": "ÇUMRA",
+    "name": "Çumra",
+    "a": "20:26",
+    "d": "20:27"
+   },
+   {
+    "tcdd": "KONYA",
+    "name": "Konya",
+    "a": "20:44",
+    "d": "20:53"
+   },
+   {
+    "tcdd": "SELÇUKLU YHT (KONYA)",
+    "name": "Selçuklu (Konya)",
+    "a": "20:58",
+    "d": "21:02"
+   },
+   {
+    "tcdd": "POLATLI YHT",
+    "name": "Polatlı",
+    "a": "22:32",
+    "d": "22:33"
+   },
+   {
+    "tcdd": "ERYAMAN YHT",
+    "name": "Eryaman",
+    "a": "22:55",
+    "d": "22:57"
+   },
+   {
+    "tcdd": "ANKARA GAR",
+    "name": "Ankara Gar",
+    "a": "23:09",
+    "d": null
+   }
+  ]
  }
 ]
