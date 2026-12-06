@@ -32,8 +32,9 @@ export function planEvents(T, service, s, nowMs = Date.now(), k = NEXT_K) {
 
 // ---- Hibrit olay listesi (deneyin 2. aşaması) ----
 export const MID_GAP = 30;          // sıradaki sorgu bundan uzaksa arada bir ara kontrol yapılır
-// TCDD formunun hiç kabul etmediği duraklar (5 Aralık kayıtlarında 24 saatte tek başarılı sorgu yok); tur içinde yenileri eklenir
-export const BAD_STATIONS = new Set(["KOCATEPE", "DİLEK", "GEYİK", "İHSANLI", "KAYACIK", "TÜRKMENTEPE", "CANDOĞAN"]);
+// TCDD'den hiç bilgi gelmeyen duraklar (formu kabul etmiyor ya da hep "-"); tur içinde yenileri eklenir
+export const BAD_STATIONS = new Set(["KOCATEPE", "DİLEK", "GEYİK", "İHSANLI", "KAYACIK", "TÜRKMENTEPE", "CANDOĞAN",
+  "İNAY", "DEMİRLİKUYU"]);   // bu ikisi saat yerine hep "-" veriyor (4–6 Aralık kayıtları)
 export const nextOpen = (T, service, i) => { for (; i <= T.LAST; i++) if (!blindDay(T, service, passDate(T, service, i)) && !BAD_STATIONS.has(T.stops[i].tcdd)) return i; return null; };
 // istasyon i için kontrol saatleri: tarifeye göre (tren rötarı kapatmış olabilir) ve bilinen rötar kadar kaydırılmış
 export function stationChecks(T, service, i, delay) {

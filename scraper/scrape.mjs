@@ -144,9 +144,17 @@ function makeQuery(browser, T) {
     }
     const rowTime = (row[3].match(/\d{1,2}:\d{2}/) || [""])[0].padStart(5, "0");
     // TCDD'nin "Kalkış/Varış Saati" sütunu bazen varışı bazen kalkışı gösteriyor: ikisinden biri tutuyorsa satır doğru
-    const okTimes = [schedAt(T, i), T.stops[i].a, T.stops[i].d].filter(Boolean);
+    const okTimes = [schedAt(T, i), T.stops[i].a, T.stops[i].d, T.stops[i].alt].filter(Boolean);
     if (!okTimes.includes(rowTime)) { log(`    ${T.no}@${T.stops[i].tcdd}: tutarsız satır ${rowTime}`); return { kind: "unknown" }; }
     let c = classify(row[4]);
+    // Hat sonu dönüşü (Gonçalı, Gümüşgün): satır durağa öbür geçişi gösteriyorsa saati bizim geçişe kaydır.
+    // Öbür geçiş daha erkense "GİTTİ" yalnızca o geçişi anlatır, bizim geçiş için bilgi değildir.
+    const alt = T.stops[i].alt;
+    if (alt && rowTime === alt && ![schedAt(T, i), T.stops[i].a, T.stops[i].d].includes(alt)) {
+      let off = toMin(alt) - toMin(schedAt(T, i)); if (off > 720) off -= 1440; if (off < -720) off += 1440;
+      if (c.time) c = { ...c, time: fmtMin(toMin(c.time) - off) };
+      else if (c.kind === "passed" && off < 0) { log(`    ${T.no}@${T.stops[i].tcdd}: öbür (önceki) geçiş görünüyor`); return { kind: "unknown" }; }
+    }
     // "PERONA GİDİNİZ": tren peronda, kalkmak üzere. Tarifedeki saatte bekleniyor say; saati geçtiyse en az şimdiye kadar gecikmiş
     if (c.kind === "unknown" && /PERONA/i.test(String(row[4]).toLocaleUpperCase("tr-TR"))) {
       const sch = schedAt(T, i), late = ago(sch);
@@ -380,7 +388,15 @@ async function runEvents(browser) {
       log(`[deney3] ${T.no} ${T.name} [${x.service}] ${T.stops[i].tcdd} (rötar ${x.delay})`);
       const okBefore = runOk, r = await query(i); x.q++;
       const sch = schedAt(T, i), obs = [], now2 = Date.now();
-      const skipAhead = () => { x.checks = []; x.target = nextOpen(T, x.service, i + 1); x.due = x.target == null ? (i >= T.LAST ? now2 + 10 * 60000 : Infinity) : now2; if (x.target == null && i >= T.LAST) x.target = i; };
+      // burada bilgi yok: sıradaki durağı TARİFEDEKİ saatinde sor (hemen sormak zinciri son durağa kadar atlatıyordu);
+      // son durak varıştan önce sorulmaz, varıştan 3 saat sonra hâlâ bilgi yoksa bırakılır
+      const skipAhead = () => {
+        const n = i < T.LAST ? nextOpen(T, x.service, i + 1) : null;
+        if (n != null) { toStation(x, i + 1, now2); return; }
+        const arr = stationChecks(T, x.service, T.LAST, x.delay).at(-1) + (LEAD_MIN + 5) * 60000;
+        if (now2 > arr + 3 * 3600e3) { x.arrived = true; x.due = Infinity; log("  son durakta bilgi yok, sefer bırakıldı"); return; }
+        x.target = T.LAST; x.checks = []; x.due = Math.max(now2 + 10 * 60000, arr);
+      };
       if (r.kind === "expected" && r.time) {
         x.empty = 0; x.err = 0; x.e[i] = r.time; x.delay = Math.max(0, delayFrom(r.time, sch));
         if (i > x.next) { for (let k = x.next; k < i; k++) obs.push({ idx: k, sched: schedAt(T, k), kind: "passed", inferred: true }); x.last = i - 1; }
