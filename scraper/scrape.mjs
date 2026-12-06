@@ -41,8 +41,9 @@ let page, lastQueryAt = 0;
 const cache = new Map();   // "İSTASYON|mod" -> { trenNo: [hücreler] }
 let lastFromCache = false; // son cevap TCDD'den değil önbellekten mi geldi (sağlık kaydına TCDD sorgusu diye yazılmaz)
 // ---- sağlık kayıtları: her TCDD sorgusunun sonucu siteye gönderilir (yönetim → Sağlık) ----
-const MODE = process.env.MODE === "event" ? "event" : "classic";   // event: 7 günlük deneydeki olay listesi yöntemi
-const RUN = (MODE === "event" ? "K" : "") + (process.env.GITHUB_RUN_NUMBER ? `#${process.env.GITHUB_RUN_NUMBER}` : (process.env.RUN_LABEL || "yerel"));
+// Varsayılan yöntem olay listesidir (4–10 Aralık deneylerinin 3. sürümü). Eski yöntem arşiv için duruyor: MODE=classic
+const MODE = process.env.MODE === "classic" ? "classic" : "event";
+const RUN = (process.env.GITHUB_RUN_NUMBER ? `#${process.env.GITHUB_RUN_NUMBER}` : (process.env.RUN_LABEL || "yerel"));
 const HEALTH = [];
 let MACHINE = null, machineSent = false;
 // Bu turun çalıştığı makine: GitHub makine tipi, IP, Cloudflare'in gördüğü bölge, işlemci, bellek
@@ -201,7 +202,7 @@ async function chainNext() {
   const token = process.env.GH_TOKEN, repo = process.env.GITHUB_REPOSITORY;
   if (!token || !repo) return false;
   try {
-    const r = await fetch(`${process.env.GITHUB_API_URL || "https://api.github.com"}/repos/${repo}/actions/workflows/${process.env.WORKFLOW_FILE || "olay.yml"}/dispatches`, { method: "POST",
+    const r = await fetch(`${process.env.GITHUB_API_URL || "https://api.github.com"}/repos/${repo}/actions/workflows/${process.env.WORKFLOW_FILE || "collect.yml"}/dispatches`, { method: "POST",
       headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "content-type": "application/json" },
       body: JSON.stringify({ ref: process.env.GITHUB_REF_NAME || "main", inputs: { hop: "0", runner: process.env.RUNNER_LABEL || RUNNERS[0] } }) });
     log(`sonraki tur istendi: ${r.status}`); return r.status === 204;
@@ -295,32 +296,28 @@ async function check(browser, { T, service, elapsed, delay }) {
 }
 
 // =====================================================================================================
-// OLAY LİSTESİ YÖNTEMİ (7 günlük deney, MODE=event). Siteyi beslemez: sonuçlar /api/exp'e gider.
+// OLAY LİSTESİ YÖNTEMİ (varsayılan). Sonuçlar siteye canlı durum olarak gider (/api/push).
+// 4–10 Aralık 2026'da eski yöntemle yan yana denendi (deney 1–3); deney 3 sürümü kalıcı oldu.
 // Her tren için sıradaki istasyon varışı bir olaydır; varıştan biraz önce (planEvents) o istasyon sorgulanır.
 //   beklenen saat  -> uzaksa o saatin 5 dk öncesine yeniden kur; yakınsa sıradaki istasyona geç
 //   geçti / yok    -> olay kaçmış: sıradaki istasyonu hemen sor (bir adım ileri)
 //   hata           -> 2 dk sonra aynı yeri tekrar dene
 //   arka arkaya 2 boş sonuç -> tarife + son rötarla ilerle, sıradaki doğal olayı bekle
 // =====================================================================================================
-async function expApi(method, body) {
-  if (DRY || !SITE || !SECRET) return null;
-  try {
-    const r = await fetch(SITE + "/api/exp" + (method === "GET" ? "?state=1&v=h3" : ""), { method, headers: { "content-type": "application/json", "x-push-secret": SECRET }, body: body ? JSON.stringify({ ...body, v: "h3" }) : undefined });
-    return r.ok ? await r.json() : null;
-  } catch (e) { log("  deney sunucusuna ulaşılamadı:", e.message); return null; }
-}
 async function runEvents(browser) {
   const ES = new Map();                       // "trenNo|sefer" -> durum
-  let info = await expApi("GET");
-  if (info && info.active === false) { log("deney bitmiş ya da kapalı; çıkılıyor"); health(true, { st: "(deney kapalı)" }); return; }
-  for (const [k, v] of Object.entries(info?.trains || {})) ES.set(k, { saved: v });
+  for (const [k, v] of Object.entries(await previousStatus())) ES.set(k, { saved: v });   // sitedeki son durumlar (önceki turdan)
   let refreshedAt = 0, services = [];
   const pushExp = async (x, extra) => {
+    const nx = x.next > x.T.LAST ? null : x.next;
     const s = { trainNo: x.T.no, slug: x.T.slug, service: x.service, updatedAt: new Date().toISOString(), ok: true,
-      lastPassedIdx: x.last, nextIdx: x.next > x.T.LAST ? null : x.next, nextExpected: x.e[x.next] || null,
-      delayMin: x.delay, lastDelay: x.delay, arrived: !!x.arrived, queries: x.q, obs: extra };
-    const r = await expApi("POST", { statuses: [s] });
-    if (r && r.active === false) { log("deney süresi doldu"); ended = true; return false; }
+      lastPassedIdx: x.last, nextIdx: nx, lastPassed: x.last != null ? x.T.stops[x.last].tcdd : null, next: nx != null ? x.T.stops[nx].tcdd : null,
+      nextExpected: x.e[x.next] || null, delayMin: x.delay, lastDelay: x.delay, arrived: !!x.arrived, queries: x.q, obs: extra };
+    if (DRY || !SITE || !SECRET) return true;
+    try {
+      const res = await fetch(SITE + "/api/push", { method: "POST", headers: { "content-type": "application/json", "x-push-secret": SECRET }, body: JSON.stringify({ statuses: [s] }) });
+      if (!res.ok) health(false, { tr: `${x.T.no} ${x.T.name}`, st: "(siteye gönderim)", err: `HTTP ${res.status}` });
+    } catch (e) { log("  siteye gönderilemedi:", e.message); health(false, { tr: `${x.T.no} ${x.T.name}`, st: "(siteye gönderim)", err: e.message }); }
     return true;
   };
   // sıradaki açık istasyona geç: önce tarifeye göre, rötar varsa bir de rötar kadar kaydırılmış saatte bak
@@ -336,9 +333,9 @@ async function runEvents(browser) {
   const midOr = (now, t) => (t - now > MID_GAP * 60000 ? now + (t - now) / 2 : t);
   const stErr = {};                            // bu turda durağa özgü hata sayısı (makine engeliyle karışmasın diye yalnızca başka sorgular çalışırken sayılır)
   const replan = (x, now) => toStation(x, x.next, now);
-  let ended = false;                          // deney bitti ya da makine değişti: zincirleme yok
-  log("deney 3 (olay listesi + ara kontrol) başladı");
-  health(true, { st: "(tur başladı)", tr: `deney 3 · ${MACHINE?.label || "?"}${HOP ? " · değişim " + HOP : ""}` }); await flushHealth();
+  let ended = false;                          // makine değişti: zincirleme yok (yeni makine turu devralır)
+  log("olay listesi yöntemi başladı");
+  health(true, { st: "(tur başladı)", tr: `olay listesi · ${MACHINE?.label || "?"}${HOP ? " · değişim " + HOP : ""}` }); await flushHealth();
   while (Date.now() < deadline) {
     // makine engelli mi? Döngü başında bakılır: yer bulma başarısız olunca aşağıdaki "continue" kontrolü atlıyordu
     await flushHealth();
@@ -349,14 +346,14 @@ async function runEvents(browser) {
       ended = !!next; break;
     }
     const now = Date.now();
-    if (now - refreshedAt > 5 * 60000) {        // aktif seferler ve deneyin hâlâ sürdüğü 5 dk'da bir yenilenir
+    if (now - refreshedAt > 5 * 60000) {        // aktif seferler ve yönetimde açık trenler 5 dk'da bir yenilenir
       refreshedAt = now;
-      const st = await expApi("GET"); if (st && st.active === false) { log("deney süresi doldu; çıkılıyor"); health(true, { st: "(deney bitti)" }); ended = true; break; }
-      services = activeServices(new Date(), Object.fromEntries([...ES].map(([k, v]) => [k, { arrived: v.arrived }])));
+      const en = await enabledSlugs();
+      services = activeServices(new Date(), Object.fromEntries([...ES].map(([k, v]) => [k, { arrived: v.arrived }]))).filter(x => !en || en.has(x.T.slug));
       for (const sv of services) {
         const key = `${sv.T.no}|${sv.service}`, cur = ES.get(key);
         if (cur && cur.T) continue;
-        const sv0 = cur?.saved;                  // sunucudaki son deney durumu (önceki turdan)
+        const sv0 = cur?.saved;                  // sitedeki son durum (önceki turdan)
         const x = { T: sv.T, service: sv.service, e: {}, q: 0, empty: 0, err: 0, arrived: !!sv0?.arrived,
           last: Number.isInteger(sv0?.lastPassedIdx) ? sv0.lastPassedIdx : null,
           next: Number.isInteger(sv0?.nextIdx) ? sv0.nextIdx : null, delay: Number.isFinite(sv0?.delayMin) ? sv0.delayMin : 0,
@@ -385,7 +382,7 @@ async function runEvents(browser) {
         if (!await pushExp(x, obs)) break; replan(x, Date.now()); continue;
       }
       const i = x.target ?? x.next;
-      log(`[deney3] ${T.no} ${T.name} [${x.service}] ${T.stops[i].tcdd} (rötar ${x.delay})`);
+      log(`[olay] ${T.no} ${T.name} [${x.service}] ${T.stops[i].tcdd} (rötar ${x.delay})`);
       const okBefore = runOk, r = await query(i); x.q++;
       const sch = schedAt(T, i), obs = [], now2 = Date.now();
       // burada bilgi yok: sıradaki durağı TARİFEDEKİ saatinde sor (hemen sormak zinciri son durağa kadar atlatıyordu);
