@@ -6,6 +6,7 @@
   "line": "konya-mavi",
   "dir": 1,
   "wd": null,
+  "type": "anahat",
   "from": "İzmir (Basmane)",
   "to": "Konya",
   "stops": [
@@ -216,6 +217,7 @@
   "line": "konya-mavi",
   "dir": -1,
   "wd": null,
+  "type": "anahat",
   "from": "Konya",
   "to": "İzmir (Basmane)",
   "stops": [
@@ -426,6 +428,7 @@
   "line": "izmir-mavi",
   "dir": 1,
   "wd": null,
+  "type": "anahat",
   "from": "İzmir (Basmane)",
   "to": "Ankara Gar",
   "stops": [
@@ -594,6 +597,7 @@
   "line": "izmir-mavi",
   "dir": -1,
   "wd": null,
+  "type": "anahat",
   "from": "Ankara Gar",
   "to": "İzmir (Basmane)",
   "stops": [
@@ -762,6 +766,7 @@
   "line": "dogu",
   "dir": 1,
   "wd": null,
+  "type": "anahat",
   "from": "Ankara Gar",
   "to": "Kars",
   "stops": [
@@ -1098,6 +1103,7 @@
   "line": "dogu",
   "dir": -1,
   "wd": null,
+  "type": "anahat",
   "from": "Kars",
   "to": "Ankara Gar",
   "stops": [
@@ -1404,6 +1410,7 @@
   "line": "ankara-eks",
   "dir": 1,
   "wd": null,
+  "type": "anahat",
   "from": "Ankara Gar",
   "to": "İstanbul (Halkalı)",
   "stops": [
@@ -1512,6 +1519,7 @@
   "line": "ankara-eks",
   "dir": -1,
   "wd": null,
+  "type": "anahat",
   "from": "İstanbul (Halkalı)",
   "to": "Ankara Gar",
   "stops": [
@@ -1608,6 +1616,7 @@
   "line": "ege",
   "dir": 1,
   "wd": null,
+  "type": "anahat",
   "from": "İzmir (Basmane)",
   "to": "Eskişehir",
   "stops": [
@@ -1818,6 +1827,7 @@
   "line": "ege",
   "dir": -1,
   "wd": null,
+  "type": "anahat",
   "from": "Eskişehir",
   "to": "İzmir (Basmane)",
   "stops": [
@@ -2028,6 +2038,7 @@
   "line": "pamukkale",
   "dir": 1,
   "wd": null,
+  "type": "anahat",
   "from": "Eskişehir",
   "to": "Denizli",
   "stops": [
@@ -2190,6 +2201,7 @@
   "line": "pamukkale",
   "dir": -1,
   "wd": null,
+  "type": "anahat",
   "from": "Denizli",
   "to": "Eskişehir",
   "stops": [
@@ -2346,6 +2358,7 @@
   "line": "goller",
   "dir": 1,
   "wd": null,
+  "type": "anahat",
   "from": "İzmir (Basmane)",
   "to": "Isparta",
   "stops": [
@@ -2557,6 +2570,7 @@
   "line": "goller",
   "dir": -1,
   "wd": null,
+  "type": "anahat",
   "from": "Isparta",
   "to": "İzmir (Basmane)",
   "stops": [
@@ -2768,6 +2782,7 @@
   "line": "guller",
   "dir": 1,
   "wd": null,
+  "type": "anahat",
   "from": "İzmir (Basmane)",
   "to": "Isparta",
   "stops": [
@@ -2992,6 +3007,7 @@
   "line": "guller",
   "dir": -1,
   "wd": null,
+  "type": "anahat",
   "from": "Isparta",
   "to": "İzmir (Basmane)",
   "stops": [
@@ -3218,6 +3234,7 @@
    5,
    0
   ],
+  "type": "anahat",
   "from": "Malatya",
   "to": "Ankara Gar",
   "stops": [
@@ -3410,6 +3427,7 @@
    6,
    0
   ],
+  "type": "anahat",
   "from": "Kurtalan",
   "to": "Ankara Gar",
   "stops": [
@@ -3833,6 +3851,7 @@
    2,
    0
   ],
+  "type": "anahat",
   "from": "Ankara Gar",
   "to": "Tatvan Gar",
   "stops": [
@@ -4241,6 +4260,7 @@
   "line": "karaman-yht",
   "dir": 1,
   "wd": null,
+  "type": "yht",
   "from": "İstanbul (Halkalı)",
   "to": "Karaman",
   "stops": [
@@ -4343,6 +4363,7 @@
   "line": "karaman-yht",
   "dir": -1,
   "wd": null,
+  "type": "yht",
   "from": "Karaman",
   "to": "İstanbul (Halkalı)",
   "stops": [
@@ -4445,6 +4466,7 @@
   "line": "ankara-karaman-yht",
   "dir": 1,
   "wd": null,
+  "type": "yht",
   "from": "Ankara Gar",
   "to": "Karaman",
   "stops": [
@@ -4499,6 +4521,7 @@
   "line": "ankara-karaman-yht",
   "dir": 1,
   "wd": null,
+  "type": "yht",
   "from": "Ankara Gar",
   "to": "Karaman",
   "stops": [
@@ -4553,6 +4576,7 @@
   "line": "ankara-karaman-yht",
   "dir": -1,
   "wd": null,
+  "type": "yht",
   "from": "Karaman",
   "to": "Ankara Gar",
   "stops": [
@@ -4607,6 +4631,7 @@
   "line": "ankara-karaman-yht",
   "dir": -1,
   "wd": null,
+  "type": "yht",
   "from": "Karaman",
   "to": "Ankara Gar",
   "stops": [
