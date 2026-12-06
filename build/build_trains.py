@@ -22,8 +22,8 @@ META = [  # slug, trenNo, ad, hat, yön(+1 ileri / -1 geri)
   ("4-eylul-malatya-ankara", "52019", "4 Eylül Mavi Treni", "4-eylul", 1),
   ("guney-kurtalan-ankara", "52013", "Güney Ekspresi", "guney", 1),
   ("van-golu-ankara-tatvan", "22012", "Van Gölü Ekspresi", "van-golu", 1),
-  ("karaman-yht-istanbul-karaman", "81340", "Karaman YHT", "karaman-yht", 1),
-  ("karaman-yht-karaman-istanbul", "81341", "Karaman YHT", "karaman-yht", -1),
+  ("karaman-yht-istanbul-karaman", "81340", "İstanbul–Karaman YHT", "karaman-yht", 1),
+  ("karaman-yht-karaman-istanbul", "81341", "İstanbul–Karaman YHT", "karaman-yht", -1),
   # Ankara – Karaman YHT (TCDD e-bilet sefer detayı, 7 Aralık 2026): her yönde günde iki sefer
   ("ankara-karaman-yht-sabah", "81271", "Ankara–Karaman YHT", "ankara-karaman-yht", 1),
   ("ankara-karaman-yht-ogleden-sonra", "81273", "Ankara–Karaman YHT", "ankara-karaman-yht", 1),
