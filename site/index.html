@@ -87,9 +87,11 @@
   .tseg button{border:0;border-radius:999px;padding:4px 11px;font:inherit;font-size:13px;background:transparent;color:var(--mute);cursor:pointer}
   .tseg button.on{background:var(--ink);color:var(--card)}
   .tseg button span{margin-left:4px;opacity:.75;color:inherit}
-  #tsegTop .tseg{margin:0}
-  .lgrp .tseg{display:none}                       /* bilgisayarda filtre arama satırında */
-  @media (max-width:760px){ #tsegTop{display:none} .lgrp .tseg{display:inline-flex} }   /* telefonda "Yolda" satırında */
+  /* bilgisayarda tek satır: "Yolda N" · tür seçimi · arama; listedeki "Yolda" başlığı gizlenir */
+  .runtop{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap} .runtop span{color:var(--mute);font-weight:400;margin-left:4px}
+  #tsegTop .tseg{margin:0} #tsegTop .tseg button{padding:3px 9px;font-size:12.5px}
+  .lgrp .tseg,.lgrp.run{display:none}
+  @media (max-width:760px){ #tsegTop,#runTop{display:none} .lgrp .tseg{display:inline-flex} .lgrp.run{display:flex} }   /* telefonda "Yolda" satırında */
   .ttag{font-size:11px;font-weight:500;padding:1px 6px;border-radius:6px;margin-left:6px;vertical-align:2px;background:color-mix(in srgb,var(--mute) 14%,transparent);color:var(--mute)}
   .mapslot{display:flex;min-height:0;flex:1 1 auto}
   .nextstops{flex:none;margin-top:10px;padding:10px 14px;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
@@ -257,7 +259,7 @@
   <div id="home">
     <div class="homegrid">
       <div class="mapslot" id="homeMapSlot"></div>
-      <div class="srow"><label class="card search"><input id="q" type="search" placeholder="Tren, şehir veya istasyon ara" autocomplete="off" enterkeyhint="search"></label><span id="tsegTop"></span></div>
+      <div class="srow"><span id="runTop" class="runtop"></span><span id="tsegTop"></span><label class="card search"><input id="q" type="search" placeholder="Tren, şehir veya istasyon ara" autocomplete="off" enterkeyhint="search"></label></div>
       <div class="tlist" id="tlist"></div>
     </div>
   </div>
@@ -450,7 +452,7 @@ function renderList(){
   // filtre düğmeleri: o an yoldaki sefer sayılarıyla; aramada filtre uygulanmaz, düğmeler de gizlenir
   const runN = k => TRAINS.filter(T=>(k==="all"||T.type===k) && servicesFor(T).length).length;
   const seg = words.length ? "" : `<span class="tseg" role="group" aria-label="Tren türü">${[["all","Tümü"],["anahat","Anahat"],["yht","YHT"]].map(([k,l])=>`<button type="button" data-tur="${k}" class="${TUR===k?"on":""}" aria-pressed="${TUR===k}">${l}<span>${runN(k)}</span></button>`).join("")}</span>`;
-  const head = (i, running) => i===0 && running ? `<div class="lgrp">Yolda <span>${nRun}</span>${seg}</div>`
+  const head = (i, running) => i===0 && running ? `<div class="lgrp run">Yolda <span>${nRun}</span>${seg}</div>`
     : (!running && i===nRun) ? `<div class="lgrp">Daha sonra kalkacaklar <span>${nLater}</span>${i===0?seg:""}</div>` : "";
   tlist.innerHTML = items.length ? items.map(({T,run,hit,nd},idx)=> head(idx, run.length>0) + (()=>{
     const r=run[0], liveOn = run.some(s=>s.live);
@@ -462,7 +464,7 @@ function renderList(){
       <div class="rt">${T.from} → ${T.to}</div>${r?`<div class="mini"><i style="width:${r.pct*100}%"></i></div>`:""}
       <div class="meta">${meta}</div>${hit?`<div class="hit">${hit}</div>`:""}${histLine(T)}</button>`;
   })()).join("") : `<div class="lgrp">${words.length?"":`Yolda <span>0</span>${seg}`}</div><div class="empty">${words.length?"Sonuç bulunamadı.":"Bu türde tren yok."}</div>`;
-  $("tsegTop").innerHTML = seg;
+  $("tsegTop").innerHTML = seg; $("runTop").innerHTML = `Yolda<span>${nRun}</span>`;
   document.querySelectorAll(".tseg button").forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); TUR=b.dataset.tur; try{ localStorage.setItem("pr_tur",TUR); }catch(_){} render(); }; });
   tlist.querySelectorAll(".titem").forEach(b=>{ b.onclick=()=>{ location.hash="tren-"+b.dataset.slug; };
     b.onmouseenter=()=>{ hoverSlug=b.dataset.slug; renderOverview(); }; b.onmouseleave=()=>{ hoverSlug=null; renderOverview(); }; });
