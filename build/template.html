@@ -657,8 +657,6 @@ function renderStops(S){
   const P = Object.keys(H).map(Number).filter(i=>i<=passedUpTo && isReal(i) && !B(i))
     .map(i=>({ i, t:H[i].a, d:dmin(H[i].a, H[i].s||plan(i)) })).sort((a,b)=>a.i-b.i);
   if(S.live && S.running && !S.blind && ni>=0 && Number.isFinite(S.delay)) P.push({ i:ni, t:fmt(toMin(plan(ni))+S.delay), d:Math.round(S.delay), now:true });
-  const interp = i => { let a=null,b=null; for(const p of P){ if(p.i<=i) a=p; else if(!b) b=p; }
-    if(a&&b) return Math.round(a.d+(b.d-a.d)*(i-a.i)/(b.i-a.i)); return a ? a.d : null; };   // ilk ölçümden önceki duraklar bilinmiyor
   const head = `<div class="stophead"><span></span><span>İstasyon</span><span>Tarife</span><span>Durum</span></div>`;
   const firstBlind = st.findIndex((_,i)=>B(i));
   const bnote = `<div class="bnote">Bu sefer gece yarısını geçtikten sonra TCDD bu tren için istasyon bilgisi yayımlamıyor. Bu bölümde konum tarifeye göre tahmin ediliyor.</div>`;
@@ -668,13 +666,13 @@ function renderStops(S){
     if(i<=passedUpTo){ cls="passed";
       if(bl){ act = `<span class="na">geçmiş olmalı</span>`; }
       else if(isReal(i)){ const d=dmin(h.a,h.s||plan(i)); act = (d<=1 && d>=-1) ? chip(d) : `${h.a} ${chip(d)}`; }
-      else { const d=interp(i); act = d==null ? `<span class="na">–</span>` : chip(d, true); } }
+      else { act = `<span class="na">${P.length && P[0].i<i ? "ölçülmedi" : "–"}</span>`; } }   // ölçülmeyen durağa ara değer yazılmaz (7 Aralık: +18/+36/+53 yanıltıcıydı)
     else { const now = S.running && S.atStation && i===S.atIdx; cls = now ? "now" : (i===ni ? "next" : "");
       const eta = fmt(toMin(plan(i)) + S.delay);
       act = bl ? `<span class="est">~${eta}</span> <span class="na">veri yok</span>` : (cls && S.live) ? (S.delay>1 ? `<b>${eta}</b> ${chip(Math.round(S.delay), true)}` : `<b>${eta}</b>`) : `<span class="est">~${eta}</span>`; }
     const fut = !!HIST, open = fut && OPEN && OPEN.i===i;
     // geçilmiş durak için bugünkü durum: ölçülen saat ya da ölçümler arası tahmin
-    const past = bl ? { blind:true } : i<=passedUpTo ? (isReal(i) ? { t:h.a, d:dmin(h.a,h.s||plan(i)), m:true } : (()=>{ const d=interp(i); return d==null ? {} : { t:fmt(toMin(plan(i))+d), d, m:false }; })()) : null;
+    const past = bl ? { blind:true } : i<=passedUpTo ? (isReal(i) ? { t:h.a, d:dmin(h.a,h.s||plan(i)), m:true } : {}) : null;
     return (i===firstBlind ? bnote : "") + `<div class="stop ${cls}${fut?" fut":""}${open?" open":""}" data-i="${i}"><span class="pin"></span><div class="name">${s.name}</div><div class="t">${plan(i)}</div><div class="t act">${act}</div></div>`
       + (open ? stopDetail(T,S,i,plan(i),past) : "");
   }).join("");
@@ -691,7 +689,11 @@ function renderStops(S){
       const lead = startI>0 ? `Rötar ${ek(nm(P[startI-1].i),"abl")} sonra başladı: ` : startI===0 ? `Rötar ${P[0].now?"şu an":"ilk ölçümden beri"} var: ` : `Hafif rötar: `;
       const pick=[...new Set([Math.max(0,startI), Math.floor((Math.max(0,startI)+P.length-1)/2), P.length-1])].map(k=>P[k]);
       txt = lead + pick.map(p=>p.now ? `şimdi <b>+${p.d}</b>` : `${ek(nm(p.i),"loc")} <b>${p.d>1?"+"+p.d:"0"}</b>`).join(" → ") + ".";
-      if(arrow===" ↓") txt += " Tren açığı kapatıyor.";   }
+      if(arrow===" ↓") txt += " Tren açığı kapatıyor.";
+      // son ölçüm ile şimdiki tahmin arasında ölçülmemiş durak varsa rötarın nerede biriktiği bilinmez
+      const lr = real[real.length-1];
+      if(cur && lr && cur.i-lr.i>1 && cur.d-lr.d>=5)
+        txt = `${ek(nm(lr.i),"loc")} ${lr.d>1?"<b>+"+lr.d+"</b>":"zamanındaydı"}; TCDD şimdi <b>+${cur.d}</b> gösteriyor. Aradaki duraklarda ölçüm yok, rötarın nerede biriktiği bilinmiyor.`; }
     sum.hidden=false; sum.innerHTML = `${(cur||last).d>1?`<span class="chip ${(cur||last).d>=15?"bd":"wa"}">+${(cur||last).d} dk${arrow}</span>`:`<span class="chip ok">zamanında</span>`}${txt}`; }
   // rötar grafiği: ölçülen noktalar; arada ölçülmeyen durak varsa kesik çizgi
   const dc=$("dChart");
