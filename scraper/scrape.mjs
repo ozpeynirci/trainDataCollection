@@ -373,7 +373,21 @@ async function runEvents(browser) {
         const el = (Date.now() - absMs(x.service, T.DEP)) / 60000, start = Math.max(lo, Math.min(hi, estimateIndex(T, el, x.delay)));
         log(`[olay] ${T.no} ${T.name} [${x.service}] konum aranıyor: ${T.stops[start].tcdd}`);
         const r = await findBoundary(T, query, start, lo, hi, 5); x.q += r.queries;
-        if (!r.ok) { x.err++; x.due = Date.now() + 10 * 60000; continue; }
+        if (!r.ok) {
+          // Bu aralıkta TCDD bilgi vermiyor ("-" ya da boş). Eskiden aynı 5 durak 10 dk'da bir yeniden soruluyordu
+          // (7 Aralık, Güney Ekspresi: Çerikli–Kayaş arası 1 saatte ~30 boş sorgu). Önce son durağın tahminine bak:
+          // TCDD varış tahminini çoğu zaman orada verir. Rötarla konumu tahmin edip olay listesine dön.
+          x.err++;
+          const rl = T.LAST > hi ? null : await query(T.LAST); if (rl) x.q++;
+          if (rl && rl.kind === "expected" && rl.time) {
+            x.delay = Math.max(0, delayFrom(rl.time, schedAt(T, T.LAST))); x.e[T.LAST] = rl.time;
+            x.locate = false; x.next = Math.max(x.next ?? 0, Math.min(T.LAST, estimateIndex(T, el, x.delay)));
+            log(`  aralıkta bilgi yok; son durak tahmini ${rl.time} (rötar ${x.delay}), konum tarifeden: ${T.stops[x.next].tcdd}`);
+            if (!await pushExp(x, [{ idx: T.LAST, sched: schedAt(T, T.LAST), kind: "expected", time: rl.time }])) break;
+            replan(x, Date.now()); continue;
+          }
+          x.due = Date.now() + 30 * 60000; continue;   // hiç bilgi yok: aynı yeri hemen yeniden sorma
+        }
         x.locate = false; x.last = r.lastPassedIdx; x.next = r.nextIdx ?? (r.lastPassedIdx != null ? r.lastPassedIdx + 1 : start);
         if (Number.isFinite(r.delayMin)) x.delay = Math.max(0, r.delayMin);
         if (r.nextExpected && r.nextIdx != null) x.e[r.nextIdx] = r.nextExpected;
