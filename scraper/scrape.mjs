@@ -62,7 +62,7 @@ async function machineInfo() {
   if (imds) try { const j = JSON.parse(imds); m.region = j.location || null; m.vm = j.vmSize || null; } catch {}
   return m;
 }
-const health = (ok, extra = {}) => HEALTH.push({ ts: Date.now(), ok: ok ? 1 : 0, ...extra });
+const health = (ok, extra = {}) => { const e = { ts: Date.now(), ok: ok ? 1 : 0, ...extra }; HEALTH.push(e); return e; };
 const SHADOW = [];   // olay listesi (gölge) planları; sağlık kaydıyla birlikte gönderilir
 async function flushHealth() {
   if (DRY || !SITE || !SECRET || (!HEALTH.length && !SHADOW.length)) return;
@@ -123,8 +123,8 @@ function makeQuery(browser, T) {
   return async i => {
     if (gaveUp) return { kind: "skipped" };
     const mode = i === T.LAST ? "Gelen Seferler" : "Giden Seferler";
-    let rows; const q0 = Date.now(), tr = `${T.no} ${T.name}`;
-    try { rows = await stationRows(browser, T.stops[i].tcdd, mode); if (!lastFromCache) { health(true, { ms: Date.now() - q0, tr, st: T.stops[i].tcdd }); runOk++; consecFail = 0; } }
+    let rows, he = null; const q0 = Date.now(), tr = `${T.no} ${T.name}`;
+    try { rows = await stationRows(browser, T.stops[i].tcdd, mode); if (!lastFromCache) { he = health(true, { ms: Date.now() - q0, tr, st: T.stops[i].tcdd }); runOk++; consecFail = 0; } }
     catch (e) {
       gaveUp = true; consecFail++;
       // hangi adımda takıldı? (istasyon listesi mi, sonuç tablosu mu…) teşhis için hata metnine ekle
@@ -136,6 +136,7 @@ function makeQuery(browser, T) {
       return { kind: "unknown", error: true };
     }
     const row = rows[T.no];
+    const res = (() => {
     const { min: nowMin } = istanbulNow(new Date());
     const ago = t => { let d = nowMin - toMin(t); if (d < -720) d += 1440; if (d > 720) d -= 1440; return d; };  // + : geçmişte
     if (!row) {
@@ -172,6 +173,14 @@ function makeQuery(browser, T) {
     }
     log(`    ${T.no}@${T.stops[i].tcdd}: "${row[4]}" -> ${c.kind}`);
     return c;
+    })();
+    // sağlık kaydına TCDD'nin gösterdiği satır ve bizim yorumumuz (yönetim panelinde "Okunan" sütunu)
+    if (he) {
+      const raw = row ? `${(row[3].match(/\d{1,2}:\d{2}/) || [""])[0]} ${String(row[4]).trim()}`.trim() : "listede yok";
+      const yorum = res.kind === "passed" ? (res.inferred ? "geçti sayıldı" : "geçti") : res.kind === "expected" ? `bekleniyor ${res.time}` : res.kind === "absent" ? "henüz yok" : "bilgi yok";
+      he.rd = `${raw} → ${yorum}`;
+    }
+    return res;
   };
 }
 
