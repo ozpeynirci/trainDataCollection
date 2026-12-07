@@ -371,8 +371,8 @@ function renderHealth(){
   renderMachines(d);
   const rowsH = d.recent.map(e => { const sys = String(e.st||"").startsWith("(");
     const res = e.ok ? (sys ? "" : "✓ tamam") : "✕ hata";
-    return `<tr class="${sys?"sys":""}"><td class="t">${hhmmss(e.ts)}</td><td class="r ${e.ok?"ok":"bad"}">${res}</td><td>${esc(e.st||"")}</td><td>${esc(e.tr||"")}</td><td class="t">${e.ms!=null?(e.ms/1000).toFixed(1)+" sn":""}</td><td class="e">${esc(e.err||"")}</td><td class="t">${esc(e.run||"")}</td></tr>`; }).join("");
-  $("hLog").innerHTML = d.recent.length ? `<table class="log"><tr><th>Saat</th><th>Sonuç</th><th>İstasyon</th><th>Tren</th><th>Süre</th><th>Hata</th><th>Tur</th></tr>${rowsH}</table>` : `<div class="empty">Henüz kayıt yok. Veri toplayıcının bir sonraki turunda kayıtlar burada görünür.</div>`;
+    return `<tr class="${sys?"sys":""}"><td class="t">${hhmmss(e.ts)}</td><td class="r ${e.ok?"ok":"bad"}">${res}</td><td>${esc(e.st||"")}</td><td>${esc(e.tr||"")}</td><td class="rd">${esc(e.rd||"")}</td><td class="t">${e.ms!=null?(e.ms/1000).toFixed(1)+" sn":""}</td><td class="e">${esc(e.err||"")}</td><td class="t">${esc(e.run||"")}</td></tr>`; }).join("");
+  $("hLog").innerHTML = d.recent.length ? `<table class="log"><tr><th>Saat</th><th>Sonuç</th><th>İstasyon</th><th>Tren</th><th>Okunan</th><th>Süre</th><th>Hata</th><th>Tur</th></tr>${rowsH}</table>` : `<div class="empty">Henüz kayıt yok. Veri toplayıcının bir sonraki turunda kayıtlar burada görünür.</div>`;
 }
 const pct = r => r == null ? "–" : "%" + Math.round(r * 100);
 function verdict(m){ const t = m.ok + m.fail;
