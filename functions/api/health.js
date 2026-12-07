@@ -11,6 +11,13 @@ const isSys = st => typeof st === "string" && st.startsWith("(");
 // IP bloğu: IPv4 için ilk iki sekizli (a.b.x.x), IPv6 için ilk dört grup
 const netOf = ip => !ip ? null : ip.includes(":") ? ip.split(":").slice(0, 4).join(":") + "::/64" : ip.split(".").slice(0, 2).join(".") + ".x.x";
 
+// "Okunan" sütunu (TCDD'nin gösterdiği satır ve yorumu) sonradan eklendi: yoksa bir kez ekle
+let rdReady = false;
+async function addRd(D) {
+  if (rdReady) return;
+  try { await D.prepare("ALTER TABLE health ADD COLUMN rd TEXT").run(); } catch { /* zaten var */ }
+  rdReady = true;
+}
 export async function onRequestPost({ request, env }) {
   const secret = env.PUSH_SECRET;
   if (!secret) return new Response("PUSH_SECRET tanımlı değil", { status: 503 });
@@ -18,7 +25,7 @@ export async function onRequestPost({ request, env }) {
   let body; try { body = await request.json(); } catch { return new Response("Bad JSON", { status: 400 }); }
   const list = (Array.isArray(body?.events) ? body.events : []).slice(0, 100).filter(e => e && Number.isFinite(+e.ts));
   const run = clip(body?.run, 40), now = Date.now();
-  const D = await db(env), stmts = [];
+  const D = await db(env), stmts = []; await addRd(D);
   const m = body?.machine;
   if (run && m && typeof m === "object") stmts.push(D.prepare(
     `INSERT INTO machines (run, ts, last, label, hop, os, image, cpu, cores, mem, ip, net, colo, cc, region, vm) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
@@ -28,8 +35,8 @@ export async function onRequestPost({ request, env }) {
       clip(m.ip, 45), netOf(clip(m.ip, 45)), clip(m.colo, 8), clip(m.cc, 4), clip(m.region, 40), clip(m.vm, 40)));
   let ok = 0, fail = 0, ms = 0, blocked = 0;
   for (const e of list) {
-    stmts.push(D.prepare("INSERT INTO health (ts, ok, ms, tr, st, err, run) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .bind(Math.min(+e.ts, now), e.ok ? 1 : 0, int(e.ms), clip(e.tr, 60), clip(e.st, 60), clip(e.err, 200), run));
+    stmts.push(D.prepare("INSERT INTO health (ts, ok, ms, tr, st, err, run, rd) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(Math.min(+e.ts, now), e.ok ? 1 : 0, int(e.ms), clip(e.tr, 60), clip(e.st, 60), clip(e.err, 200), run, clip(e.rd, 80)));
     if (e.st === "(makine engelli)") blocked = 1;
     if (isSys(e.st)) continue;
     if (e.ok) { ok++; ms += int(e.ms) || 0; } else fail++;
@@ -64,7 +71,7 @@ function groupBy(rows, key) {
 export async function onRequestGet({ request, env }) {
   const deny = await requireAdmin(request, env); if (deny) return deny;
   const hours = Math.max(6, Math.min(168, parseInt(new URL(request.url).searchParams.get("hours") || "24", 10) || 24));
-  const D = await db(env), now = Date.now(), H = 3600000, TR = 3 * H;
+  const D = await db(env), now = Date.now(), H = 3600000, TR = 3 * H; await addRd(D);
   const curHour = Math.floor((now + TR) / H);                 // Türkiye saatine göre saat dilimi
   const from = (curHour - hours + 1) * H - TR;
   const { results } = await D.prepare("SELECT ts, ok, ms, st FROM health WHERE ts >= ?").bind(from).all();
@@ -79,7 +86,7 @@ export async function onRequestGet({ request, env }) {
     D.prepare("SELECT MAX(ts) AS t FROM health WHERE ok = 1 AND st NOT LIKE '(%'").first(),
     D.prepare("SELECT MAX(ts) AS t FROM health WHERE ok = 0 AND st NOT LIKE '(%'").first(),
     D.prepare("SELECT MAX(updated) AS t FROM trains").first(),
-    D.prepare("SELECT ts, ok, ms, tr, st, err, run FROM health ORDER BY ts DESC LIMIT 80").all(),
+    D.prepare("SELECT ts, ok, ms, tr, st, err, run, rd FROM health ORDER BY ts DESC LIMIT 80").all(),
     D.prepare("SELECT * FROM machines ORDER BY ts DESC LIMIT 500").all(),
   ]);
   const M = mach.results;
