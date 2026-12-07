@@ -2,7 +2,7 @@
 import json
 COLORS = {"konya-mavi": "#2563eb", "izmir-mavi": "#9333ea", "dogu": "#d97706", "ankara-eks": "#dc2626",
           "ege": "#0891b2", "pamukkale": "#16a34a", "goller": "#db2777", "guller": "#65a30d",
-          "4-eylul": "#4f46e5", "guney": "#a16207", "van-golu": "#0f766e", "karaman-yht": "#c026d3", "ankara-karaman-yht": "#7c3aed"}
+          "4-eylul": "#4f46e5", "guney": "#a16207", "van-golu": "#0f766e", "karaman-yht": "#c026d3", "ankara-karaman-yht": "#6fbf8e"}
 t = open("build/template.html").read().replace("__LINECOLORS__", json.dumps(COLORS))
 bm = open("build/basemap.json").read()
 lines = json.load(open("build/lines.json"))
