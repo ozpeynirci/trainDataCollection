@@ -172,7 +172,7 @@ def build_line(lid, fwd_no, back_no):
         f = (T[n] - T[p]) / (T[q] - T[p]) if T[q] != T[p] else 0.5
         pos[n] = pos[p] + (pos[q] - pos[p]) * f
     if miss: report.append("süre oranıyla: " + ", ".join(miss))
-    RLs = RL.simplify(0.0006)
+    RLs = RL.simplify(0.0015)   # ~150 m: ekranda fark edilmez, çizim yükü yarıya iner
     route_px = [[round(x, 1), round(y, 1)] for x, y in (P(*c) for c in RLs.coords)]
     PL = LineString(route_px)
     stations = {}
