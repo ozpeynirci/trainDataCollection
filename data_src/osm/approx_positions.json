@@ -1,0 +1,1787 @@
+{
+"İZMİR (BASMANE)": {
+"name": "İzmir (Basmane)",
+"approx": [
+38.4224,
+27.1449
+]
+},
+"ÇİĞLİ": {
+"name": "Çiğli",
+"approx": [
+38.4949,
+27.0723
+]
+},
+"MENEMEN": {
+"name": "Menemen",
+"approx": [
+38.6048,
+27.069
+]
+},
+"EMİRALEM": {
+"name": "Emiralem",
+"approx": [
+38.6352,
+27.135
+]
+},
+"MURADİYE": {
+"name": "Muradiye",
+"approx": [
+38.6513,
+27.3503
+]
+},
+"MANİSA": {
+"name": "Manisa",
+"approx": [
+38.6158,
+27.4287
+]
+},
+"TURGUTLU": {
+"name": "Turgutlu",
+"approx": [
+38.4987,
+27.7034
+]
+},
+"URGANLI": {
+"name": "Urganlı",
+"approx": [
+38.5214,
+27.8304
+]
+},
+"AHMETLİ": {
+"name": "Ahmetli",
+"approx": [
+38.5188,
+27.9377
+]
+},
+"SALİHLİ": {
+"name": "Salihli",
+"approx": [
+38.4832,
+28.1349
+]
+},
+"KAVAKLIDERE": {
+"name": "Kavaklıdere",
+"approx": [
+38.4334,
+28.3551
+]
+},
+"ALAŞEHİR": {
+"name": "Alaşehir",
+"approx": [
+38.35,
+28.5168
+]
+},
+"KONAKLAR": {
+"name": "Konaklar",
+"approx": [
+38.3591,
+28.6662
+]
+},
+"GÜNEYKÖY": {
+"name": "Güneyköy",
+"approx": [
+38.3895,
+28.8988
+]
+},
+"EŞME": {
+"name": "Eşme",
+"approx": [
+38.3998,
+28.9698
+]
+},
+"İNAY": {
+"name": "İnay",
+"approx": [
+38.4121,
+29.2206
+]
+},
+"UŞAK": {
+"name": "Uşak",
+"approx": [
+38.6798,
+29.4062
+]
+},
+"BANAZ": {
+"name": "Banaz",
+"approx": [
+38.7373,
+29.7519
+]
+},
+"OTURAK": {
+"name": "Oturak",
+"approx": [
+38.8207,
+29.8575
+]
+},
+"DUMLUPINAR": {
+"name": "Dumlupınar",
+"approx": [
+38.855,
+30.001
+]
+},
+"YILDIRIMKEMAL": {
+"name": "Yıldırımkemal",
+"approx": [
+38.8686,
+30.1099
+]
+},
+"AFYON A.ÇETİNKAYA": {
+"name": "Afyon A.Çetinkaya",
+"approx": [
+38.758,
+30.5389
+]
+},
+"ÇAY": {
+"name": "Çay",
+"approx": [
+38.6352,
+31.0257
+]
+},
+"SULTANDAĞI": {
+"name": "Sultandağı",
+"approx": [
+38.5614,
+31.2608
+]
+},
+"AKŞEHİR": {
+"name": "Akşehir",
+"approx": [
+38.3571,
+31.4159
+]
+},
+"ARGITHAN": {
+"name": "Argıthan",
+"approx": [
+38.352,
+31.6494
+]
+},
+"ÇAVUŞCUGÖL": {
+"name": "Çavuşcugöl",
+"approx": [
+38.35,
+31.7797
+]
+},
+"ILGIN": {
+"name": "Ilgın",
+"approx": [
+38.2789,
+31.9142
+]
+},
+"KADINHAN": {
+"name": "Kadınhan",
+"approx": [
+38.3145,
+32.1749
+]
+},
+"SARAYÖNÜ": {
+"name": "Sarayönü",
+"approx": [
+38.2627,
+32.4059
+]
+},
+"MEYDAN": {
+"name": "Meydan",
+"approx": [
+38.2007,
+32.5437
+]
+},
+"KAYACIK": {
+"name": "Kayacık",
+"approx": [
+38.03,
+32.6064
+]
+},
+"KONYA": {
+"name": "Konya",
+"approx": [
+37.8651,
+32.4653
+]
+},
+"TÜRKMENTEPE": {
+"name": "Türkmentepe",
+"approx": [
+38.3571,
+28.7751
+]
+},
+"SARUHANLI": {
+"name": "Saruhanlı",
+"approx": [
+38.7328,
+27.5656
+]
+},
+"AKHİSAR": {
+"name": "Akhisar",
+"approx": [
+38.919,
+27.8379
+]
+},
+"KIRKAĞAÇ": {
+"name": "Kırkağaç",
+"approx": [
+39.1058,
+27.672
+]
+},
+"SOMA": {
+"name": "Soma",
+"approx": [
+39.186,
+27.6093
+]
+},
+"SAVAŞTEPE": {
+"name": "Savaştepe",
+"approx": [
+39.3832,
+27.6564
+]
+},
+"BALIKESİR": {
+"name": "Balıkesir",
+"approx": [
+39.6502,
+27.8898
+]
+},
+"DURSUNBEY": {
+"name": "Dursunbey",
+"approx": [
+39.5869,
+28.6258
+]
+},
+"BALIKÖY": {
+"name": "Balıköy",
+"approx": [
+39.5183,
+29.0877
+]
+},
+"TAVŞANLI": {
+"name": "Tavşanlı",
+"approx": [
+39.5461,
+29.4953
+]
+},
+"KÜTAHYA": {
+"name": "Kütahya",
+"approx": [
+39.4201,
+29.9853
+]
+},
+"ALAYUNT": {
+"name": "Alayunt",
+"approx": [
+39.3903,
+30.0786
+]
+},
+"ESKİŞEHİR": {
+"name": "Eskişehir",
+"approx": [
+39.7763,
+30.52
+]
+},
+"ALPU": {
+"name": "Alpu",
+"approx": [
+39.7673,
+30.9498
+]
+},
+"BEYLİKOVA": {
+"name": "Beylikova",
+"approx": [
+39.6903,
+31.2096
+]
+},
+"YUNUSEMRE": {
+"name": "Yunusemre",
+"approx": [
+39.6864,
+31.4497
+]
+},
+"BİÇER": {
+"name": "Biçer",
+"approx": [
+39.6968,
+31.6494
+]
+},
+"BEYLİKKÖPRÜ": {
+"name": "Beylikköprü",
+"approx": [
+39.6645,
+31.9431
+]
+},
+"POLATLI": {
+"name": "Polatlı",
+"approx": [
+39.5843,
+32.1469
+]
+},
+"SİNCAN": {
+"name": "Sincan",
+"approx": [
+39.9703,
+32.58
+]
+},
+"ANKARA GAR": {
+"name": "Ankara Gar",
+"approx": [
+39.9367,
+32.844
+]
+},
+"KAYAŞ": {
+"name": "Kayaş",
+"approx": [
+39.9198,
+32.9298
+]
+},
+"ELMADAĞ": {
+"name": "Elmadağ",
+"approx": [
+39.9198,
+33.2301
+]
+},
+"IRMAK": {
+"name": "Irmak",
+"approx": [
+39.9418,
+33.4091
+]
+},
+"KIRIKKALE": {
+"name": "Kırıkkale",
+"approx": [
+39.8448,
+33.5147
+]
+},
+"ÇERİKLİ": {
+"name": "Çerikli",
+"approx": [
+39.8752,
+34.0559
+]
+},
+"YERKÖY": {
+"name": "Yerköy",
+"approx": [
+39.638,
+34.4701
+]
+},
+"ŞEFAATLİ": {
+"name": "Şefaatli",
+"approx": [
+39.5002,
+34.7497
+]
+},
+"SARIKENT": {
+"name": "Sarıkent",
+"approx": [
+39.367,
+34.7803
+]
+},
+"YENİFAKILI": {
+"name": "Yenifakılı",
+"approx": [
+39.2099,
+34.9997
+]
+},
+"BOĞAZKÖPRÜ": {
+"name": "Boğazköprü",
+"approx": [
+38.7806,
+35.2794
+]
+},
+"KAYSERİ": {
+"name": "Kayseri",
+"approx": [
+38.7302,
+35.4898
+]
+},
+"YENİÇUBUK": {
+"name": "Yeniçubuk",
+"approx": [
+39.2261,
+36.0425
+]
+},
+"İHSANLI": {
+"name": "İhsanlı",
+"approx": [
+39.3063,
+36.2619
+]
+},
+"ŞARKIŞLA": {
+"name": "Şarkışla",
+"approx": [
+39.3502,
+36.4096
+]
+},
+"HANLI": {
+"name": "Hanlı",
+"approx": [
+39.4356,
+36.5812
+]
+},
+"KALIN": {
+"name": "Kalın",
+"approx": [
+39.6774,
+36.7066
+]
+},
+"SİVAS": {
+"name": "Sivas",
+"approx": [
+39.7498,
+37.0201
+]
+},
+"BOSTANKAYA": {
+"name": "Bostankaya",
+"approx": [
+39.4737,
+37.0127
+]
+},
+"YENİKANGAL": {
+"name": "Yenikangal",
+"approx": [
+39.3017,
+37.4236
+]
+},
+"ÇETİNKAYA": {
+"name": "Çetinkaya",
+"approx": [
+39.25,
+37.6199
+]
+},
+"AVŞAR": {
+"name": "Avşar",
+"approx": [
+39.3289,
+37.7296
+]
+},
+"GÜNEŞ": {
+"name": "Güneş",
+"approx": [
+39.3593,
+37.8352
+]
+},
+"GÖÇENTAŞI": {
+"name": "Göçentaşı",
+"approx": [
+39.3819,
+37.8905
+]
+},
+"CÜREK": {
+"name": "Cürek",
+"approx": [
+39.4265,
+37.9969
+]
+},
+"DEMİRDAĞ": {
+"name": "Demirdağ",
+"approx": [
+39.433,
+38.0844
+]
+},
+"DİVRİĞİ": {
+"name": "Divriği",
+"approx": [
+39.3703,
+38.1099
+]
+},
+"KEMALİYE ÇALTI": {
+"name": "Kemaliye Çaltı",
+"approx": [
+39.3606,
+38.3294
+]
+},
+"ADATEPE": {
+"name": "Adatepe",
+"approx": [
+39.3916,
+38.3847
+]
+},
+"BAĞIŞTAŞ": {
+"name": "Bağıştaş",
+"approx": [
+39.4362,
+38.4589
+]
+},
+"İLİÇ": {
+"name": "İliç",
+"approx": [
+39.4498,
+38.5604
+]
+},
+"GÜLLÜBAĞ": {
+"name": "Güllübağ",
+"approx": [
+39.5086,
+38.7213
+]
+},
+"YAHŞİLER": {
+"name": "Yahşiler",
+"approx": [
+39.5533,
+38.7609
+]
+},
+"ERİÇ": {
+"name": "Eriç",
+"approx": [
+39.5681,
+38.8813
+]
+},
+"KEMAH": {
+"name": "Kemah",
+"approx": [
+39.5998,
+39.0298
+]
+},
+"ERZİNCAN": {
+"name": "Erzincan",
+"approx": [
+39.7401,
+39.4902
+]
+},
+"TANYERİ": {
+"name": "Tanyeri",
+"approx": [
+39.6522,
+39.7451
+]
+},
+"MERCAN": {
+"name": "Mercan",
+"approx": [
+39.6367,
+40.1758
+]
+},
+"ÇADIRKAYA": {
+"name": "Çadırkaya",
+"approx": [
+39.7323,
+40.2599
+]
+},
+"ERBAŞ": {
+"name": "Erbaş",
+"approx": [
+39.8293,
+40.1865
+]
+},
+"KARASU": {
+"name": "Karasu",
+"approx": [
+39.9379,
+40.3812
+]
+},
+"AŞKALE": {
+"name": "Aşkale",
+"approx": [
+39.9198,
+40.6897
+]
+},
+"KANDİLLİ": {
+"name": "Kandilli",
+"approx": [
+39.9089,
+40.8704
+]
+},
+"ILICA": {
+"name": "Ilıca",
+"approx": [
+39.9502,
+41.0998
+]
+},
+"PALANDÖKEN": {
+"name": "Palandöken",
+"approx": [
+39.9347,
+41.1798
+]
+},
+"ERZURUM": {
+"name": "Erzurum",
+"approx": [
+39.9101,
+41.2697
+]
+},
+"HASANKALE": {
+"name": "Hasankale",
+"approx": [
+39.98,
+41.6797
+]
+},
+"KÖPRÜKÖY": {
+"name": "Köprüköy",
+"approx": [
+39.9703,
+41.8703
+]
+},
+"HORASAN": {
+"name": "Horasan",
+"approx": [
+40.0401,
+42.1698
+]
+},
+"SÜNGÜTAŞI": {
+"name": "Süngütaşı",
+"approx": [
+40.1798,
+42.2325
+]
+},
+"KARAURGAN": {
+"name": "Karaurgan",
+"approx": [
+40.2438,
+42.2671
+]
+},
+"TOPDAĞI": {
+"name": "Topdağı",
+"approx": [
+40.3142,
+42.315
+]
+},
+"SARIKAMIŞ": {
+"name": "Sarıkamış",
+"approx": [
+40.3298,
+42.5897
+]
+},
+"KARS": {
+"name": "Kars",
+"approx": [
+40.6097,
+43.1004
+]
+},
+"BOZÜYÜK": {
+"name": "Bozüyük",
+"approx": [
+39.9069,
+30.0373
+]
+},
+"KARAKÖY": {
+"name": "Karaköy",
+"approx": [
+40.0298,
+30.0208
+]
+},
+"YAYLA": {
+"name": "Yayla",
+"approx": [
+40.0951,
+29.9961
+]
+},
+"BİLECİK": {
+"name": "Bilecik",
+"approx": [
+40.1429,
+29.9787
+]
+},
+"ARİFİYE": {
+"name": "Arifiye",
+"approx": [
+40.7132,
+30.3632
+]
+},
+"İZMİT YHT": {
+"name": "İzmit",
+"approx": [
+40.7629,
+29.9268
+]
+},
+"GEBZE": {
+"name": "Gebze",
+"approx": [
+40.8017,
+29.4318
+]
+},
+"İSTANBUL(PENDİK)": {
+"name": "İstanbul (Pendik)",
+"approx": [
+40.878,
+29.2329
+]
+},
+"İSTANBUL(BOSTANCI)": {
+"name": "İstanbul (Bostancı)",
+"approx": [
+40.9511,
+29.0943
+]
+},
+"İSTANBUL(SÖĞÜTLÜÇEŞME)": {
+"name": "İstanbul (Söğütlüçeşme)",
+"approx": [
+40.9912,
+29.0391
+]
+},
+"İSTANBUL(BAKIRKÖY)": {
+"name": "İstanbul (Bakırköy)",
+"approx": [
+40.9789,
+28.8732
+]
+},
+"İSTANBUL(HALKALI)": {
+"name": "İstanbul (Halkalı)",
+"approx": [
+41.0222,
+28.7701
+]
+},
+"HOROZKÖY": {
+"name": "Horozköy",
+"approx": [
+38.6352,
+27.3899
+]
+},
+"KARAAĞAÇLI": {
+"name": "Karaağaçlı",
+"approx": [
+38.6785,
+27.5252
+]
+},
+"HACIRAHMANLI": {
+"name": "Hacırahmanlı",
+"approx": [
+38.7412,
+27.6085
+]
+},
+"İSHAKÇELEBİ": {
+"name": "İshakçelebi",
+"approx": [
+38.7664,
+27.6481
+]
+},
+"KAYIŞLAR": {
+"name": "Kayışlar",
+"approx": [
+38.8524,
+27.7191
+]
+},
+"KAPAKLI": {
+"name": "Kapaklı",
+"approx": [
+38.8886,
+27.7628
+]
+},
+"SÜNNETÇİLER": {
+"name": "Sünnetçiler",
+"approx": [
+38.963,
+27.781
+]
+},
+"ÇOBANHASAN": {
+"name": "Çobanhasan",
+"approx": [
+39.0153,
+27.7578
+]
+},
+"BAKIR": {
+"name": "Bakır",
+"approx": [
+39.0683,
+27.7512
+]
+},
+"ÇALIKÖY": {
+"name": "Çalıköy",
+"approx": [
+39.4278,
+27.6349
+]
+},
+"SOĞUCAK": {
+"name": "Soğucak",
+"approx": [
+39.4867,
+27.6613
+]
+},
+"ÇUKURHÜSEYİN": {
+"name": "Çukurhüseyin",
+"approx": [
+39.5726,
+27.7059
+]
+},
+"BALIKESİR (GÖKKÖY)": {
+"name": "Balıkesir (Gökköy)",
+"approx": [
+39.5778,
+27.7628
+]
+},
+"GAZELLİDERE": {
+"name": "Gazellidere",
+"approx": [
+39.5474,
+28.4781
+]
+},
+"SABUNCUPINAR": {
+"name": "Sabuncupınar",
+"approx": [
+39.5436,
+30.1941
+]
+},
+"DEMİRLİ": {
+"name": "Demirli",
+"approx": [
+39.5067,
+29.3014
+]
+},
+"ÇÖĞÜRLER": {
+"name": "Çöğürler",
+"approx": [
+39.2804,
+30.1586
+]
+},
+"DEĞİRMENÖZÜ": {
+"name": "Değirmenözü",
+"approx": [
+39.208,
+30.2757
+]
+},
+"DÖĞER": {
+"name": "Döğer",
+"approx": [
+39.155,
+30.3632
+]
+},
+"İHSANİYE": {
+"name": "İhsaniye",
+"approx": [
+39.0302,
+30.4152
+]
+},
+"GAZLIGÖL": {
+"name": "Gazlıgöl",
+"approx": [
+38.9804,
+30.4432
+]
+},
+"TINAZTEPE": {
+"name": "Tınaztepe",
+"approx": [
+38.7664,
+30.3871
+]
+},
+"KOCATEPE": {
+"name": "Kocatepe",
+"approx": [
+38.6836,
+30.3244
+]
+},
+"SANDIKLI": {
+"name": "Sandıklı",
+"approx": [
+38.4651,
+30.27
+]
+},
+"EKİNOVA": {
+"name": "Ekinova",
+"approx": [
+38.3714,
+30.1982
+]
+},
+"KARAKUYU": {
+"name": "Karakuyu",
+"approx": [
+38.1813,
+30.1924
+]
+},
+"DİNAR": {
+"name": "Dinar",
+"approx": [
+38.0649,
+30.1652
+]
+},
+"SÜTLAÇ": {
+"name": "Sütlaç",
+"approx": [
+38.1308,
+29.9985
+]
+},
+"BARAKLI": {
+"name": "Baraklı",
+"approx": [
+38.0927,
+29.9738
+]
+},
+"EVCİLER": {
+"name": "Evciler",
+"approx": [
+38.03,
+29.9152
+]
+},
+"DAZKIRI": {
+"name": "Dazkırı",
+"approx": [
+37.9181,
+29.8599
+]
+},
+"ÇARDAK": {
+"name": "Çardak",
+"approx": [
+37.825,
+29.6619
+]
+},
+"BOZKURT": {
+"name": "Bozkurt",
+"approx": [
+37.8289,
+29.5918
+]
+},
+"KAKLIK": {
+"name": "Kaklık",
+"approx": [
+37.8548,
+29.3872
+]
+},
+"GONCALI": {
+"name": "Goncalı",
+"approx": [
+37.8192,
+29.1521
+]
+},
+"DENİZLİ": {
+"name": "Denizli",
+"approx": [
+37.7772,
+29.0869
+]
+},
+"GAZİEMİR": {
+"name": "Gaziemir",
+"approx": [
+38.3229,
+27.1317
+]
+},
+"ADNANMENDERES HAVAALANI": {
+"name": "Adnanmenderes Havaalanı",
+"approx": [
+38.2918,
+27.1523
+]
+},
+"TORBALI": {
+"name": "Torbalı",
+"approx": [
+38.1548,
+27.3619
+]
+},
+"TEPEKÖY": {
+"name": "Tepeköy",
+"approx": [
+38.1302,
+27.3651
+]
+},
+"SELÇUK": {
+"name": "Selçuk",
+"approx": [
+37.9498,
+27.3701
+]
+},
+"ÇAMLIK": {
+"name": "Çamlık",
+"approx": [
+37.8761,
+27.3808
+]
+},
+"ORTAKLAR": {
+"name": "Ortaklar",
+"approx": [
+37.8877,
+27.5054
+]
+},
+"GERMENCİK": {
+"name": "Germencik",
+"approx": [
+37.8703,
+27.6052
+]
+},
+"İNCİRLİOVA": {
+"name": "İncirliova",
+"approx": [
+37.8587,
+27.6943
+]
+},
+"AYDIN": {
+"name": "Aydın",
+"approx": [
+37.8431,
+27.8404
+]
+},
+"KÖŞK": {
+"name": "Köşk",
+"approx": [
+37.8561,
+28.059
+]
+},
+"SULTANHİSAR": {
+"name": "Sultanhisar",
+"approx": [
+37.8877,
+28.1398
+]
+},
+"ATÇA": {
+"name": "Atça",
+"approx": [
+37.8884,
+28.1877
+]
+},
+"NAZİLLİ": {
+"name": "Nazilli",
+"approx": [
+37.9123,
+28.3222
+]
+},
+"KUYUCAK": {
+"name": "Kuyucak",
+"approx": [
+37.9123,
+28.4599
+]
+},
+"HORSUNLU": {
+"name": "Horsunlu",
+"approx": [
+37.9227,
+28.5985
+]
+},
+"BUHARKENT": {
+"name": "Buharkent",
+"approx": [
+37.9621,
+28.7396
+]
+},
+"SARAYKÖY": {
+"name": "Sarayköy",
+"approx": [
+37.922,
+28.9228
+]
+},
+"KEÇİBORLU": {
+"name": "Keçiborlu",
+"approx": [
+37.9401,
+30.2997
+]
+},
+"GÜMÜŞGÜN": {
+"name": "Gümüşgün",
+"approx": [
+37.8929,
+30.4012
+]
+},
+"ISPARTA": {
+"name": "Isparta",
+"approx": [
+37.7649,
+30.5529
+]
+},
+"MENDERES": {
+"name": "Menderes",
+"approx": [
+38.2343,
+27.1581
+]
+},
+"BURDUR": {
+"name": "Burdur",
+"approx": [
+37.7229,
+30.2889
+]
+},
+"MALATYA": {
+"name": "Malatya",
+"approx": [
+38.3552,
+38.2832
+]
+},
+"YAZIHAN": {
+"name": "Yazıhan",
+"approx": [
+38.597,
+38.1801
+]
+},
+"HEKİMHAN": {
+"name": "Hekimhan",
+"approx": [
+38.8149,
+37.9301
+]
+},
+"AKGEDİK": {
+"name": "Akgedik",
+"approx": [
+39.058,
+37.7247
+]
+},
+"AKÇAMAĞARA": {
+"name": "Akçamağara",
+"approx": [
+39.1259,
+37.7206
+]
+},
+"DEMİRİZ": {
+"name": "Demiriz",
+"approx": [
+39.1653,
+37.6884
+]
+},
+"BEDİRLİ": {
+"name": "Bedirli",
+"approx": [
+39.583,
+36.6175
+]
+},
+"KARAÖZÜ": {
+"name": "Karaözü",
+"approx": [
+39.2248,
+36.0128
+]
+},
+"SARIOĞLAN": {
+"name": "Sarıoğlan",
+"approx": [
+39.1375,
+35.9608
+]
+},
+"KANLICA": {
+"name": "Kanlıca",
+"approx": [
+39.2804,
+34.8652
+]
+},
+"KURTALAN": {
+"name": "Kurtalan",
+"approx": [
+37.9272,
+41.7004
+]
+},
+"DEMİRLİKUYU": {
+"name": "Demirlikuyu",
+"approx": [
+37.966,
+41.5378
+]
+},
+"BEŞİRİ": {
+"name": "Beşiri",
+"approx": [
+37.9673,
+41.3959
+]
+},
+"YAYLICA": {
+"name": "Yaylıca",
+"approx": [
+37.9582,
+41.278
+]
+},
+"BATMAN": {
+"name": "Batman",
+"approx": [
+37.8832,
+41.1303
+]
+},
+"SALAT": {
+"name": "Salat",
+"approx": [
+37.8451,
+40.9059
+]
+},
+"ÇÖLTEPE": {
+"name": "Çöltepe",
+"approx": [
+37.8457,
+40.8193
+]
+},
+"BİSMİL": {
+"name": "Bismil",
+"approx": [
+37.8502,
+40.66
+]
+},
+"ULAM": {
+"name": "Ulam",
+"approx": [
+37.8574,
+40.5148
+]
+},
+"BOZDEMİR": {
+"name": "Bozdemir",
+"approx": [
+37.827,
+40.4183
+]
+},
+"DİYARBAKIR": {
+"name": "Diyarbakır",
+"approx": [
+37.9298,
+40.2046
+]
+},
+"LEYLEK": {
+"name": "Leylek",
+"approx": [
+38.052,
+40.0372
+]
+},
+"GEYİK": {
+"name": "Geyik",
+"approx": [
+38.1593,
+39.8886
+]
+},
+"ERGANİ": {
+"name": "Ergani",
+"approx": [
+38.2298,
+39.7525
+]
+},
+"SALLAR": {
+"name": "Sallar",
+"approx": [
+38.2757,
+39.6808
+]
+},
+"MADEN": {
+"name": "Maden",
+"approx": [
+38.3901,
+39.67
+]
+},
+"GEZİN": {
+"name": "Gezin",
+"approx": [
+38.4832,
+39.5323
+]
+},
+"GÖLCÜK": {
+"name": "Gölcük",
+"approx": [
+38.4677,
+39.4324
+]
+},
+"SİVRİCE": {
+"name": "Sivrice",
+"approx": [
+38.4438,
+39.3722
+]
+},
+"KÜRK": {
+"name": "Kürk",
+"approx": [
+38.4347,
+39.3351
+]
+},
+"ULUOVA": {
+"name": "Uluova",
+"approx": [
+38.4845,
+39.2592
+]
+},
+"GÖKÇE": {
+"name": "Gökçe",
+"approx": [
+38.4923,
+39.2014
+]
+},
+"YOLÇATI": {
+"name": "Yolçatı",
+"approx": [
+38.5298,
+39.0496
+]
+},
+"ŞEFKAT": {
+"name": "Şefkat",
+"approx": [
+38.5744,
+38.892
+]
+},
+"BASKİL": {
+"name": "Baskil",
+"approx": [
+38.5699,
+38.8203
+]
+},
+"PINARLI": {
+"name": "Pınarlı",
+"approx": [
+38.5272,
+38.7873
+]
+},
+"KUŞSARAYI": {
+"name": "Kuşsarayı",
+"approx": [
+38.4612,
+38.7452
+]
+},
+"GEMİCİ": {
+"name": "Gemici",
+"approx": [
+38.4612,
+38.6916
+]
+},
+"FIRAT": {
+"name": "Fırat",
+"approx": [
+38.469,
+38.6206
+]
+},
+"BATTALGAZİ": {
+"name": "Battalgazi",
+"approx": [
+38.4464,
+38.5563
+]
+},
+"DİLEK": {
+"name": "Dilek",
+"approx": [
+38.4845,
+38.2708
+]
+},
+"CANDOĞAN": {
+"name": "Candoğan",
+"approx": [
+39.4433,
+37.3369
+]
+},
+"HİMMETDEDE": {
+"name": "Himmetdede",
+"approx": [
+38.9623,
+35.0855
+]
+},
+"KARASENİR": {
+"name": "Karasenir",
+"approx": [
+39.2888,
+34.8405
+]
+},
+"CAFERLİ": {
+"name": "Caferli",
+"approx": [
+39.5571,
+34.6846
+]
+},
+"KARAOSMAN": {
+"name": "Karaosman",
+"approx": [
+39.5908,
+34.5847
+]
+},
+"SEKİLİ": {
+"name": "Sekili",
+"approx": [
+39.7168,
+34.2943
+]
+},
+"BALIŞIH": {
+"name": "Balışıh",
+"approx": [
+39.9114,
+33.735
+]
+},
+"LALABEL": {
+"name": "Lalabel",
+"approx": [
+39.9638,
+33.1814
+]
+},
+"ELAZIĞ": {
+"name": "Elazığ",
+"approx": [
+38.6739,
+39.2229
+]
+},
+"YURT": {
+"name": "Yurt",
+"approx": [
+38.5886,
+39.3417
+]
+},
+"ÇAĞLAR": {
+"name": "Çağlar",
+"approx": [
+38.5789,
+39.439
+]
+},
+"MURATBAĞI": {
+"name": "Muratbağı",
+"approx": [
+38.6597,
+39.7764
+]
+},
+"PALU": {
+"name": "Palu",
+"approx": [
+38.6901,
+39.9299
+]
+},
+"BEYHAN": {
+"name": "Beyhan",
+"approx": [
+38.7399,
+40.137
+]
+},
+"ARINDIK": {
+"name": "Arındık",
+"approx": [
+38.7315,
+40.2599
+]
+},
+"EKEREK": {
+"name": "Ekerek",
+"approx": [
+38.7244,
+40.2987
+]
+},
+"AKBULUT": {
+"name": "Akbulut",
+"approx": [
+38.7121,
+40.3523
+]
+},
+"SUVEREN": {
+"name": "Suveren",
+"approx": [
+38.7069,
+40.4068
+]
+},
+"GENÇ": {
+"name": "Genç",
+"approx": [
+38.7502,
+40.5602
+]
+},
+"KEPÇELİ": {
+"name": "Kepçeli",
+"approx": [
+38.8485,
+40.7805
+]
+},
+"UYANIK": {
+"name": "Uyanık",
+"approx": [
+38.866,
+40.8399
+]
+},
+"BOZKANAT": {
+"name": "Bozkanat",
+"approx": [
+38.8731,
+40.8745
+]
+},
+"OYMAPINAR": {
+"name": "Oymapınar",
+"approx": [
+38.8757,
+40.9752
+]
+},
+"ASMAKAYA": {
+"name": "Asmakaya",
+"approx": [
+38.7509,
+41.1187
+]
+},
+"KURT": {
+"name": "Kurt",
+"approx": [
+38.8349,
+41.2994
+]
+},
+"MUŞ": {
+"name": "Muş",
+"approx": [
+38.7451,
+41.4949
+]
+},
+"SICAKSU": {
+"name": "Sıcaksu",
+"approx": [
+38.6824,
+42.0807
+]
+},
+"RAHOVA": {
+"name": "Rahova",
+"approx": [
+38.5026,
+42.2086
+]
+},
+"TATVAN GAR": {
+"name": "Tatvan Gar",
+"approx": [
+38.5033,
+42.2803
+]
+},
+"BİLECİK YHT": {
+"name": "Bilecik",
+"approx": [
+40.15,
+29.9787
+]
+},
+"BOZÜYÜK YHT": {
+"name": "Bozüyük",
+"approx": [
+39.9153,
+30.0398
+]
+},
+"SELÇUKLU YHT (KONYA)": {
+"name": "Selçuklu (Konya)",
+"approx": [
+37.9298,
+32.5247
+]
+},
+"ÇUMRA": {
+"name": "Çumra",
+"approx": [
+37.5735,
+32.7747
+]
+},
+"KARAMAN": {
+"name": "Karaman",
+"approx": [
+37.1934,
+33.2152
+]
+},
+"ERYAMAN YHT": {
+"name": "Eryaman",
+"approx": [
+39.9638,
+32.6418
+]
+},
+"POLATLI YHT": {
+"name": "Polatlı",
+"approx": [
+39.5804,
+32.1815
+]
+}
+}

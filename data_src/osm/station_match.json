@@ -1,0 +1,2091 @@
+{
+"İZMİR (BASMANE)": {
+"lat": 38.4224462,
+"lon": 27.1439012,
+"osm": 8072437221,
+"osm_name": "Basmane",
+"sim": 0.92,
+"km": 0.1
+},
+"ÇİĞLİ": {
+"lat": 38.4916582,
+"lon": 27.0634346,
+"osm": 6940170594,
+"osm_name": "Çiğli",
+"sim": 1.0,
+"km": 0.9
+},
+"MENEMEN": {
+"lat": 38.6031664,
+"lon": 27.076721,
+"osm": 12344626530,
+"osm_name": "Menemen",
+"sim": 1.0,
+"km": 0.7
+},
+"EMİRALEM": {
+"lat": 38.6244851,
+"lon": 27.1481943,
+"osm": 2629175271,
+"osm_name": "Emiralem",
+"sim": 1.0,
+"km": 1.7
+},
+"MURADİYE": {
+"lat": 38.6511748,
+"lon": 27.328427,
+"osm": 2629175958,
+"osm_name": "Muradiye",
+"sim": 1.0,
+"km": 1.9
+},
+"MANİSA": {
+"lat": 38.6213576,
+"lon": 27.4352146,
+"osm": 168129480,
+"osm_name": "Manisa",
+"sim": 1.0,
+"km": 0.8
+},
+"TURGUTLU": {
+"lat": 38.5099987,
+"lon": 27.7071726,
+"osm": 2502946371,
+"osm_name": "Turgutlu",
+"sim": 1.0,
+"km": 1.3
+},
+"URGANLI": {
+"lat": 38.5181276,
+"lon": 27.838314,
+"osm": 2629874907,
+"osm_name": "Urganlı",
+"sim": 1.0,
+"km": 0.8
+},
+"AHMETLİ": {
+"lat": 38.5162225,
+"lon": 27.9359393,
+"osm": 2629875444,
+"osm_name": "Ahmetli",
+"sim": 1.0,
+"km": 0.3
+},
+"SALİHLİ": {
+"lat": 38.4830061,
+"lon": 28.1309024,
+"osm": 2629880622,
+"osm_name": "Salihli",
+"sim": 1.0,
+"km": 0.3
+},
+"KAVAKLIDERE": {
+"lat": 38.4286456,
+"lon": 28.3588878,
+"osm": 12347968178,
+"osm_name": "Kavaklıdere",
+"sim": 1.0,
+"km": 0.6
+},
+"ALAŞEHİR": {
+"lat": 38.3577385,
+"lon": 28.5150652,
+"osm": 1870300033,
+"osm_name": "Alaşehir",
+"sim": 1.0,
+"km": 0.9
+},
+"KONAKLAR": {
+"lat": 38.3570279,
+"lon": 28.7110541,
+"osm": 13362326355,
+"osm_name": "Konaklar",
+"sim": 1.0,
+"km": 3.9
+},
+"GÜNEYKÖY": {
+"lat": 38.3841121,
+"lon": 28.8626647,
+"osm": 2630078685,
+"osm_name": "Güneyköy",
+"sim": 1.0,
+"km": 3.2
+},
+"EŞME": {
+"lat": 38.3983765,
+"lon": 28.9689603,
+"osm": 1033323504,
+"osm_name": "Eşme",
+"sim": 1.0,
+"km": 0.2
+},
+"İNAY": {
+"lat": 38.4210349,
+"lon": 29.2267867,
+"osm": 1033324775,
+"osm_name": "İnay",
+"sim": 1.0,
+"km": 1.1
+},
+"UŞAK": {
+"lat": 38.6639088,
+"lon": 29.4074222,
+"osm": 1033324723,
+"osm_name": "Uşak",
+"sim": 1.0,
+"km": 1.8
+},
+"BANAZ": {
+"lat": 38.735612,
+"lon": 29.7533111,
+"osm": 2201637031,
+"osm_name": "Banaz",
+"sim": 1.0,
+"km": 0.2
+},
+"OTURAK": {
+"lat": 38.8398745,
+"lon": 29.9026188,
+"osm": 2201574186,
+"osm_name": "Oturak",
+"sim": 1.0,
+"km": 4.5
+},
+"DUMLUPINAR": {
+"lat": 38.8478635,
+"lon": 29.985265,
+"osm": 2201574181,
+"osm_name": "Dumlupınar",
+"sim": 1.0,
+"km": 1.6
+},
+"YILDIRIMKEMAL": {
+"lat": 38.8776101,
+"lon": 30.12473,
+"osm": 1841303621,
+"osm_name": "Yıldırım Kemal",
+"sim": 1.0,
+"km": 1.6
+},
+"AFYON A.ÇETİNKAYA": {
+"lat": 38.7642103,
+"lon": 30.5530757,
+"osm": 142218952,
+"osm_name": "Ali Çetinkaya",
+"sim": 0.92,
+"km": 1.4
+},
+"ÇAY": {
+"lat": 38.6283416,
+"lon": 31.0355492,
+"osm": 1891195203,
+"osm_name": "Çay",
+"sim": 1.0,
+"km": 1.1
+},
+"SULTANDAĞI": {
+"lat": 38.5479273,
+"lon": 31.2682411,
+"osm": 12347968181,
+"osm_name": "Sultandağı",
+"sim": 1.0,
+"km": 1.6
+},
+"AKŞEHİR": {
+"lat": 38.3699219,
+"lon": 31.4421545,
+"osm": 142421346,
+"osm_name": "Akşehir",
+"sim": 1.0,
+"km": 2.7
+},
+"ARGITHAN": {
+"lat": 38.3096742,
+"lon": 31.7184534,
+"osm": 2069722229,
+"osm_name": "Argıthan",
+"sim": 1.0,
+"km": 7.6
+},
+"ÇAVUŞCUGÖL": {
+"lat": 38.3794458,
+"lon": 31.846447,
+"osm": 2069723681,
+"osm_name": "Çavuşcugöl",
+"sim": 1.0,
+"km": 6.7
+},
+"ILGIN": {
+"lat": 38.2906898,
+"lon": 31.9102341,
+"osm": 1847251719,
+"osm_name": "Ilgın",
+"sim": 1.0,
+"km": 1.4
+},
+"KADINHAN": {
+"lat": 38.3172143,
+"lon": 32.1831361,
+"osm": 1811249593,
+"osm_name": "Kadınhanı",
+"sim": 0.94,
+"km": 0.8
+},
+"SARAYÖNÜ": {
+"lat": 38.25588,
+"lon": 32.4040067,
+"osm": 2396457923,
+"osm_name": "Sarayönü",
+"sim": 1.0,
+"km": 0.8
+},
+"MEYDAN": {
+"lat": 38.19944,
+"lon": 32.5466225,
+"osm": 1866950347,
+"osm_name": "Meydan",
+"sim": 1.0,
+"km": 0.3
+},
+"KAYACIK": {
+"lat": null,
+"approx": [
+38.03,
+32.6064
+],
+"best": [
+[
+"Pınarbaşı",
+0.38,
+0.8
+],
+[
+"Konya",
+0.5,
+21.5
+],
+[
+"Horozluhan",
+0.12,
+11.2
+]
+]
+},
+"KONYA": {
+"lat": 37.8653357,
+"lon": 32.4758962,
+"osm": 5014804022,
+"osm_name": "Konya",
+"sim": 1.0,
+"km": 0.9
+},
+"TÜRKMENTEPE": {
+"lat": 38.3563521,
+"lon": 28.7498334,
+"osm": 2630083039,
+"osm_name": "Türkmentepe",
+"sim": 1.0,
+"km": 2.2
+},
+"SARUHANLI": {
+"lat": 38.7327408,
+"lon": 27.577392,
+"osm": 2631286464,
+"osm_name": "Saruhanlı",
+"sim": 1.0,
+"km": 1.0
+},
+"AKHİSAR": {
+"lat": 38.9080572,
+"lon": 27.7905314,
+"osm": 8765021384,
+"osm_name": "Akhisar",
+"sim": 1.0,
+"km": 4.3
+},
+"KIRKAĞAÇ": {
+"lat": 39.1155007,
+"lon": 27.6859781,
+"osm": 2631291504,
+"osm_name": "Kırkağaç",
+"sim": 1.0,
+"km": 1.6
+},
+"SOMA": {
+"lat": 39.1987193,
+"lon": 27.6241754,
+"osm": 2631293916,
+"osm_name": "Soma",
+"sim": 1.0,
+"km": 1.9
+},
+"SAVAŞTEPE": {
+"lat": 39.382701,
+"lon": 27.6501908,
+"osm": 1036369880,
+"osm_name": "Savaştepe",
+"sim": 1.0,
+"km": 0.5
+},
+"BALIKESİR": {
+"lat": 39.6469144,
+"lon": 27.8885353,
+"osm": 1033938313,
+"osm_name": "Balıkesir",
+"sim": 1.0,
+"km": 0.4
+},
+"DURSUNBEY": {
+"lat": 39.5472927,
+"lon": 28.6529869,
+"osm": 1626731519,
+"osm_name": "Dursunbey",
+"sim": 1.0,
+"km": 5.0
+},
+"BALIKÖY": {
+"lat": 39.5240739,
+"lon": 29.0951005,
+"osm": 4394447169,
+"osm_name": "Balıköy",
+"sim": 1.0,
+"km": 0.9
+},
+"TAVŞANLI": {
+"lat": 39.5402183,
+"lon": 29.4863407,
+"osm": 1628535479,
+"osm_name": "Tavşanlı",
+"sim": 1.0,
+"km": 1.0
+},
+"KÜTAHYA": {
+"lat": 39.4205642,
+"lon": 30.0010125,
+"osm": 1035063304,
+"osm_name": "Kütahya",
+"sim": 1.0,
+"km": 1.4
+},
+"ALAYUNT": {
+"lat": 39.395442,
+"lon": 30.1055086,
+"osm": 1844213207,
+"osm_name": "Alayunt",
+"sim": 1.0,
+"km": 2.4
+},
+"ESKİŞEHİR": {
+"lat": 39.7796173,
+"lon": 30.504966,
+"osm": 2707315513,
+"osm_name": "Eskişehir",
+"sim": 1.0,
+"km": 1.4
+},
+"ALPU": {
+"lat": 39.7680249,
+"lon": 30.9541081,
+"osm": 1114702237,
+"osm_name": "Alpu",
+"sim": 1.0,
+"km": 0.4
+},
+"BEYLİKOVA": {
+"lat": 39.7042273,
+"lon": 31.1892522,
+"osm": 1037719716,
+"osm_name": "Beylikova",
+"sim": 1.0,
+"km": 2.4
+},
+"YUNUSEMRE": {
+"lat": 39.7006679,
+"lon": 31.4784434,
+"osm": 2678998489,
+"osm_name": "Yunusemre",
+"sim": 1.0,
+"km": 3.0
+},
+"BİÇER": {
+"lat": 39.6944789,
+"lon": 31.6965078,
+"osm": 2679004379,
+"osm_name": "Biçer",
+"sim": 1.0,
+"km": 4.1
+},
+"BEYLİKKÖPRÜ": {
+"lat": 39.6002321,
+"lon": 31.9580024,
+"osm": 1891369937,
+"osm_name": "Beylikköprü",
+"sim": 1.0,
+"km": 7.3
+},
+"POLATLI": {
+"lat": 39.58567,
+"lon": 32.1417303,
+"osm": 1037720654,
+"osm_name": "Polatlı",
+"sim": 1.0,
+"km": 0.5
+},
+"SİNCAN": {
+"lat": 39.9645375,
+"lon": 32.5839944,
+"osm": 8004018090,
+"osm_name": "Sincan",
+"sim": 1.0,
+"km": 0.7
+},
+"ANKARA GAR": {
+"lat": 39.9359609,
+"lon": 32.8434244,
+"osm": 9747501490,
+"osm_name": "Ankara",
+"sim": 1.0,
+"km": 0.1
+},
+"KAYAŞ": {
+"lat": 39.9135134,
+"lon": 32.9656817,
+"osm": 2626019497,
+"osm_name": "Kayaş",
+"sim": 1.0,
+"km": 3.2
+},
+"ELMADAĞ": {
+"lat": 39.9241149,
+"lon": 33.2277062,
+"osm": 11309220660,
+"osm_name": "Elmadağ",
+"sim": 1.0,
+"km": 0.5
+},
+"IRMAK": {
+"lat": 39.9346958,
+"lon": 33.3932861,
+"osm": 7933918564,
+"osm_name": "Irmak",
+"sim": 1.0,
+"km": 1.6
+},
+"KIRIKKALE": {
+"lat": 39.8371465,
+"lon": 33.5032757,
+"osm": 11309220599,
+"osm_name": "Kırıkkale",
+"sim": 1.0,
+"km": 1.3
+},
+"ÇERİKLİ": {
+"lat": 39.8910965,
+"lon": 34.000113,
+"osm": 1038144963,
+"osm_name": "Çerikli",
+"sim": 1.0,
+"km": 5.2
+},
+"YERKÖY": {
+"lat": 39.63841,
+"lon": 34.4710047,
+"osm": 1825492023,
+"osm_name": "Yerköy",
+"sim": 1.0,
+"km": 0.1
+},
+"ŞEFAATLİ": {
+"lat": 39.498544,
+"lon": 34.7496903,
+"osm": 2319789289,
+"osm_name": "Şefaatli",
+"sim": 1.0,
+"km": 0.2
+},
+"SARIKENT": {
+"lat": 39.3777222,
+"lon": 34.7793274,
+"osm": 2320732874,
+"osm_name": "Sarıkent",
+"sim": 1.0,
+"km": 1.2
+},
+"YENİFAKILI": {
+"lat": 39.2127747,
+"lon": 35.0024411,
+"osm": 2679017576,
+"osm_name": "Yenifakılı",
+"sim": 1.0,
+"km": 0.4
+},
+"BOĞAZKÖPRÜ": {
+"lat": 38.7552442,
+"lon": 35.32218,
+"osm": 12576453388,
+"osm_name": "Boğazköprü",
+"sim": 1.0,
+"km": 4.7
+},
+"KAYSERİ": {
+"lat": 38.7306752,
+"lon": 35.4777239,
+"osm": 11309230921,
+"osm_name": "Kayseri",
+"sim": 1.0,
+"km": 1.1
+},
+"YENİÇUBUK": {
+"lat": 39.2095301,
+"lon": 36.0928602,
+"osm": 1022765315,
+"osm_name": "Yeniçubuk",
+"sim": 1.0,
+"km": 4.8
+},
+"İHSANLI": {
+"lat": 39.286086,
+"lon": 36.2356457,
+"osm": 1022808796,
+"osm_name": "İhsanlı",
+"sim": 1.0,
+"km": 3.2
+},
+"ŞARKIŞLA": {
+"lat": 39.3640928,
+"lon": 36.4031578,
+"osm": 11309220631,
+"osm_name": "Şarkışla",
+"sim": 1.0,
+"km": 1.6
+},
+"HANLI": {
+"lat": 39.4555977,
+"lon": 36.6305436,
+"osm": 13297057668,
+"osm_name": "Hanlı",
+"sim": 1.0,
+"km": 4.8
+},
+"KALIN": {
+"lat": 39.6913978,
+"lon": 36.7585604,
+"osm": 7933809115,
+"osm_name": "Kalın",
+"sim": 1.0,
+"km": 4.8
+},
+"SİVAS": {
+"lat": 39.739207,
+"lon": 37.0070026,
+"osm": 10820137957,
+"osm_name": "Sivas",
+"sim": 1.0,
+"km": 1.6
+},
+"BOSTANKAYA": {
+"lat": 39.512037,
+"lon": 37.0089066,
+"osm": 1020960459,
+"osm_name": "Bostankaya",
+"sim": 1.0,
+"km": 4.3
+},
+"YENİKANGAL": {
+"lat": 39.2447695,
+"lon": 37.3895087,
+"osm": 2676982620,
+"osm_name": "Yenikangal",
+"sim": 1.0,
+"km": 7.0
+},
+"ÇETİNKAYA": {
+"lat": 39.2490563,
+"lon": 37.6078524,
+"osm": 1208398419,
+"osm_name": "Çetinkaya",
+"sim": 1.0,
+"km": 1.1
+},
+"AVŞAR": {
+"lat": 39.3301249,
+"lon": 37.7317494,
+"osm": 1208397892,
+"osm_name": "Avşar",
+"sim": 1.0,
+"km": 0.2
+},
+"GÜNEŞ": {
+"lat": 39.3739053,
+"lon": 37.8613816,
+"osm": 2726740663,
+"osm_name": "Güneş",
+"sim": 1.0,
+"km": 2.8
+},
+"GÖÇENTAŞI": {
+"lat": 39.4076525,
+"lon": 37.9083879,
+"osm": 1211778407,
+"osm_name": "Göçentaşı",
+"sim": 1.0,
+"km": 3.3
+},
+"CÜREK": {
+"lat": 39.4446881,
+"lon": 38.035577,
+"osm": 2755862129,
+"osm_name": "Cürek",
+"sim": 1.0,
+"km": 3.9
+},
+"DEMİRDAĞ": {
+"lat": 39.4080185,
+"lon": 38.1077999,
+"osm": 2755862130,
+"osm_name": "Demirdağ",
+"sim": 1.0,
+"km": 3.4
+},
+"DİVRİĞİ": {
+"lat": 39.3840272,
+"lon": 38.1141305,
+"osm": 1211647863,
+"osm_name": "Divriği",
+"sim": 1.0,
+"km": 1.6
+},
+"KEMALİYE ÇALTI": {
+"lat": 39.3678849,
+"lon": 38.3470544,
+"osm": 2686656046,
+"osm_name": "Kemaliyeçaltı",
+"sim": 1.0,
+"km": 1.7
+},
+"ADATEPE": {
+"lat": 39.4008212,
+"lon": 38.3825292,
+"osm": 2632461402,
+"osm_name": "Adatepe",
+"sim": 1.0,
+"km": 1.0
+},
+"BAĞIŞTAŞ": {
+"lat": 39.4404763,
+"lon": 38.4671471,
+"osm": 3063529081,
+"osm_name": "Bağıştaş",
+"sim": 1.0,
+"km": 0.9
+},
+"İLİÇ": {
+"lat": 39.4721719,
+"lon": 38.5565288,
+"osm": 3063572644,
+"osm_name": "İliç",
+"sim": 1.0,
+"km": 2.5
+},
+"GÜLLÜBAĞ": {
+"lat": 39.5076422,
+"lon": 38.7420918,
+"osm": 2313668703,
+"osm_name": "Güllübağ",
+"sim": 1.0,
+"km": 1.8
+},
+"YAHŞİLER": {
+"lat": 39.5372301,
+"lon": 38.7520328,
+"osm": 2313668761,
+"osm_name": "Yahşiler",
+"sim": 1.0,
+"km": 1.9
+},
+"ERİÇ": {
+"lat": 39.5720918,
+"lon": 38.8685412,
+"osm": 2632458725,
+"osm_name": "Eriç",
+"sim": 1.0,
+"km": 1.2
+},
+"KEMAH": {
+"lat": 39.6036254,
+"lon": 39.0336886,
+"osm": 1030362885,
+"osm_name": "Kemah",
+"sim": 1.0,
+"km": 0.5
+},
+"ERZİNCAN": {
+"lat": 39.7336676,
+"lon": 39.4931041,
+"osm": 1019524264,
+"osm_name": "Erzincan",
+"sim": 1.0,
+"km": 0.8
+},
+"TANYERİ": {
+"lat": 39.609816,
+"lon": 39.8281647,
+"osm": 1019524713,
+"osm_name": "Tanyeri",
+"sim": 1.0,
+"km": 8.6
+},
+"MERCAN": {
+"lat": 39.7489532,
+"lon": 40.2576871,
+"osm": 1804303985,
+"osm_name": "Mercan",
+"sim": 1.0,
+"km": 14.4
+},
+"ÇADIRKAYA": {
+"lat": 39.8303787,
+"lon": 40.1845301,
+"osm": 1804305830,
+"osm_name": "Çadırkaya",
+"sim": 1.0,
+"km": 12.7
+},
+"ERBAŞ": {
+"lat": 39.914999,
+"lon": 40.2038158,
+"osm": 2691621936,
+"osm_name": "Erbaş",
+"sim": 1.0,
+"km": 9.6
+},
+"KARASU": {
+"lat": 39.9325676,
+"lon": 40.3501311,
+"osm": 1804254612,
+"osm_name": "Karasu",
+"sim": 1.0,
+"km": 2.8
+},
+"AŞKALE": {
+"lat": 39.9218496,
+"lon": 40.6826834,
+"osm": 2044818133,
+"osm_name": "Aşkale",
+"sim": 1.0,
+"km": 0.7
+},
+"KANDİLLİ": {
+"lat": 39.9107049,
+"lon": 40.8402687,
+"osm": 2691626332,
+"osm_name": "Kandilli",
+"sim": 1.0,
+"km": 2.6
+},
+"ILICA": {
+"lat": 39.9510547,
+"lon": 41.1033317,
+"osm": 13236848823,
+"osm_name": "Ilıca (Aziziye)",
+"sim": 0.92,
+"km": 0.3
+},
+"PALANDÖKEN": {
+"lat": 39.9318929,
+"lon": 41.1714826,
+"osm": 2784870836,
+"osm_name": "Palandöken",
+"sim": 1.0,
+"km": 0.8
+},
+"ERZURUM": {
+"lat": 39.915615,
+"lon": 41.2685269,
+"osm": 13239613528,
+"osm_name": "Erzurum",
+"sim": 1.0,
+"km": 0.6
+},
+"HASANKALE": {
+"lat": 39.9767923,
+"lon": 41.6812712,
+"osm": 2691631732,
+"osm_name": "Hasankale",
+"sim": 1.0,
+"km": 0.4
+},
+"KÖPRÜKÖY": {
+"lat": 39.9684663,
+"lon": 41.8681882,
+"osm": 2691629710,
+"osm_name": "Köprüköy",
+"sim": 1.0,
+"km": 0.3
+},
+"HORASAN": {
+"lat": 40.0407979,
+"lon": 42.1624501,
+"osm": 2691634203,
+"osm_name": "Horasan",
+"sim": 1.0,
+"km": 0.6
+},
+"SÜNGÜTAŞI": {
+"lat": 40.2148879,
+"lon": 42.2505426,
+"osm": 2691635589,
+"osm_name": "Süngütaşı",
+"sim": 1.0,
+"km": 4.2
+},
+"KARAURGAN": {
+"lat": 40.2509161,
+"lon": 42.278347,
+"osm": 2785730097,
+"osm_name": "Karaurgan",
+"sim": 1.0,
+"km": 1.3
+},
+"TOPDAĞI": {
+"lat": 40.3112428,
+"lon": 42.3023736,
+"osm": 1804718827,
+"osm_name": "Topdağı",
+"sim": 1.0,
+"km": 1.1
+},
+"SARIKAMIŞ": {
+"lat": 40.33589,
+"lon": 42.5769437,
+"osm": 1030362574,
+"osm_name": "Sarıkamış",
+"sim": 1.0,
+"km": 1.3
+},
+"KARS": {
+"lat": 40.6049361,
+"lon": 43.1068498,
+"osm": 2005962642,
+"osm_name": "Kars",
+"sim": 1.0,
+"km": 0.8
+},
+"BOZÜYÜK": {
+"lat": 39.9042599,
+"lon": 30.0372781,
+"osm": 1634040345,
+"osm_name": "Bozüyük",
+"sim": 1.0,
+"km": 0.3
+},
+"KARAKÖY": {
+"lat": 40.0004119,
+"lon": 30.0079158,
+"osm": 282824090,
+"osm_name": "Karaköy",
+"sim": 1.0,
+"km": 3.4
+},
+"YAYLA": {
+"lat": 40.069371,
+"lon": 30.0144565,
+"osm": 2704620183,
+"osm_name": "Yayla",
+"sim": 1.0,
+"km": 3.3
+},
+"BİLECİK": {
+"lat": 40.1153928,
+"lon": 30.0005384,
+"osm": 2857536506,
+"osm_name": "Bilecik",
+"sim": 1.0,
+"km": 3.6
+},
+"ARİFİYE": {
+"lat": 40.713143,
+"lon": 30.3558365,
+"osm": 8930677540,
+"osm_name": "Arifiye",
+"sim": 1.0,
+"km": 0.6
+},
+"İZMİT YHT": {
+"lat": 40.7613937,
+"lon": 29.9176993,
+"osm": 11065364597,
+"osm_name": "İzmit",
+"sim": 0.95,
+"km": 0.8
+},
+"GEBZE": {
+"lat": 40.7838682,
+"lon": 29.4107806,
+"osm": 6764109168,
+"osm_name": "Gebze",
+"sim": 1.0,
+"km": 2.7
+},
+"İSTANBUL(PENDİK)": {
+"lat": 40.8802417,
+"lon": 29.231651,
+"osm": 617375011,
+"osm_name": "Pendik",
+"sim": 0.92,
+"km": 0.3
+},
+"İSTANBUL(BOSTANCI)": {
+"lat": 40.9539323,
+"lon": 29.094902,
+"osm": 5272471218,
+"osm_name": "Bostancı",
+"sim": 0.92,
+"km": 0.3
+},
+"İSTANBUL(SÖĞÜTLÜÇEŞME)": {
+"lat": 40.9906464,
+"lon": 29.0379088,
+"osm": 6321654790,
+"osm_name": "Söğütlüçeşme",
+"sim": 0.92,
+"km": 0.1
+},
+"İSTANBUL(BAKIRKÖY)": {
+"lat": 40.9803568,
+"lon": 28.8724292,
+"osm": 5885475439,
+"osm_name": "Bakırköy",
+"sim": 0.92,
+"km": 0.2
+},
+"İSTANBUL(HALKALI)": {
+"lat": 41.0183702,
+"lon": 28.7665286,
+"osm": 2253949587,
+"osm_name": "Halkalı",
+"sim": 0.92,
+"km": 0.5
+},
+"HOROZKÖY": {
+"lat": 38.6266873,
+"lon": 27.4031801,
+"osm": 11242318472,
+"osm_name": "Horozköy",
+"sim": 1.0,
+"km": 1.5
+},
+"KARAAĞAÇLI": {
+"lat": 38.6846513,
+"lon": 27.5272796,
+"osm": 2631285877,
+"osm_name": "Karaağaçlı",
+"sim": 1.0,
+"km": 0.7
+},
+"HACIRAHMANLI": {
+"lat": 38.7476937,
+"lon": 27.60711,
+"osm": 2631287259,
+"osm_name": "Hacırahmanlı",
+"sim": 1.0,
+"km": 0.7
+},
+"İSHAKÇELEBİ": {
+"lat": 38.756927,
+"lon": 27.6275613,
+"osm": 2631287870,
+"osm_name": "İshakçelebi",
+"sim": 1.0,
+"km": 2.1
+},
+"KAYIŞLAR": {
+"lat": 38.8510344,
+"lon": 27.702857,
+"osm": 2631289661,
+"osm_name": "Kayışlar",
+"sim": 1.0,
+"km": 1.4
+},
+"KAPAKLI": {
+"lat": 38.8720545,
+"lon": 27.7441226,
+"osm": 2631289794,
+"osm_name": "Kapaklı",
+"sim": 1.0,
+"km": 2.5
+},
+"SÜNNETÇİLER": {
+"lat": 38.9724514,
+"lon": 27.7566743,
+"osm": 2631290520,
+"osm_name": "Sünnetçiler",
+"sim": 1.0,
+"km": 2.4
+},
+"ÇOBANHASAN": {
+"lat": 39.0136958,
+"lon": 27.7566241,
+"osm": 14321593344,
+"osm_name": "Çobanhasan",
+"sim": 1.0,
+"km": 0.2
+},
+"BAKIR": {
+"lat": 39.0413986,
+"lon": 27.7474179,
+"osm": 2631293412,
+"osm_name": "Bakır",
+"sim": 1.0,
+"km": 3.0
+},
+"ÇALIKÖY": {
+"lat": 39.439382,
+"lon": 27.6397538,
+"osm": 2631296012,
+"osm_name": "Çalıköy",
+"sim": 1.0,
+"km": 1.4
+},
+"SOĞUCAK": {
+"lat": 39.5139616,
+"lon": 27.6726655,
+"osm": 3050696577,
+"osm_name": "Soğucak",
+"sim": 1.0,
+"km": 3.2
+},
+"ÇUKURHÜSEYİN": {
+"lat": 39.5729016,
+"lon": 27.7586007,
+"osm": 2631297461,
+"osm_name": "Çukurhüseyin",
+"sim": 1.0,
+"km": 4.6
+},
+"BALIKESİR (GÖKKÖY)": {
+"lat": 39.5944163,
+"lon": 27.8260519,
+"osm": 4045268405,
+"osm_name": "Gökköy",
+"sim": 0.92,
+"km": 5.8
+},
+"GAZELLİDERE": {
+"lat": 39.5449446,
+"lon": 28.4692829,
+"osm": 4394451678,
+"osm_name": "Gazellidere",
+"sim": 1.0,
+"km": 0.8
+},
+"SABUNCUPINAR": {
+"lat": 39.563121,
+"lon": 30.1908682,
+"osm": 2712964634,
+"osm_name": "Sabuncupınar",
+"sim": 1.0,
+"km": 2.2
+},
+"DEMİRLİ": {
+"lat": 39.5030844,
+"lon": 29.301472,
+"osm": 4394446357,
+"osm_name": "Demirli",
+"sim": 1.0,
+"km": 0.4
+},
+"ÇÖĞÜRLER": {
+"lat": 39.2679422,
+"lon": 30.1785217,
+"osm": 1844214777,
+"osm_name": "Çöğürler",
+"sim": 1.0,
+"km": 2.2
+},
+"DEĞİRMENÖZÜ": {
+"lat": 39.2064093,
+"lon": 30.2940369,
+"osm": 2713003987,
+"osm_name": "Değirmenözü",
+"sim": 1.0,
+"km": 1.6
+},
+"DÖĞER": {
+"lat": 39.131689,
+"lon": 30.3804783,
+"osm": 1843521618,
+"osm_name": "Döğer",
+"sim": 1.0,
+"km": 3.0
+},
+"İHSANİYE": {
+"lat": 39.0134902,
+"lon": 30.4031955,
+"osm": 2713010662,
+"osm_name": "İhsaniye",
+"sim": 1.0,
+"km": 2.1
+},
+"GAZLIGÖL": {
+"lat": 38.9319316,
+"lon": 30.5007014,
+"osm": 2713013256,
+"osm_name": "Gazlıgöl",
+"sim": 1.0,
+"km": 7.3
+},
+"TINAZTEPE": {
+"lat": 38.7451016,
+"lon": 30.385035,
+"osm": 1841395601,
+"osm_name": "Tınaztepe",
+"sim": 1.0,
+"km": 2.4
+},
+"KOCATEPE": {
+"lat": 38.6721351,
+"lon": 30.3233794,
+"osm": 12999694104,
+"osm_name": "Kocatepe",
+"sim": 1.0,
+"km": 1.3
+},
+"SANDIKLI": {
+"lat": 38.4584732,
+"lon": 30.2607982,
+"osm": 170748789,
+"osm_name": "Sandıklı",
+"sim": 1.0,
+"km": 1.1
+},
+"EKİNOVA": {
+"lat": 38.3060806,
+"lon": 30.1871289,
+"osm": 2441229024,
+"osm_name": "Ekinova",
+"sim": 1.0,
+"km": 7.3
+},
+"KARAKUYU": {
+"lat": 38.0775295,
+"lon": 30.2088806,
+"osm": 12999694156,
+"osm_name": "Karakuyu",
+"sim": 1.0,
+"km": 11.6
+},
+"DİNAR": {
+"lat": 38.0655907,
+"lon": 30.1563634,
+"osm": 2191227870,
+"osm_name": "Dinar",
+"sim": 1.0,
+"km": 0.8
+},
+"SÜTLAÇ": {
+"lat": 38.1290269,
+"lon": 29.9910395,
+"osm": 2191160969,
+"osm_name": "Sütlaç",
+"sim": 1.0,
+"km": 0.7
+},
+"BARAKLI": {
+"lat": 38.0918646,
+"lon": 29.9739456,
+"osm": 1035673748,
+"osm_name": "Baraklı",
+"sim": 1.0,
+"km": 0.1
+},
+"EVCİLER": {
+"lat": 38.0270542,
+"lon": 29.921358,
+"osm": 1688809279,
+"osm_name": "Evciler",
+"sim": 1.0,
+"km": 0.6
+},
+"DAZKIRI": {
+"lat": 37.9021127,
+"lon": 29.8623942,
+"osm": 204787245,
+"osm_name": "Dazkırı",
+"sim": 1.0,
+"km": 1.8
+},
+"ÇARDAK": {
+"lat": 37.821539,
+"lon": 29.6789423,
+"osm": 166012795,
+"osm_name": "Çardak",
+"sim": 1.0,
+"km": 1.5
+},
+"BOZKURT": {
+"lat": 37.8273795,
+"lon": 29.6127821,
+"osm": 165993895,
+"osm_name": "Bozkurt",
+"sim": 1.0,
+"km": 1.8
+},
+"KAKLIK": {
+"lat": 37.8269758,
+"lon": 29.4148527,
+"osm": 2290672906,
+"osm_name": "Kaklık",
+"sim": 1.0,
+"km": 3.9
+},
+"GONCALI": {
+"lat": 37.8479861,
+"lon": 29.1166376,
+"osm": 1030923375,
+"osm_name": "Goncalı",
+"sim": 1.0,
+"km": 4.4
+},
+"DENİZLİ": {
+"lat": 37.7869799,
+"lon": 29.0909657,
+"osm": 1033799242,
+"osm_name": "Denizli",
+"sim": 1.0,
+"km": 1.1
+},
+"GAZİEMİR": {
+"lat": 38.3262756,
+"lon": 27.1399665,
+"osm": 3309385594,
+"osm_name": "Gaziemir",
+"sim": 1.0,
+"km": 0.8
+},
+"ADNANMENDERES HAVAALANI": {
+"lat": 38.2912987,
+"lon": 27.1478659,
+"osm": 11675949250,
+"osm_name": "Adnan Menderes Havalimanı",
+"sim": 0.92,
+"km": 0.4
+},
+"TORBALI": {
+"lat": 38.1701193,
+"lon": 27.347338,
+"osm": 13373760390,
+"osm_name": "Torbalı",
+"sim": 1.0,
+"km": 2.1
+},
+"TEPEKÖY": {
+"lat": 38.147035,
+"lon": 27.3615279,
+"osm": 1678629843,
+"osm_name": "Tepeköy",
+"sim": 1.0,
+"km": 1.9
+},
+"SELÇUK": {
+"lat": 37.9509376,
+"lon": 27.3729409,
+"osm": 212886999,
+"osm_name": "Selçuk",
+"sim": 1.0,
+"km": 0.3
+},
+"ÇAMLIK": {
+"lat": 37.8799857,
+"lon": 27.3779228,
+"osm": 1032705881,
+"osm_name": "Çamlık",
+"sim": 1.0,
+"km": 0.5
+},
+"ORTAKLAR": {
+"lat": 37.886357,
+"lon": 27.5024801,
+"osm": 1032704953,
+"osm_name": "Ortaklar",
+"sim": 1.0,
+"km": 0.3
+},
+"GERMENCİK": {
+"lat": 37.8730206,
+"lon": 27.5957559,
+"osm": 2407158710,
+"osm_name": "Germencik",
+"sim": 1.0,
+"km": 0.9
+},
+"İNCİRLİOVA": {
+"lat": 37.8538377,
+"lon": 27.7250479,
+"osm": 1033065811,
+"osm_name": "İncirliova",
+"sim": 1.0,
+"km": 2.7
+},
+"AYDIN": {
+"lat": 37.8482859,
+"lon": 27.8420086,
+"osm": 1033065272,
+"osm_name": "Aydın",
+"sim": 1.0,
+"km": 0.6
+},
+"KÖŞK": {
+"lat": 37.8515466,
+"lon": 28.0514779,
+"osm": 1033065520,
+"osm_name": "Köşk",
+"sim": 1.0,
+"km": 0.8
+},
+"SULTANHİSAR": {
+"lat": 37.8873183,
+"lon": 28.1557307,
+"osm": 1033065918,
+"osm_name": "Sultanhisar",
+"sim": 1.0,
+"km": 1.4
+},
+"ATÇA": {
+"lat": 37.8833746,
+"lon": 28.2119341,
+"osm": 1033065320,
+"osm_name": "Atça",
+"sim": 1.0,
+"km": 2.2
+},
+"NAZİLLİ": {
+"lat": 37.9140609,
+"lon": 28.3270857,
+"osm": 1033065838,
+"osm_name": "Nazilli",
+"sim": 1.0,
+"km": 0.5
+},
+"KUYUCAK": {
+"lat": 37.9096934,
+"lon": 28.4594821,
+"osm": 2407825483,
+"osm_name": "Kuyucak",
+"sim": 1.0,
+"km": 0.3
+},
+"HORSUNLU": {
+"lat": 37.9147873,
+"lon": 28.5913502,
+"osm": 1671168620,
+"osm_name": "Horsunlu",
+"sim": 1.0,
+"km": 1.1
+},
+"BUHARKENT": {
+"lat": 37.9526579,
+"lon": 28.7385258,
+"osm": 1811163401,
+"osm_name": "Buharkent",
+"sim": 1.0,
+"km": 1.1
+},
+"SARAYKÖY": {
+"lat": 37.9139646,
+"lon": 28.9259687,
+"osm": 1032704993,
+"osm_name": "Sarayköy",
+"sim": 1.0,
+"km": 0.9
+},
+"KEÇİBORLU": {
+"lat": 37.9478716,
+"lon": 30.3070319,
+"osm": 2654287366,
+"osm_name": "Keçiborlu",
+"sim": 1.0,
+"km": 1.1
+},
+"GÜMÜŞGÜN": {
+"lat": 37.8935442,
+"lon": 30.4123556,
+"osm": 1677624022,
+"osm_name": "Gümüşgün",
+"sim": 1.0,
+"km": 1.0
+},
+"ISPARTA": {
+"lat": 37.7719211,
+"lon": 30.5630475,
+"osm": 1035592982,
+"osm_name": "Isparta",
+"sim": 1.0,
+"km": 1.2
+},
+"MENDERES": {
+"lat": 38.2640451,
+"lon": 27.1629949,
+"osm": null,
+"osm_name": "Cumaovası",
+"sim": 1,
+"km": 0,
+"manual": 1
+},
+"BURDUR": {
+"lat": 37.7233217,
+"lon": 30.2818887,
+"osm": 1030808774,
+"osm_name": "Burdur",
+"sim": 1.0,
+"km": 0.6
+},
+"MALATYA": {
+"lat": 38.3525196,
+"lon": 38.2832453,
+"osm": 11309220632,
+"osm_name": "Malatya",
+"sim": 1.0,
+"km": 0.3
+},
+"YAZIHAN": {
+"lat": 38.5957628,
+"lon": 38.1816948,
+"osm": 303260292,
+"osm_name": "Yazıhan",
+"sim": 1.0,
+"km": 0.2
+},
+"HEKİMHAN": {
+"lat": 38.810719,
+"lon": 37.9277742,
+"osm": 1433312576,
+"osm_name": "Hekimhan",
+"sim": 1.0,
+"km": 0.5
+},
+"AKGEDİK": {
+"lat": 39.0494568,
+"lon": 37.7173672,
+"osm": 2683739237,
+"osm_name": "Akgedik",
+"sim": 1.0,
+"km": 1.1
+},
+"AKÇAMAĞARA": {
+"lat": 39.0998416,
+"lon": 37.734925,
+"osm": 1433313760,
+"osm_name": "Akçamağara",
+"sim": 1.0,
+"km": 3.1
+},
+"DEMİRİZ": {
+"lat": 39.1601465,
+"lon": 37.6931585,
+"osm": 1817844381,
+"osm_name": "Demiriz",
+"sim": 1.0,
+"km": 0.7
+},
+"BEDİRLİ": {
+"lat": 39.5806164,
+"lon": 36.6194845,
+"osm": 1022802015,
+"osm_name": "Bedirli",
+"sim": 1.0,
+"km": 0.3
+},
+"KARAÖZÜ": {
+"lat": 39.1820887,
+"lon": 35.9541124,
+"osm": 2679025074,
+"osm_name": "Karaözü",
+"sim": 1.0,
+"km": 7.0
+},
+"SARIOĞLAN": {
+"lat": 39.0806419,
+"lon": 35.9642322,
+"osm": 1878229658,
+"osm_name": "Sarıoğlan",
+"sim": 1.0,
+"km": 6.3
+},
+"KANLICA": {
+"lat": 39.2831821,
+"lon": 34.8825399,
+"osm": 2679016922,
+"osm_name": "Kanlıca",
+"sim": 1.0,
+"km": 1.5
+},
+"KURTALAN": {
+"lat": 37.9284229,
+"lon": 41.6973637,
+"osm": 12285428116,
+"osm_name": "Kurtalan",
+"sim": 1.0,
+"km": 0.3
+},
+"DEMİRLİKUYU": {
+"lat": 37.9625938,
+"lon": 41.506387,
+"osm": 2705972173,
+"osm_name": "Demirlikuyu",
+"sim": 1.0,
+"km": 2.8
+},
+"BEŞİRİ": {
+"lat": 37.9643114,
+"lon": 41.3314384,
+"osm": 2195395254,
+"osm_name": "Beşiri",
+"sim": 1.0,
+"km": 5.6
+},
+"YAYLICA": {
+"lat": 38.0083416,
+"lon": 41.2302759,
+"osm": 12426226739,
+"osm_name": "Yaylıca",
+"sim": 1.0,
+"km": 6.9
+},
+"BATMAN": {
+"lat": 37.8785813,
+"lon": 41.1226819,
+"osm": 1018999007,
+"osm_name": "Batman",
+"sim": 1.0,
+"km": 0.8
+},
+"SALAT": {
+"lat": 37.8463536,
+"lon": 40.8899445,
+"osm": 1018997109,
+"osm_name": "Salat",
+"sim": 1.0,
+"km": 1.4
+},
+"ÇÖLTEPE": {
+"lat": 37.848367,
+"lon": 40.8026653,
+"osm": 2639593297,
+"osm_name": "Çöltepe",
+"sim": 1.0,
+"km": 1.5
+},
+"BİSMİL": {
+"lat": 37.8527687,
+"lon": 40.6619924,
+"osm": 1018997848,
+"osm_name": "Bismil",
+"sim": 1.0,
+"km": 0.3
+},
+"ULAM": {
+"lat": 37.8385355,
+"lon": 40.4722384,
+"osm": 1018904198,
+"osm_name": "Ulam",
+"sim": 1.0,
+"km": 4.3
+},
+"BOZDEMİR": {
+"lat": 37.8362965,
+"lon": 40.3088957,
+"osm": 13171455282,
+"osm_name": "Bozdemir",
+"sim": 1.0,
+"km": 9.6
+},
+"DİYARBAKIR": {
+"lat": 37.9136473,
+"lon": 40.2157446,
+"osm": 6128179234,
+"osm_name": "Diyarbakır",
+"sim": 1.0,
+"km": 2.0
+},
+"LEYLEK": {
+"lat": 38.0218995,
+"lon": 40.0829014,
+"osm": 2784067271,
+"osm_name": "Leylek",
+"sim": 1.0,
+"km": 5.2
+},
+"GEYİK": {
+"lat": 38.1439696,
+"lon": 39.9362234,
+"osm": 2275058706,
+"osm_name": "Geyik",
+"sim": 1.0,
+"km": 4.5
+},
+"ERGANİ": {
+"lat": 38.2327796,
+"lon": 39.7548794,
+"osm": 1829725374,
+"osm_name": "Ergani",
+"sim": 1.0,
+"km": 0.4
+},
+"SALLAR": {
+"lat": 38.2754806,
+"lon": 39.6783468,
+"osm": 1829841726,
+"osm_name": "Sallar",
+"sim": 1.0,
+"km": 0.2
+},
+"MADEN": {
+"lat": 38.4012965,
+"lon": 39.66905,
+"osm": 1806453441,
+"osm_name": "Maden",
+"sim": 1.0,
+"km": 1.2
+},
+"GEZİN": {
+"lat": 38.4950813,
+"lon": 39.5197097,
+"osm": 1849880459,
+"osm_name": "Gezin",
+"sim": 1.0,
+"km": 1.7
+},
+"GÖLCÜK": {
+"lat": 38.462091,
+"lon": 39.3912837,
+"osm": 2705954495,
+"osm_name": "Gölcük",
+"sim": 1.0,
+"km": 3.6
+},
+"SİVRİCE": {
+"lat": 38.4486928,
+"lon": 39.3068557,
+"osm": 1018798452,
+"osm_name": "Sivrice",
+"sim": 1.0,
+"km": 5.7
+},
+"KÜRK": {
+"lat": 38.4609986,
+"lon": 39.2742822,
+"osm": 2705954244,
+"osm_name": "Kürk",
+"sim": 1.0,
+"km": 6.0
+},
+"ULUOVA": {
+"lat": 38.4924525,
+"lon": 39.2004568,
+"osm": 2779545007,
+"osm_name": "Uluova",
+"sim": 1.0,
+"km": 5.2
+},
+"GÖKÇE": {
+"lat": null,
+"approx": [
+38.4923,
+39.2014
+],
+"best": [
+[
+"Gölcük",
+0.55,
+16.9
+],
+[
+"Koçkale",
+0.5,
+27.4
+],
+[
+"Sivrice",
+0.33,
+10.4
+]
+]
+},
+"YOLÇATI": {
+"lat": 38.5421164,
+"lon": 39.0358271,
+"osm": 2014151828,
+"osm_name": "Yolçatı",
+"sim": 1.0,
+"km": 1.8
+},
+"ŞEFKAT": {
+"lat": 38.5735158,
+"lon": 38.8994605,
+"osm": 370992697,
+"osm_name": "Şefkat",
+"sim": 1.0,
+"km": 0.7
+},
+"BASKİL": {
+"lat": 38.5651599,
+"lon": 38.8262323,
+"osm": 2435856875,
+"osm_name": "Baskil",
+"sim": 1.0,
+"km": 0.7
+},
+"PINARLI": {
+"lat": 38.4724929,
+"lon": 38.7750834,
+"osm": 1433310422,
+"osm_name": "Pınarlı",
+"sim": 1.0,
+"km": 6.2
+},
+"KUŞSARAYI": {
+"lat": 38.4528439,
+"lon": 38.6810729,
+"osm": 1433310152,
+"osm_name": "Kuşsarayı",
+"sim": 1.0,
+"km": 5.7
+},
+"GEMİCİ": {
+"lat": 38.4576855,
+"lon": 38.6007543,
+"osm": 2705922832,
+"osm_name": "Gemici",
+"sim": 1.0,
+"km": 7.9
+},
+"FIRAT": {
+"lat": 38.4408898,
+"lon": 38.5122528,
+"osm": 2474813423,
+"osm_name": "Fırat",
+"sim": 1.0,
+"km": 9.9
+},
+"BATTALGAZİ": {
+"lat": 38.4335031,
+"lon": 38.3698881,
+"osm": 2705917179,
+"osm_name": "Battalgazi",
+"sim": 1.0,
+"km": 16.3
+},
+"DİLEK": {
+"lat": 38.4449554,
+"lon": 38.2582073,
+"osm": 2683736626,
+"osm_name": "Dilek",
+"sim": 1.0,
+"km": 4.5
+},
+"CANDOĞAN": {
+"lat": 39.3218455,
+"lon": 37.2389241,
+"osm": 13261185143,
+"osm_name": "Candoğan",
+"sim": 1.0,
+"km": 15.9
+},
+"HİMMETDEDE": {
+"lat": 38.9085916,
+"lon": 35.0838423,
+"osm": 1203605825,
+"osm_name": "Himmetdede",
+"sim": 1.0,
+"km": 6.0
+},
+"KARASENİR": {
+"lat": 39.287919,
+"lon": 34.8478157,
+"osm": 2679016606,
+"osm_name": "Karasenir",
+"sim": 1.0,
+"km": 0.6
+},
+"CAFERLİ": {
+"lat": 39.5495474,
+"lon": 34.6980409,
+"osm": 2679015583,
+"osm_name": "Caferli",
+"sim": 1.0,
+"km": 1.4
+},
+"KARAOSMAN": {
+"lat": 39.5757036,
+"lon": 34.5794271,
+"osm": 2679015726,
+"osm_name": "Karaosman",
+"sim": 1.0,
+"km": 1.7
+},
+"SEKİLİ": {
+"lat": 39.7362036,
+"lon": 34.2546362,
+"osm": 1038144898,
+"osm_name": "Sekili",
+"sim": 1.0,
+"km": 4.1
+},
+"BALIŞIH": {
+"lat": 39.9086866,
+"lon": 33.7205598,
+"osm": 1038519101,
+"osm_name": "Balışıh",
+"sim": 1.0,
+"km": 1.3
+},
+"LALABEL": {
+"lat": 39.957941,
+"lon": 33.1874151,
+"osm": 12012657166,
+"osm_name": "Lalabel",
+"sim": 1.0,
+"km": 0.8
+},
+"ELAZIĞ": {
+"lat": 38.6648383,
+"lon": 39.2227818,
+"osm": 1018799487,
+"osm_name": "Elazığ",
+"sim": 1.0,
+"km": 1.0
+},
+"YURT": {
+"lat": 38.6362824,
+"lon": 39.3567214,
+"osm": 2635340741,
+"osm_name": "Yurt",
+"sim": 1.0,
+"km": 5.5
+},
+"ÇAĞLAR": {
+"lat": 38.5879589,
+"lon": 39.3633105,
+"osm": 2057459653,
+"osm_name": "Çağlar",
+"sim": 1.0,
+"km": 6.7
+},
+"MURATBAĞI": {
+"lat": 38.6531264,
+"lon": 39.7789027,
+"osm": 1849701875,
+"osm_name": "Muratbağı",
+"sim": 1.0,
+"km": 0.8
+},
+"PALU": {
+"lat": 38.6908394,
+"lon": 39.927005,
+"osm": 1017553575,
+"osm_name": "Palu",
+"sim": 1.0,
+"km": 0.3
+},
+"BEYHAN": {
+"lat": 38.7329894,
+"lon": 40.1193345,
+"osm": 1927013931,
+"osm_name": "Beyhan",
+"sim": 1.0,
+"km": 1.7
+},
+"ARINDIK": {
+"lat": 38.7338996,
+"lon": 40.1882509,
+"osm": 13372031491,
+"osm_name": "Arındık",
+"sim": 1.0,
+"km": 6.2
+},
+"EKEREK": {
+"lat": 38.7364932,
+"lon": 40.2895305,
+"osm": 3556586658,
+"osm_name": "Ekerek",
+"sim": 1.0,
+"km": 1.6
+},
+"AKBULUT": {
+"lat": 38.7317262,
+"lon": 40.2196411,
+"osm": 12387720478,
+"osm_name": "Akbulut",
+"sim": 1.0,
+"km": 11.7
+},
+"SUVEREN": {
+"lat": 38.7192261,
+"lon": 40.3270109,
+"osm": 13180535524,
+"osm_name": "Yeni Suveren",
+"sim": 1.0,
+"km": 7.1
+},
+"GENÇ": {
+"lat": 38.7518473,
+"lon": 40.5576394,
+"osm": 11309220598,
+"osm_name": "Genç",
+"sim": 1.0,
+"km": 0.3
+},
+"KEPÇELİ": {
+"lat": null,
+"approx": [
+38.8485,
+40.7805
+],
+"best": [
+[
+"Genç",
+0.36,
+22.2
+],
+[
+"Oymapınar",
+0.25,
+16.3
+],
+[
+"Uyanık",
+0.15,
+7.8
+]
+]
+},
+"UYANIK": {
+"lat": 38.8691429,
+"lon": 40.8666563,
+"osm": 12387720333,
+"osm_name": "Uyanık",
+"sim": 1.0,
+"km": 2.4
+},
+"BOZKANAT": {
+"lat": 38.8665541,
+"lon": 40.8880993,
+"osm": 12387720331,
+"osm_name": "Bozkanat",
+"sim": 1.0,
+"km": 1.4
+},
+"OYMAPINAR": {
+"lat": 38.8634675,
+"lon": 40.9671978,
+"osm": 9144161088,
+"osm_name": "Oymapınar",
+"sim": 1.0,
+"km": 1.5
+},
+"ASMAKAYA": {
+"lat": 38.7790194,
+"lon": 41.0868611,
+"osm": 12387720330,
+"osm_name": "Asmakaya",
+"sim": 1.0,
+"km": 4.2
+},
+"KURT": {
+"lat": 38.8347095,
+"lon": 41.2704005,
+"osm": 2635328399,
+"osm_name": "Kurt",
+"sim": 1.0,
+"km": 2.5
+},
+"MUŞ": {
+"lat": 38.7616405,
+"lon": 41.5110508,
+"osm": 1550726413,
+"osm_name": "Muş",
+"sim": 1.0,
+"km": 2.3
+},
+"SICAKSU": {
+"lat": 38.6503976,
+"lon": 42.1436158,
+"osm": 1832450993,
+"osm_name": "Sıcaksu",
+"sim": 1.0,
+"km": 6.5
+},
+"RAHOVA": {
+"lat": 38.5048124,
+"lon": 42.2087698,
+"osm": 2064789384,
+"osm_name": "Rahova",
+"sim": 1.0,
+"km": 0.2
+},
+"TATVAN GAR": {
+"lat": 38.508744,
+"lon": 42.2758544,
+"osm": 1413662974,
+"osm_name": "Tatvan",
+"sim": 1.0,
+"km": 0.7
+},
+"BİLECİK YHT": {
+"lat": 40.1355076,
+"lon": 30.0092749,
+"osm": 3573965694,
+"osm_name": "Bilecik YHT",
+"sim": 1.0,
+"km": 3.1
+},
+"BOZÜYÜK YHT": {
+"lat": 39.8805264,
+"lon": 30.042665,
+"osm": 2857538264,
+"osm_name": "Bozüyük YHT",
+"sim": 1.0,
+"km": 3.9
+},
+"SELÇUKLU YHT (KONYA)": {
+"lat": 37.898243,
+"lon": 32.4981516,
+"osm": 11034131794,
+"osm_name": "Selçuklu YHT",
+"sim": 0.92,
+"km": 4.2
+},
+"ÇUMRA": {
+"lat": 37.5720111,
+"lon": 32.7845981,
+"osm": 2028035074,
+"osm_name": "Çumra",
+"sim": 1.0,
+"km": 0.9
+},
+"KARAMAN": {
+"lat": 37.1936571,
+"lon": 33.2150688,
+"osm": 1861513015,
+"osm_name": "Karaman",
+"sim": 1.0,
+"km": 0.0
+},
+"ERYAMAN YHT": {
+"lat": 39.9557565,
+"lon": 32.6302888,
+"osm": 6982425707,
+"osm_name": "Eryaman YHT",
+"sim": 1.0,
+"km": 1.3
+},
+"POLATLI YHT": {
+"lat": 39.5801618,
+"lon": 32.1814807,
+"osm": 10134127154,
+"osm_name": "Polatlı YHT",
+"sim": 1.0,
+"km": 0.0
+}
+}
