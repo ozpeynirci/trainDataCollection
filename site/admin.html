@@ -138,7 +138,7 @@
   <div id="app" hidden>
     <header>
       <div><h1>Peronda · Yönetim</h1><div class="sub" id="updated">–</div></div>
-      <div class="tabs" id="tabs"><button data-t="stats" class="on">İstatistik</button><button data-t="trains">Trenler</button><button data-t="health">Sağlık</button><button data-t="delay">Rötar</button></div>
+      <div class="tabs" id="tabs"><button data-t="stats" class="on">İstatistik</button><button data-t="trains">Trenler</button><button data-t="health">Sağlık</button><button data-t="delay">Rötar</button><button data-t="side">Yan bilgi</button></div>
       <div class="tools">
         <div class="chips" id="range">
           <button data-d="1">Bugün</button><button data-d="7" class="on">7 gün</button><button data-d="30">30 gün</button><button data-d="90">90 gün</button>
@@ -173,6 +173,12 @@
       </div>
 </div>
 
+    <div id="sideTab" hidden>
+      <div class="card hstat"><span class="light" id="sLight" style="background:var(--mute)"></span><div style="flex:1"><b id="sTitle">Yan bilgi</b><div class="sub" id="sSub">–</div></div>
+        <select id="sDay" style="font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit"></select></div>
+      <div class="card panel" style="margin-bottom:10px"><h3>Gösterilen rötar <small>yatay: sorgu saati · dikey: TCDD'nin gösterdiği saat − tarife · her çizgi bir durak · ● GİTTİ</small></h3><div id="sChart"></div></div>
+      <div class="card panel"><h3>Durak durak <small>her 15 dk'lık sorguda TCDD'nin bu tren için gösterdiği değer</small></h3><div id="sList"></div></div>
+    </div>
     <div id="delayTab" hidden>
       <div class="card hstat"><span class="light" id="dLight" style="background:var(--warn)"></span><div><b id="dTitle">Rötar arşivi</b><div class="sub" id="dSub">–</div></div></div>
       <div class="card panel" style="margin-bottom:10px">
@@ -252,11 +258,11 @@ $("lf").onsubmit = async e => { e.preventDefault(); $("lerr").textContent="";
   const t = await r.json(); TOK=t.token; sessionStorage.setItem("rayda_tok", JSON.stringify(t)); $("pw").value=""; enter(); };
 $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { TAB=b.dataset.t;
   $("tabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
-  $("statsTab").hidden = TAB!=="stats"; $("trainsTab").hidden = TAB!=="trains"; $("healthTab").hidden = TAB!=="health"; $("delayTab").hidden = TAB!=="delay";
-  if (TAB==="health") { loadHealth(); } if (TAB==="delay") { loadDelays(); loadFlags(); }
+  $("statsTab").hidden = TAB!=="stats"; $("trainsTab").hidden = TAB!=="trains"; $("healthTab").hidden = TAB!=="health"; $("delayTab").hidden = TAB!=="delay"; $("sideTab").hidden = TAB!=="side";
+  if (TAB==="health") { loadHealth(); } if (TAB==="delay") { loadDelays(); loadFlags(); } if (TAB==="side") loadSide();
   $("range").style.visibility = TAB==="stats" ? "" : "hidden"; if (TAB==="stats" && DATA) render(); });   // gizlenince yeri korunur (display:none diğer düğmeleri kaydırıyordu)
 $("logout").onclick = () => logout();
-$("refresh").onclick = () => { load(); loadConfig(); if (TAB==="health") { loadHealth(); } if (TAB==="delay") loadDelays(); };
+$("refresh").onclick = () => { load(); loadConfig(); if (TAB==="health") { loadHealth(); } if (TAB==="delay") loadDelays(); if (TAB==="side") loadSide(); };
 $("range").querySelectorAll("button").forEach(b => b.onclick = () => { $("range").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); DAYS=+b.dataset.d; load(); });
 function syncNotrack(){ try{ $("notrack").checked = localStorage.getItem("tt_admin")==="1"; }catch(_){} }
 $("notrack").onchange = e => { try{ localStorage.setItem("tt_admin", e.target.checked ? "1" : "0"); }catch(_){} };
@@ -558,6 +564,59 @@ $("fPub").onchange = async e => { const v=e.target.checked;
   const r=await fetch("/api/flags",{ method:"POST", headers:{ ...authH(), "content-type":"application/json" }, body: JSON.stringify({ historyPublic:v }) }).catch(()=>null);
   if(!r || !r.ok){ e.target.checked=!v; return; } loadFlags(); };
 if (TOK) enter();
+
+// ---- Yan bilgi: günde bir rötarlı trenin önündeki 4 durak, 15 dk arayla (side.yml) ----
+const sHm = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t||""); return m ? +m[1]*60 + +m[2] : null; };
+const sDd = (a, b) => { let d = a - b; if (d < -720) d += 1440; if (d > 720) d -= 1440; return d; };
+const sClk = ts => new Date(ts).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
+const sFmt = m => m == null ? "–" : Math.abs(m) < 2 ? "0" : (m < 0 ? "−" : "+") + (Math.abs(m) < 60 ? Math.abs(m) : Math.floor(Math.abs(m)/60) + ":" + String(Math.abs(m)%60).padStart(2,"0"));
+let SD = null;
+async function loadSide(day){
+  $("sSub").textContent = "Yükleniyor…";
+  let r; try { r = await fetch("/api/side?report" + (day ? "&day=" + day : ""), { headers: authH(), cache: "no-store" }); } catch (_) { $("sSub").textContent = "Sunucuya ulaşılamadı"; return; }
+  if (r.status === 401) { logout("Oturumun süresi doldu, yeniden giriş yapın."); return; }
+  if (!r.ok) { $("sSub").textContent = "Yan bilgi alınamadı"; return; }
+  SD = await r.json(); renderSide();
+}
+$("sDay").onchange = e => loadSide(e.target.value);
+function renderSide(){
+  const { picks, day, pick, rows, others } = SD;
+  $("sDay").innerHTML = picks.length ? picks.map(p => `<option value="${p.day}"${p.day===day?" selected":""}>${new Date(p.day+"T12:00:00").toLocaleDateString("tr-TR",{day:"numeric",month:"long"})}</option>`).join("") : "<option>—</option>";
+  if (!pick) { $("sTitle").textContent = "Yan bilgi · henüz tren seçilmedi"; $("sSub").textContent = "Her gün kalkan, rötarı 30 dk'yı geçen ilk uygun tren seçilir; önündeki 4 durak 15 dk arayla sorgulanır."; $("sChart").innerHTML = ""; $("sList").innerHTML = ""; $("sLight").style.background = "var(--mute)"; return; }
+  const [tn, svc] = pick.key.split("|"), c = BYNO[tn];
+  $("sTitle").textContent = `Yan bilgi · ${tn} ${c ? c.lineName : ""} (${new Date(svc+"T12:00:00").toLocaleDateString("tr-TR",{day:"numeric",month:"long"})} kalkışlı)`;
+  $("sSub").textContent = `Seçildiğinde rötar ${sFmt(pick.delay)}${Math.abs(pick.delay)<60?" dk":""} · ${c ? c.st[pick.from] : "?"} durağından itibaren · ${rows.length} gözlem · aynı sorgularda ${others} başka tren satırı${pick.done ? " · bitti" : " · sürüyor"}`;
+  $("sLight").style.background = pick.done ? "var(--ok)" : "var(--warn)";
+  // durak başına seri
+  const by = {}; for (const r of rows) (by[r.idx ?? r.st] ||= { idx: r.idx, st: r.st, pts: [] }).pts.push(r);
+  const series = Object.values(by).sort((a, b) => (a.idx ?? 0) - (b.idx ?? 0));
+  for (const s of series) for (const p of s.pts) { const sch = sHm(p.t), sh = sHm((/\d{1,2}:\d{2}/.exec(p.v)||[])[0]); p.gone = /GİTTİ|GELDİ/i.test(p.v); p.d = sch != null && sh != null ? sDd(sh, sch) : null; s.sch = p.t || s.sch; }
+  // liste
+  $("sList").innerHTML = series.length ? `<table class="dtab"><tbody>${series.map(s => `<tr><td style="white-space:nowrap"><b>${c ? c.st[s.idx] : s.st}</b><div class="sub">tarife ${s.sch||"?"}</div></td><td>${s.pts.map(p => `<span title="${sClk(p.ts)}" style="display:inline-block;margin:2px 6px 2px 0;white-space:nowrap"><span class="sub">${sClk(p.ts)}</span> ${p.gone ? "<b>GİTTİ</b>" : esc(p.v || "–")}${p.d!=null && Math.abs(p.d)>=2 ? ` <span class="sub">(${sFmt(p.d)})</span>` : ""}</span>`).join("→ ")}</td></tr>`).join("")}</tbody></table>` : `<div class="sub">Henüz gözlem yok.</div>`;
+  // grafik
+  const pts = rows.filter(r => r.ts), all = series.flatMap(s => s.pts.filter(p => p.d != null));
+  if (!all.length) { $("sChart").innerHTML = `<div class="sub">Grafik için en az bir saatli gözlem gerekiyor.</div>`; return; }
+  const W = Math.max(320, $("sChart").clientWidth || 700), H = 180, L = 46, R = 12, T = 10, B = 24;
+  const t0 = Math.min(...pts.map(p => p.ts)), t1 = Math.max(...pts.map(p => p.ts), t0 + 60000);
+  const mx = Math.max(10, ...all.map(p => p.d)), mn = Math.min(0, ...all.map(p => p.d));
+  const X = ts => L + (W - L - R) * (ts - t0) / (t1 - t0), Y = d => T + (H - T - B) * (1 - (d - mn) / (mx - mn || 1));
+  const step = [5,10,15,20,30,60,90,120,180,240,360].find(v => (mx - mn) / v <= 3) || 360;
+  const pal = ["#2563eb","#dc2626","#16a34a","#d97706","#7c3aed","#0891b2","#db2777","#65a30d"];
+  let g = "";
+  for (let v = Math.ceil(mn/step)*step; v <= mx; v += step) g += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"${v?' stroke-dasharray="3 4"':""}/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${sFmt(v)}</text>`;
+  const hrs = []; for (let h = Math.ceil(t0/3600e3)*3600e3; h <= t1; h += 3600e3) hrs.push(h);
+  const hstep = Math.max(1, Math.ceil(hrs.length / 8));
+  hrs.forEach((h, k) => { if (k % hstep) return; g += `<text x="${X(h)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${sClk(h)}</text>`; });
+  series.forEach((s, k) => { const col = pal[k % pal.length], q = s.pts.filter(p => p.d != null);
+    // basamak çizgi: değer iki sorgu arasında bilinmeyen bir anda değişti, eğimli çizgi yanıltır
+    if (q.length > 1) g += `<polyline fill="none" stroke="${col}" stroke-width="2" points="${q.map((p, j) => (j ? X(p.ts)+","+Y(q[j-1].d)+" " : "") + X(p.ts)+","+Y(p.d)).join(" ")}"/>`;
+    q.forEach(p => g += `<circle cx="${X(p.ts)}" cy="${Y(p.d)}" r="2.5" fill="${col}"><title>${c ? c.st[s.idx] : s.st} · ${sClk(p.ts)} · ${esc(p.v)}</title></circle>`);
+    const gp = s.pts.find(p => p.gone), lastd = q.length ? q[q.length-1].d : 0;
+    if (gp) g += `<circle cx="${X(gp.ts)}" cy="${Y(lastd)}" r="5" fill="${col}"><title>${c ? c.st[s.idx] : s.st} · GİTTİ ${sClk(gp.ts)}</title></circle>`;
+  });
+  const leg = series.map((s, k) => `<span style="margin-right:12px;white-space:nowrap"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${pal[k%pal.length]};margin-right:4px"></i>${c ? c.st[s.idx] : s.st}</span>`).join("");
+  $("sChart").innerHTML = `<svg width="${W}" height="${H}" style="display:block">${g}</svg><div class="sub" style="margin-top:6px">${leg}</div>`;
+}
 </script>
 </body>
 </html>
