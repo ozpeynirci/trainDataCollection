@@ -312,9 +312,9 @@
 
   <div class="modal" id="modal" hidden><div class="box">
     <h2>Hakkında</h2>
-    Peronda resmi bir TCDD hizmeti değildir. Tren konumları TCDD'nin herkese açık sefer bilgisi ve tarifeden hesaplanır; gecikmeli veya hatalı olabilir. Yolculuk kararlarınız için TCDD'yi esas alın.<br><br>GPS değildir; ara istasyonların haritadaki yeri yaklaşıktır.<br><br>Bazı trenler haftanın her günü kalkmaz. Bu trenlerin gece yarısından sonraki bölümü için TCDD istasyon bilgisi vermez; Peronda bu bölümde konumu tarifeye göre tahmin eder.
+    Peronda, TCDD'nin resmi bir hizmeti değildir. Tren konumları, TCDD'nin herkese açık sefer bilgileri ve tarifelerden hesaplanır. Bu nedenle gecikebilir ya da hatalı olabilir. Yolculuğunuzu planlarken TCDD'nin duyurularını esas alın.<br><br>Konumlar GPS'ten değil, trenin son geçtiği istasyondan tahmin edilir. İki istasyon arasındaki konum yaklaşıktır.<br><br>Bazı trenler her gün kalkmaz. Bu trenlerin gece yarısından sonraki durakları için TCDD bilgi vermediğinden, o bölümde konum tarifeye göre tahmin edilir.<br><br>Rötarlar TCDD'nin bildirdiği saatlerden hesaplanır. TCDD'nin saat vermediği duraklarda "ölçülmedi" yazar.
     <div class="muted" id="dbg" style="margin-top:6px"></div>
-    <div class="muted" style="margin-top:8px">Hatlar ve istasyonlar: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap katkıcıları</a> (ODbL) · harita: Natural Earth · il sınırları: tr-geojson</div>
+    <div class="muted" style="margin-top:8px">Hatlar ve istasyonlar: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap katkıcıları</a> (ODbL) · Harita: Natural Earth · İl sınırları: tr-geojson</div>
     <button class="close" id="closeModal" type="button">Kapat</button><div style="clear:both"></div>
   </div></div>
 </div>
@@ -659,7 +659,7 @@ function renderStops(S){
   if(S.live && S.running && !S.blind && ni>=0 && Number.isFinite(S.delay)) P.push({ i:ni, t:fmt(toMin(plan(ni))+S.delay), d:Math.round(S.delay), now:true });
   const head = `<div class="stophead"><span></span><span>İstasyon</span><span>Tarife</span><span>Durum</span></div>`;
   const firstBlind = st.findIndex((_,i)=>B(i));
-  const bnote = `<div class="bnote">Bu sefer gece yarısını geçtikten sonra TCDD bu tren için istasyon bilgisi yayımlamıyor. Bu bölümde konum tarifeye göre tahmin ediliyor.</div>`;
+  const bnote = `<div class="bnote">Bu trenin gece yarısından sonraki durakları için TCDD bilgi vermiyor. Bu bölümdeki konum tarifeye göre tahmindir.</div>`;
   allList.innerHTML = head + st.map((s,i)=>{
     let cls="", act="";
     const h=H[i], bl=B(i);
