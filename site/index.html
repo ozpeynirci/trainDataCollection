@@ -701,10 +701,10 @@ function renderStops(S){
   // rötar grafiği: ölçülen noktalar; arada ölçülmeyen durak varsa kesik çizgi
   const dc=$("dChart");
   if(P.length<2 || !anyDelay){ dc.hidden=true; } else {
-    const Wc=Math.max(300, ($("statusCard").clientWidth||600)-32), Hc=isMob()?90:104, L=30, R=14, Tp=14, B=22, maxD=Math.max(5, ...P.map(p=>p.d)), minD=Math.min(0, ...P.map(p=>p.d));
+    const Wc=Math.max(300, ($("statusCard").clientWidth||600)-32), Hc=isMob()?90:104, L=40, R=14, Tp=14, B=22, maxD=Math.max(5, ...P.map(p=>p.d)), minD=Math.min(0, ...P.map(p=>p.d));
     const i0=P[0].i, i1=Math.max(P[P.length-1].i, i0+1);           // sadece ölçülen aralık çizilir
     const x=i=>L+8+(Wc-L-R-16)*(i-i0)/(i1-i0), y=d=>Tp+(Hc-Tp-B)*(1-(d-minD)/(maxD-minD||1));
-    const step = maxD>30 ? 15 : maxD>12 ? 10 : 5;
+    const step = [5,10,15,20,30,60,90,120,180,240,360,480,720].find(st=>maxD/st<=3) || 720;   // en fazla 3 çizgi + 0 (8 Aralık: saatlik rötarda eksen üst üste biniyordu)
     let g=`<line x1="${L}" x2="${Wc-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" />`;
     for(let v=step; v<=maxD; v+=step) g+=`<line x1="${L}" x2="${Wc-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">+${dShort(v)}</text>`;
     g+=`<text x="${L-6}" y="${y(0)+4}" text-anchor="end" font-size="11" fill="var(--mute)">0</text>`;
