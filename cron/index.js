@@ -1,7 +1,7 @@
 // Rayda zamanlayıcısı: GitHub'ın planlı işleri güvenilmez olduğu için veri toplayıcıyı saatte bir buradan başlatır.
 // GH_TOKEN: yalnızca trainDataCollection reposunda "Actions: Read and write" izni olan GitHub anahtarı (gizli).
 // (4–10 Aralık deneyinde olay.yml de buradan başlatılıyordu; deney bitti, olay listesi artık collect.yml'nin yöntemi.)
-const WF = ["collect.yml"];
+const WF = ["collect.yml", "side.yml"];   // side.yml: yan bilgi toplama (8 Aralık 2026)
 const URL_ = f => `https://api.github.com/repos/ozpeynirci/trainDataCollection/actions/workflows/${f}/dispatches`;
 
 async function dispatch(env) {
