@@ -331,6 +331,9 @@ function syncClock(r){ const d = Date.parse(r.headers.get("date") || ""); if (!N
   const off = d - Date.now(); CLOCK_OFF = Math.abs(off) > 90000 ? off : 0; }   // başlık saniye hassasiyetinde: 1,5 dk'dan küçük farkı yok say
 const toMin = s => { const [h,m]=s.split(":").map(Number); return h*60+m; };
 const fmt = m => { m=((Math.round(m)%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); };
+// Rötar gösterimi: veri dakika, ekranda 60 dk'dan itibaren saat (8 Aralık). Uzun: başlık/cümle, kısa: etiket/kart/harita
+const dLong = m => { m=Math.round(Math.abs(m)); const h=Math.floor(m/60), r=m%60; return !h ? `${m} dk` : !r ? `${h} saat` : `${h} sa ${r} dk`; };
+const dShort = m => { m=Math.round(Math.abs(m)); return m<60 ? `${m}` : `${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`; };
 const dur = m => { m=Math.max(0,Math.round(m)); const h=Math.floor(m/60); return h ? `${h} sa ${m%60} dk` : `${m} dk`; };
 const norm = s => s.toLocaleLowerCase("tr-TR").replace(/[çğıöşüâî]/g,c=>({ç:"c",ğ:"g",ı:"i",ö:"o",ş:"s",ü:"u",â:"a",î:"i"}[c])).replace(/[^a-z0-9 ]/g," ");
 const isMob = () => matchMedia("(max-width:760px)").matches;
@@ -375,7 +378,7 @@ async function fetchHist(){
 const PREVIEW = () => HIST && !HIST.public;
 function histAt(T,i){ const t=HIST && HIST.trains[T.no]; const h=t && t.st[i]; return h && (PREVIEW() || h[0]>=HIST.min) ? h : null; }
 function histLine(T){ const h=histAt(T,T.st.length-1); if(!h) return "";
-  const txt = h[2]<=5 ? "çoğunlukla zamanında varır" : `genelde +${h[2]>=60?`${Math.floor(h[2]/60)} sa ${h[2]%60} dk`:`${h[2]} dk`} geç varır`;
+  const txt = h[2]<=5 ? "çoğunlukla zamanında varır" : `genelde ${dLong(h[2])} geç varır`;
   return `<div class="hline">↺ ${txt}${PREVIEW()?` · ${h[0]} sefer`:""}</div>`; }
 function liveAge(L){ return L && L.updatedAt ? (nowMs()-Date.parse(L.updatedAt))/60000 : null; }
 function newestAge(){ const a=Object.values(LIVE).map(liveAge).filter(x=>x!=null); return a.length ? Math.min(...a) : null; }
@@ -649,7 +652,7 @@ function renderStops(S){
   const plan = i => i===N-1 ? st[i].a : (st[i].d||st[i].a);
   const dmin = (a,b) => { let d=toMin(a)-toMin(b); if(d<-720) d+=1440; if(d>720) d-=1440; return d; };
   // renk rötar seviyesi, dolgu kesinlik: dolu = TCDD'den görülen saat, kesikli + "~" = tahmin
-  const chip = (d, est) => { const c = d>=15 ? "bd" : d>=2 ? "wa" : "ok", txt = d<=-2 ? `−${-d}` : d<=1 ? "zamanında" : `+${d}`;
+  const chip = (d, est) => { const c = d>=15 ? "bd" : d>=2 ? "wa" : "ok", txt = d<=-2 ? `−${dShort(d)}` : d<=1 ? "zamanında" : `+${dShort(d)}`;
     return `<span class="chip ${c}${est?" e":""}">${est?"~ ":""}${txt}</span>`; };
   // ölçüm noktaları: TCDD'den görülen saatler (geçilmiş istasyonlar) + şu anki sıradaki istasyon
   const B = i => blindAt(T, S.service, i);
@@ -688,13 +691,13 @@ function renderStops(S){
     { const startI = P.findIndex(p=>p.d>=5), pts=[];
       const lead = startI>0 ? `Rötar ${ek(nm(P[startI-1].i),"abl")} sonra başladı: ` : startI===0 ? `Rötar ${P[0].now?"şu an":"ilk ölçümden beri"} var: ` : `Hafif rötar: `;
       const pick=[...new Set([Math.max(0,startI), Math.floor((Math.max(0,startI)+P.length-1)/2), P.length-1])].map(k=>P[k]);
-      txt = lead + pick.map(p=>p.now ? `şimdi <b>+${p.d}</b>` : `${ek(nm(p.i),"loc")} <b>${p.d>1?"+"+p.d:"0"}</b>`).join(" → ") + ".";
+      txt = lead + pick.map(p=>p.now ? `şimdi <b>+${dLong(p.d)}</b>` : `${ek(nm(p.i),"loc")} <b>${p.d>1?"+"+dLong(p.d):"0"}</b>`).join(" → ") + ".";
       if(arrow===" ↓") txt += " Tren açığı kapatıyor.";
       // son ölçüm ile şimdiki tahmin arasında ölçülmemiş durak varsa rötarın nerede biriktiği bilinmez
       const lr = real[real.length-1];
       if(cur && lr && cur.i-lr.i>1 && cur.d-lr.d>=5)
-        txt = `${ek(nm(lr.i),"loc")} ${lr.d>1?"<b>+"+lr.d+"</b>":"zamanındaydı"}; TCDD şimdi <b>+${cur.d}</b> gösteriyor. Aradaki duraklarda ölçüm yok, rötarın nerede biriktiği bilinmiyor.`; }
-    sum.hidden=false; sum.innerHTML = `${(cur||last).d>1?`<span class="chip ${(cur||last).d>=15?"bd":"wa"}">+${(cur||last).d} dk${arrow}</span>`:`<span class="chip ok">zamanında</span>`}${txt}`; }
+        txt = `${ek(nm(lr.i),"loc")} ${lr.d>1?"<b>+"+dLong(lr.d)+"</b>":"zamanındaydı"}; TCDD şimdi <b>+${dLong(cur.d)}</b> gösteriyor. Aradaki duraklarda ölçüm yok, rötarın nerede biriktiği bilinmiyor.`; }
+    sum.hidden=false; sum.innerHTML = `${(cur||last).d>1?`<span class="chip ${(cur||last).d>=15?"bd":"wa"}">+${dLong((cur||last).d)}${arrow}</span>`:`<span class="chip ok">zamanında</span>`}${txt}`; }
   // rötar grafiği: ölçülen noktalar; arada ölçülmeyen durak varsa kesik çizgi
   const dc=$("dChart");
   if(P.length<2 || !anyDelay){ dc.hidden=true; } else {
@@ -703,12 +706,12 @@ function renderStops(S){
     const x=i=>L+8+(Wc-L-R-16)*(i-i0)/(i1-i0), y=d=>Tp+(Hc-Tp-B)*(1-(d-minD)/(maxD-minD||1));
     const step = maxD>30 ? 15 : maxD>12 ? 10 : 5;
     let g=`<line x1="${L}" x2="${Wc-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" />`;
-    for(let v=step; v<=maxD; v+=step) g+=`<line x1="${L}" x2="${Wc-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">+${v}</text>`;
+    for(let v=step; v<=maxD; v+=step) g+=`<line x1="${L}" x2="${Wc-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">+${dShort(v)}</text>`;
     g+=`<text x="${L-6}" y="${y(0)+4}" text-anchor="end" font-size="11" fill="var(--mute)">0</text>`;
     for(let k=1;k<P.length;k++){ const a=P[k-1], b=P[k], gap=b.i-a.i>1;
       g+=`<line x1="${x(a.i)}" y1="${y(a.d)}" x2="${x(b.i)}" y2="${y(b.d)}" stroke="var(--accent)" stroke-width="2"${gap?` stroke-dasharray="5 5"`:""}/>`; }
     let lastLx=-99;
-    P.forEach((p,k)=>{ g+=`<circle cx="${x(p.i)}" cy="${y(p.d)}" r="${p.now?4.5:3.5}" fill="var(--accent)"><title>${st[p.i].name}: ${p.d>1?"+"+p.d+" dk":"zamanında"}</title></circle>`;
+    P.forEach((p,k)=>{ g+=`<circle cx="${x(p.i)}" cy="${y(p.d)}" r="${p.now?4.5:3.5}" fill="var(--accent)"><title>${st[p.i].name}: ${p.d>1?"+"+dLong(p.d):"zamanında"}</title></circle>`;
       const lx=x(p.i); if(lx-lastLx>56 || (k===P.length-1 && lx-lastLx>34)){ g+=`<text x="${Math.min(lx,Wc-R-2)}" y="${Hc-5}" text-anchor="${k===P.length-1?"end":"middle"}" font-size="11" fill="var(--mute)">${p.now?"şimdi":short(st[p.i].name)}</text>`; lastLx=lx; } });
     dc.hidden=false; dc.innerHTML=`<div class="k">Rötar gelişimi</div><svg viewBox="0 0 ${Wc} ${Hc}" width="${Wc}" height="${Hc}" role="img" aria-label="Rötar gelişimi">${g}</svg>`; }
   // sıradaki 3 durak (haritanın altında hep açık)
@@ -728,7 +731,7 @@ function renderStops(S){
 // dokunulan istasyon: bugünkü tahmin + geçmiş seferlerde tipik saat aralığı
 function stopDetail(T,S,i,pl,past){
   const h = histAt(T,i), last = i===T.st.length-1, verb = last ? "varış" : "geçiş";
-  const late = d => d>=60 ? `${Math.floor(d/60)} sa ${d%60} dk` : `${d} dk`;
+  const late = d => dLong(d);
   let today = S.running ? Math.round(S.delay) : null, eta = today!=null ? fmt(toMin(pl)+today) : null, top;
   if(past && past.blind){ today = null;
     top = `<div class="sk">Bugün</div><div class="sv">veri yok</div><div class="sn">TCDD bu bölüm için bilgi vermiyor</div>`; }
@@ -787,9 +790,9 @@ function renderTrain(T){
     if(S.blind) $("sWhere").innerHTML = S.atStation ? `${st[S.atIdx].name}<small>tarifeye göre</small>` : `${short(st[S.atIdx].name)} → ${short(n.name)}<small>tarifeye göre</small>`;
     const planN = n.a||n.d, etaN = fmt(toMin(planN)+S.delay);
     $("sNext").innerHTML = `${n.name}<small>${S.approaching ? "birazdan" : etaN+(S.delay>0?` (tarifede ${planN})`:"")+" · "+dur(n.arr-S.t)+" sonra"}</small>`;
-    if(L) state += S.rawDelay>=1 ? ` · ${S.rawDelay} dk gecikmeli` : S.rawDelay<=-1 ? ` · ${-S.rawDelay} dk erken` : " · zamanında";
+    if(L) state += S.rawDelay>=1 ? ` · ${dLong(S.rawDelay)} gecikmeli` : S.rawDelay<=-1 ? ` · ${-S.rawDelay} dk erken` : " · zamanında";
     if(S.blind){ const r=lastReal(T,S.service);
-      state = `Yolda · konum tahmini<small>${r ? `Son bilgi: ${r.a} ${short(st[r.i].name)}, ${(()=>{ const d=Math.round(toMin(r.a)-toMin(r.s)); const dd=d<-720?d+1440:d>720?d-1440:d; return dd>1?`+${dd} dk gecikmeliydi`:"zamanındaydı"; })()}` : "Bu bölüm için TCDD bilgi vermiyor"}</small>`; }
+      state = `Yolda · konum tahmini<small>${r ? `Son bilgi: ${r.a} ${short(st[r.i].name)}, ${(()=>{ const d=Math.round(toMin(r.a)-toMin(r.s)); const dd=d<-720?d+1440:d>720?d-1440:d; return dd>1?`${dLong(dd)} gecikmeliydi`:"zamanındaydı"; })()}` : "Bu bölüm için TCDD bilgi vermiyor"}</small>`; }
     $("sProg").innerHTML = `%${Math.round(S.pct*100)}<small>varışa ${dur(T.TOTAL-S.t)}</small>`;
   } else {
     state = "Kalkmayı bekliyor";
@@ -853,8 +856,8 @@ function setMode(m){
   $("onlyRun").style.display = ov ? "" : "none"; document.body.classList.toggle("ovmode", ov);
   if(!ov) $("pop").hidden=true;
 }
-function delayChip(S){ if(!S||!S.live) return ""; const d=S.rawDelay; return d>=1?`<span class="dly late">+${d} dk</span>`:d<=-1?`<span class="dly early">${-d} dk erken</span>`:""; }
-function delayText(S){ if(!S.live) return "tarifeye göre"; const d=S.rawDelay; return d>=1 ? `${d} dk gecikmeli` : d<=-1 ? `${-d} dk erken` : "zamanında"; }
+function delayChip(S){ if(!S||!S.live) return ""; const d=S.rawDelay; return d>=1?`<span class="dly late">+${d<60?d+" dk":dShort(d)}</span>`:d<=-1?`<span class="dly early">${-d} dk erken</span>`:""; }
+function delayText(S){ if(!S.live) return "tarifeye göre"; const d=S.rawDelay; return d>=1 ? `${dLong(d)} gecikmeli` : d<=-1 ? `${-d} dk erken` : "zamanında"; }
 let ONLY_RUN = (()=>{ try{ return localStorage.getItem("vg_onlyrun")!=="0"; }catch(e){ return true; } })();
 function renderOverview(){
   ovMarks.innerHTML=""; ovDoneG.innerHTML="";
@@ -885,9 +888,9 @@ function renderOverview(){
     el("title",{},c).textContent=`${T.name} · ${T.from} → ${T.to}`;
     const t=el("text",{x:p.x,y:p.y,class:"ovl"},g); if(big) t.dataset.big=1;
     const nm=short(T.name.replace(" Treni","").replace(" Ekspresi","")), nmS=norm(short(T.to)).startsWith(norm(nm)) ? T.name.replace(" Ekspresi"," Eks.") : nm;
-    const dl=S.live&&S.rawDelay>=1?" · +"+S.rawDelay+" dk":"";
+    const dl=S.live&&S.rawDelay>=1?" · +"+dLong(S.rawDelay):"";
     t.dataset.l=`${nmS} → ${short(T.to)}${dl}`; t.dataset.s=`${nmS}${dl}`; t.textContent=t.dataset.l;
-    t.dataset.k = `${nmS}${S.live&&S.rawDelay>=2?` <tspan fill="${dc}">+${S.rawDelay}</tspan>`:""}`;
+    t.dataset.k = `${nmS}${S.live&&S.rawDelay>=2?` <tspan fill="${dc}">+${dShort(S.rawDelay)}</tspan>`:""}`;
     g.addEventListener("click",e=>{ e.stopPropagation(); if(KIOSK) return; popKey=key; render();
       const card=tlist.querySelector(`[data-slug="${T.slug}"]`); if(card) card.scrollIntoView({block:"nearest",behavior:"smooth"}); });
   });
