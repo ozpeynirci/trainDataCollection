@@ -42,8 +42,8 @@ const cache = new Map();   // "İSTASYON|mod" -> { trenNo: [hücreler] }
 let lastFromCache = false; // son cevap TCDD'den değil önbellekten mi geldi (sağlık kaydına TCDD sorgusu diye yazılmaz)
 // ---- sağlık kayıtları: her TCDD sorgusunun sonucu siteye gönderilir (yönetim → Sağlık) ----
 // Varsayılan yöntem olay listesidir (4–10 Aralık deneylerinin 3. sürümü). Eski yöntem arşiv için duruyor: MODE=classic
-const MODE = process.env.MODE === "classic" ? "classic" : "event";
-const RUN = (process.env.GITHUB_RUN_NUMBER ? `#${process.env.GITHUB_RUN_NUMBER}` : (process.env.RUN_LABEL || "yerel"));
+const MODE = ["classic", "side"].includes(process.env.MODE) ? process.env.MODE : "event";
+const RUN = (process.env.GITHUB_RUN_NUMBER ? `${MODE === "side" ? "Y" : ""}#${process.env.GITHUB_RUN_NUMBER}` : (process.env.RUN_LABEL || "yerel"));
 const HEALTH = [];
 let MACHINE = null, machineSent = false;
 // Bu turun çalıştığı makine: GitHub makine tipi, IP, Cloudflare'in gördüğü bölge, işlemci, bellek
@@ -466,13 +466,73 @@ async function runEvents(browser) {
   if (!ended) await chainNext();               // süre doldu (ya da değişim hakkı bitti): bir sonraki tur sıraya girsin
 }
 
+// ---- Yan bilgi toplama (MODE=side, side.yml): TCDD'nin rötarı nasıl ve ne zaman yansıttığını incelemek için ----
+// Günde bir tren: her gün kalkan, rötarı 30 dk'yı geçmiş ve son üç durağa gelmemiş bir sefer seçilir. Trenin önündeki
+// 4 durak, tarifeli geçiş saatinden başlayarak GİTTİ görülene (en çok 6 saat) kadar 15 dk'da bir sorgulanır. Her sorguda
+// o durakta listelenen bütün trenlerin satırı ham haliyle kaydedilir (side_obs). Ana toplayıcıyı etkilemez.
+const SIDE = { minDelay: 30, window: 4, every: 15 * 60000, span: 6 * 3600e3, tailSkip: 3 };
+async function sideApi(body) {
+  if (DRY || !SITE || !SECRET) return {};
+  try { const r = await fetch(SITE + "/api/side", { method: body ? "POST" : "GET", headers: { "content-type": "application/json", "x-push-secret": SECRET }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    return r.ok ? await r.json() : {}; } catch (e) { log("  yan bilgi gönderilemedi:", e.message); return {}; }
+}
+async function runSide(browser) {
+  const { TRAINS } = await import("./logic.mjs");
+  let pick = (await sideApi()).pick || null;
+  const lastQ = {}, gone = new Set();
+  health(true, { st: "(tur başladı)", tr: `yan bilgi · ${MACHINE?.label || "?"}` }); await flushHealth();
+  while (Date.now() < deadline) {
+    const today = istanbulNow().ymd, st = await previousStatus();
+    if (!pick || pick.day !== today) {
+      // aday: her gün kalkan, rötarı ≥30, varmamış, sıradaki durağı son üç durak arasında olmayan
+      const cand = Object.entries(st).map(([key, v]) => { const [tn, svc] = key.split("|"); return { key, v, svc, T: TRAINS.find(t => t.no === tn) }; })
+        .filter(c => c.T && !c.T.wd && !c.v.arrived && Number.isFinite(c.v.delayMin) && c.v.delayMin >= SIDE.minDelay
+          && Number.isInteger(c.v.nextIdx) && c.v.nextIdx <= c.T.LAST - SIDE.tailSkip)
+        .sort((a, b) => (b.T.LAST - b.v.nextIdx) - (a.T.LAST - a.v.nextIdx));   // en uzun yolu kalan
+      if (!cand.length) { await sleep(10 * 60000); continue; }
+      pick = { day: today, key: cand[0].key, delay: cand[0].v.delayMin, from: cand[0].v.nextIdx };
+      log(`[yan] bugünün treni: ${cand[0].T.no} ${cand[0].T.name} [${cand[0].svc}] rötar ${pick.delay}, ${cand[0].T.stops[pick.from].tcdd}'dan itibaren`);
+      await sideApi({ pick });
+    }
+    if (pick.done) { await sleep(Math.min(30 * 60000, Math.max(0, deadline - Date.now()))); continue; }   // bugünkü iş bitti
+    const [tn, svc] = pick.key.split("|"), T = TRAINS.find(t => t.no === tn), v = st[pick.key];
+    if (!T || !v || v.arrived) { pick.done = true; await sideApi({ pick }); log("[yan] tren vardı, bugünlük bitti"); continue; }
+    // pencere: henüz GİTTİ görmediğimiz ilk durak (ana toplayıcının konumu daha gerideyse oradan) ve sonraki 3 durak
+    let base = Math.min(Number.isInteger(v.nextIdx) ? v.nextIdx : pick.from, T.LAST);
+    while (gone.has(base) && base < T.LAST) base++;
+    const win = []; for (let i = base; i <= T.LAST && win.length < SIDE.window; i++) if (!gone.has(i) && !BAD_STATIONS.has(T.stops[i].tcdd)) win.push(i);
+    const now = Date.now(); let nextDue = now + 5 * 60000, did = false;
+    for (const i of win) {
+      if (Date.now() > deadline) break;
+      const sch = absMs(svc, T.DEP + T.st[i].dep);
+      if (now < sch) { nextDue = Math.min(nextDue, sch); continue; }                 // tarifeli saat gelmedi
+      if (now > sch + SIDE.span) { gone.add(i); continue; }                            // 6 saat doldu, bırak
+      if (lastQ[i] && now - lastQ[i] < SIDE.every) { nextDue = Math.min(nextDue, lastQ[i] + SIDE.every); continue; }
+      const mode = i === T.LAST ? "Gelen Seferler" : "Giden Seferler", q0 = Date.now();
+      try {
+        const rows = await stationRows(browser, T.stops[i].tcdd, mode); lastQ[i] = Date.now(); did = true;
+        const ts = Date.now(), out = Object.values(rows).map(c => ({ ts, st: T.stops[i].tcdd, tn: c[0], t: (String(c[3]).match(/\d{1,2}:\d{2}/) || [""])[0], v: String(c[4]).trim().slice(0, 30), f: c[0] === T.no ? 1 : 0, svc: c[0] === T.no ? svc : null, idx: c[0] === T.no ? i : null }));
+        const me = rows[T.no], rd = me ? `${(String(me[3]).match(/\d{1,2}:\d{2}/) || [""])[0]} ${String(me[4]).trim()}` : "listede yok";
+        if (!lastFromCache) health(true, { ms: Date.now() - q0, st: T.stops[i].tcdd, tr: `${T.no} ${T.name} (yan)`, rd });
+        if (me && /GİTTİ|GELDİ/i.test(me[4])) gone.add(i);
+        log(`[yan] ${T.stops[i].tcdd}: ${rd} (${out.length} satır)`);
+        if (out.length) await sideApi({ rows: out });
+      } catch (e) { lastQ[i] = Date.now(); health(false, { ms: Date.now() - q0, st: T.stops[i].tcdd, tr: `${T.no} ${T.name} (yan)`, err: e.message.slice(0, 120) }); }
+      await flushHealth();
+      nextDue = Math.min(nextDue, (lastQ[i] || now) + SIDE.every);
+    }
+    if (!did) await sleep(Math.max(30000, Math.min(nextDue - Date.now(), 10 * 60000, deadline - Date.now())));
+  }
+  await chainNext();
+}
+
 const browser = await chromium.launch({ args: ["--no-sandbox"], ...(CHROME ? { executablePath: CHROME } : {}) });
 const t0 = Date.now(), deadline = t0 + LOOP_MIN * 60000;
 let enabled = null, enabledAt = 0, queriesAtStart = 0, pausedUntil = 0;
 MACHINE = await machineInfo().catch(() => null);
 if (MACHINE) log(`makine: ${MACHINE.label} · ${MACHINE.os} · ${MACHINE.cpu || "?"} (${MACHINE.cores || "?"} çekirdek, ${MACHINE.mem || "?"} GB) · ${MACHINE.ip || "?"} · ${MACHINE.colo || "?"}${MACHINE.region ? " · " + MACHINE.region : ""} · değişim ${HOP}`);
 try {
-  if (MODE === "event") { await runEvents(browser); } else {
+  if (MODE === "side") { await runSide(browser); } else if (MODE === "event") { await runEvents(browser); } else {
   for (const [k, v] of Object.entries(await previousStatus())) STATE.set(k, v);
   let firstRound = true;
   while (true) {
