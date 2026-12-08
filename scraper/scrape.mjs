@@ -169,7 +169,9 @@ function makeQuery(browser, T) {
     }
     // Beklenen saat çoktan geçmişse tren o istasyonu geçmiştir (TCDD bazen "GİTTİ" yazmayı unutuyor)
     if (c.kind === "expected") {
-      if (ago(c.time) > 3) { log(`    ${T.no}@${T.stops[i].tcdd}: "${row[4]}" geçmişte, GİTTİ sayıldı`); return { kind: "passed", inferred: true }; }
+      // Geçmişte kalmış beklenen saat geçiş kanıtı değildir: TCDD rötarı öğrenene kadar tarifedeki saati gösterir
+      // (8 Aralık, Doğu Ekspresi 5+ saat geç: Sarıkent/Şefaatli "05:32" gösterip "zamanında geçti" sayılmıştı).
+      if (ago(c.time) > 3) { log(`    ${T.no}@${T.stops[i].tcdd}: "${row[4]}" geçmişte, bilgi eski`); return { kind: "unknown", stale: true }; }
     }
     log(`    ${T.no}@${T.stops[i].tcdd}: "${row[4]}" -> ${c.kind}`);
     return c;
@@ -177,7 +179,7 @@ function makeQuery(browser, T) {
     // sağlık kaydına TCDD'nin gösterdiği satır ve bizim yorumumuz (yönetim panelinde "Okunan" sütunu)
     if (he) {
       const raw = row ? `${(row[3].match(/\d{1,2}:\d{2}/) || [""])[0]} ${String(row[4]).trim()}`.trim() : "listede yok";
-      const yorum = res.kind === "passed" ? (res.inferred ? "geçti sayıldı" : "geçti") : res.kind === "expected" ? `bekleniyor ${res.time}` : res.kind === "absent" ? "henüz yok" : "bilgi yok";
+      const yorum = res.kind === "passed" ? (res.inferred ? "geçti sayıldı" : "geçti") : res.kind === "expected" ? `bekleniyor ${res.time}` : res.kind === "absent" ? "henüz yok" : res.stale ? "saat geçmiş, bilgi eski" : "bilgi yok";
       he.rd = `${raw} → ${yorum}`;
     }
     return res;
@@ -419,11 +421,14 @@ async function runEvents(browser) {
       };
       if (r.kind === "expected" && r.time) {
         x.empty = 0; x.err = 0; x.e[i] = r.time; x.delay = Math.max(0, delayFrom(r.time, sch));
-        if (i > x.next) { for (let k = x.next; k < i; k++) obs.push({ idx: k, sched: schedAt(T, k), kind: "passed", inferred: true }); x.last = i - 1; }
-        x.next = i; obs.push({ idx: i, sched: sch, kind: "expected", time: r.time });
+        obs.push({ idx: i, sched: sch, kind: "expected", time: r.time });
         const eAt = clockNear(r.time, now2), left = (eAt - now2) / 60000;
         x.checks = [];                                    // TCDD saati verdi; kaydırılmış ek kontrol gereksiz
-        if (left > LEAD_MIN + 10) { x.target = i; x.due = midOr(now2, eAt - LEAD_MIN * 60000); }   // uzak: yaklaşınca (çok uzaksa arada da) tekrar sor
+        // İleri bir durağın beklenen saati, aradaki durakların geçildiğini göstermez (her durak gelecek trenleri listeler).
+        // Eskiden aradakiler "geçti" sayılıp konum o durağa atlatılıyordu: rötar son durağa yığılıyor, önceki duraklar
+        // "zamanında" görünüyordu. Artık yalnızca rötar güncellenir; sıradaki durak bu rötarla yeniden sorulur.
+        if (i > x.next) toStation(x, x.next, now2);
+        else if (left > LEAD_MIN + 10) { x.target = i; x.due = midOr(now2, eAt - LEAD_MIN * 60000); }   // uzak: yaklaşınca (çok uzaksa arada da) tekrar sor
         else if (i >= T.LAST) { x.target = i; x.due = Math.max(now2 + 60000, eAt + 5 * 60000); }  // son durak: vardı mı
         else toStation(x, i + 1, now2);                                                             // yakın: sıradaki durağa geç
       } else if (r.kind === "passed" || r.kind === "absent") {
