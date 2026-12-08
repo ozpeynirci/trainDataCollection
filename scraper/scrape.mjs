@@ -487,6 +487,7 @@ async function runSide(browser) {
       // aday: her gün kalkan, rötarı ≥30, varmamış, sıradaki durağı son üç durak arasında olmayan
       const cand = Object.entries(st).map(([key, v]) => { const [tn, svc] = key.split("|"); return { key, v, svc, T: TRAINS.find(t => t.no === tn) }; })
         .filter(c => c.T && !c.T.wd && !c.v.arrived && Number.isFinite(c.v.delayMin) && c.v.delayMin >= SIDE.minDelay
+          && Date.now() - Date.parse(c.v.updatedAt) < 90 * 60000                     // ana toplayıcı hâlâ izliyor (eski kayıt değil)
           && Number.isInteger(c.v.nextIdx) && c.v.nextIdx <= c.T.LAST - SIDE.tailSkip)
         .sort((a, b) => (b.T.LAST - b.v.nextIdx) - (a.T.LAST - a.v.nextIdx));   // en uzun yolu kalan
       if (!cand.length) { await sleep(10 * 60000); continue; }
@@ -496,11 +497,15 @@ async function runSide(browser) {
     }
     if (pick.done) { await sleep(Math.min(30 * 60000, Math.max(0, deadline - Date.now()))); continue; }   // bugünkü iş bitti
     const [tn, svc] = pick.key.split("|"), T = TRAINS.find(t => t.no === tn), v = st[pick.key];
-    if (!T || !v || v.arrived) { pick.done = true; await sideApi({ pick }); log("[yan] tren vardı, bugünlük bitti"); continue; }
+    if (!T || !v || v.arrived || Date.now() - Date.parse(v.updatedAt) > 3 * 3600e3) {
+      // hiç sorgu yapılmadan geçersiz kaldıysa (eski kayıt) yeniden seç; yapıldıysa bugünkü iş bitti
+      if (!pick.n) { log("[yan] seçilen sefer geçersiz, yeniden seçiliyor"); pick = null; continue; }
+      pick.done = true; await sideApi({ pick }); log("[yan] tren vardı, bugünlük bitti"); continue; }
     // pencere: henüz GİTTİ görmediğimiz ilk durak (ana toplayıcının konumu daha gerideyse oradan) ve sonraki 3 durak
     let base = Math.min(Number.isInteger(v.nextIdx) ? v.nextIdx : pick.from, T.LAST);
     while (gone.has(base) && base < T.LAST) base++;
     const win = []; for (let i = base; i <= T.LAST && win.length < SIDE.window; i++) if (!gone.has(i) && !BAD_STATIONS.has(T.stops[i].tcdd)) win.push(i);
+    if (!win.length) { if (!pick.n) { pick = null; continue; } pick.done = true; await sideApi({ pick }); log("[yan] izlenecek durak kalmadı, bugünlük bitti"); continue; }
     const now = Date.now(); let nextDue = now + 5 * 60000, did = false;
     for (const i of win) {
       if (Date.now() > deadline) break;
@@ -517,6 +522,7 @@ async function runSide(browser) {
         if (me && /GİTTİ|GELDİ/i.test(me[4])) gone.add(i);
         log(`[yan] ${T.stops[i].tcdd}: ${rd} (${out.length} satır)`);
         if (out.length) await sideApi({ rows: out });
+        if (!pick.n) { pick.n = 1; await sideApi({ pick }); }
       } catch (e) { lastQ[i] = Date.now(); health(false, { ms: Date.now() - q0, st: T.stops[i].tcdd, tr: `${T.no} ${T.name} (yan)`, err: e.message.slice(0, 120) }); }
       await flushHealth();
       nextDue = Math.min(nextDue, (lastQ[i] || now) + SIDE.every);
