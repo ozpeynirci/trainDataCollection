@@ -452,6 +452,11 @@ async function runEvents(browser) {
         if (okBefore > 0 && consecFail <= 1) stErr[nm] = (stErr[nm] || 0) + 1;
         if (stErr[nm] >= 2) { BAD_STATIONS.add(nm); log(`  ${nm}: sorgulanamıyor, bu tur atlanacak`); skipAhead(); }
         else { x.err++; x.due = now2 + (x.err > 3 ? 10 : 2) * 60000; }
+      } else if (r.stale && ((x.stale ||= {})[i] || 0) < 3) {
+        // saati geçmiş beklenen değer: tren gecikmeli olabilir, TCDD saati birazdan güncelleyebilir. Hemen geçmek yerine
+        // aynı durak 12 dk arayla en fazla 3 kez daha sorulur (gerçek saat ya da GİTTİ yakalanır), sonra ilerlenir.
+        x.stale[i] = (x.stale[i] || 0) + 1; x.target = i; x.checks = []; x.due = now2 + 12 * 60000;
+        log(`  ${T.stops[i].tcdd}: bilgi eski, ${x.stale[i]}. tekrar 12 dk sonra`);
       } else {                                  // "-" ya da tutarsız satır: burada bilgi yok, sıradaki durağa geç
         skipAhead();
       }
