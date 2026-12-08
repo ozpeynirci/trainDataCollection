@@ -39,7 +39,7 @@ async function previousStatus() {
 // ---- TCDD sayfası ----
 let page, lastQueryAt = 0;
 const cache = new Map();   // "İSTASYON|mod" -> { trenNo: [hücreler] }
-let lastFromCache = false; // son cevap TCDD'den değil önbellekten mi geldi (sağlık kaydına TCDD sorgusu diye yazılmaz)
+let lastFromCache = false, lastReused = false; // son cevap TCDD'den değil önbellekten mi geldi (sağlık kaydına TCDD sorgusu diye yazılmaz)
 // ---- sağlık kayıtları: her TCDD sorgusunun sonucu siteye gönderilir (yönetim → Sağlık) ----
 // Varsayılan yöntem olay listesidir (4–10 Aralık deneylerinin 3. sürümü). Eski yöntem arşiv için duruyor: MODE=classic
 const MODE = ["classic", "side"].includes(process.env.MODE) ? process.env.MODE : "event";
@@ -74,6 +74,43 @@ async function flushHealth() {
   } catch (e) { log("  sağlık kaydı gönderilemedi:", e.message); }
 }
 
+const REUSE = MODE === "side" || process.env.REUSE === "1";   // önce yan toplayıcıda denenir
+const REUSE_MAX = 60;              // bu kadar sorguda bir sayfayı tazele
+let pageReady = false, pageUses = 0, reuseFails = 0, reuseHits = 0;
+const tableSig = () => page.evaluate(() => { const b = document.querySelector("table.b-table tbody"); return b ? b.textContent.replace(/\s+/g, " ").slice(0, 4000) : ""; }).catch(() => "");
+async function fillAndSubmit(name, term, mode, reuse) {
+  let before = "";
+  if (reuse) { before = await tableSig(); reuseHits++; pageUses++; }
+  else {
+    pageReady = false; pageUses = 1;
+    await page.goto(PAGE, { waitUntil: "domcontentloaded" });
+  }
+  await page.getByRole("button", { name: "Sorgula" }).waitFor();
+  const box = page.locator("input.dropdown-toggle").first();
+  await box.click(); await box.press("Control+A"); await box.pressSequentially(term, { delay: 40 });
+  const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const option = page.locator(".dropdown-menu.show button.dropdown-item.station").filter({ hasText: new RegExp(`(^|\\s)${esc}\\s*$`) }).first();
+  await option.waitFor(); await option.click();
+  await page.getByRole("button", { name: mode }).click();
+  if (reuse) {
+    // sonuç isteğinin cevabını, sonra tablonun değişmesini bekle (sabit bekleme yok)
+    const resp = page.waitForResponse(r => ["xhr", "fetch"].includes(r.request().resourceType()) && !/station-pairs|challenges\.cloudflare/.test(r.url()), { timeout: 20000 });
+    await page.getByRole("button", { name: "Sorgula" }).click();
+    await resp;
+    await page.locator("table.b-table").first().waitFor();
+    // tablo değişmediyse eski istasyonun sonucunu okumayalım: hata say, tam yüklemeye düş
+    await page.waitForFunction(b => { const t = document.querySelector("table.b-table tbody"); return t && t.textContent.replace(/\s+/g, " ").slice(0, 4000) !== b; }, before, { timeout: 3000 })
+      .catch(() => { throw new Error("tablo değişmedi"); });
+    await page.waitForTimeout(250);
+  } else {
+    await page.getByRole("button", { name: "Sorgula" }).click();
+    await page.locator("table.b-table").first().waitFor();
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.waitForTimeout(600);
+    pageReady = true;
+  }
+}
+
 async function stationRows(browser, name, mode) {
   const key = `${name}|${mode}`;
   const hit = cache.get(key);
@@ -88,21 +125,18 @@ async function stationRows(browser, name, mode) {
     await page.route("**/*", r => ["image", "font", "media"].includes(r.request().resourceType()) ? r.abort() : r.continue());
   }
   const term = name.replace(/^İZMİR \(BASMANE\)$/, "BASMANE").replace(/^İSTANBUL\((.+)\)$/, "$1").replace(/ YHT$/, "").replace(/\s*A\.ÇETİNKAYA$/, "").replace(/ GAR$/, "");
-  await page.goto(PAGE, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Sorgula" }).waitFor();
-  const box = page.locator("input.dropdown-toggle").first();
-  await box.click(); await box.press("Control+A"); await box.pressSequentially(term, { delay: 40 });
-  const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const option = page.locator(".dropdown-menu.show button.dropdown-item.station").filter({ hasText: new RegExp(`(^|\\s)${esc}\\s*$`) }).first();
-  await option.waitFor(); await option.click();
-  await page.getByRole("button", { name: mode }).click();
-  await page.getByRole("button", { name: "Sorgula" }).click();
-  await page.locator("table.b-table").first().waitFor();
-  await page.waitForLoadState("networkidle").catch(() => {});
-  await page.waitForTimeout(600);
+  // Sayfa açık ve hazırsa yeniden yüklemeden yalnızca istasyonu değiştir (REUSE). Hata olursa bir kez tam yüklemeyle dene.
+  const canReuse = REUSE && pageReady && pageUses < REUSE_MAX && !page.isClosed();
+  lastReused = canReuse;
+  try { await fillAndSubmit(name, term, mode, canReuse); }
+  catch (e) {
+    if (!canReuse) throw e;
+    reuseFails++; log(`  sayfa yeniden kullanılamadı (${e.message.split("\n")[0]}), tam yükleme`);
+    lastReused = false; await fillAndSubmit(name, term, mode, false);
+  }
   // tüm satırlar tek sayfada olsun
   const sel = page.locator("select.custom-select:visible").first();
-  if (await sel.count()) { await sel.selectOption("50").catch(() => {}); await page.waitForTimeout(400); }
+  if (await sel.count() && (await sel.inputValue().catch(() => "")) !== "50") { await sel.selectOption("50").catch(() => {}); await page.waitForTimeout(400); }
   const rows = await page.evaluate(() => {
     const out = {};
     for (const tr of document.querySelectorAll("table.b-table tbody tr")) {
@@ -132,7 +166,7 @@ function makeQuery(browser, T) {
       const where = !step ? "" : step.includes("dropdown-item") ? " [istasyon listesi gelmedi]" : step.includes("b-table") ? " [sonuç tablosu gelmedi]" : step.includes("Sorgula") ? " [sayfa açılmadı]" : ` [${step.slice(0, 40)}]`;
       health(false, { ms: Date.now() - q0, tr, st: T.stops[i].tcdd, err: e.message.split("\n")[0] + where });
       log(`  ${T.stops[i].tcdd}: hata (${e.message.split("\n")[0]})`);
-      try { await page?.close(); } catch {} page = null;
+      try { await page?.close(); } catch {} page = null; pageReady = false;
       return { kind: "unknown", error: true };
     }
     const row = rows[T.no];
@@ -518,7 +552,7 @@ async function runSide(browser) {
         const rows = await stationRows(browser, T.stops[i].tcdd, mode); lastQ[i] = Date.now(); did = true;
         const ts = Date.now(), out = Object.values(rows).map(c => ({ ts, st: T.stops[i].tcdd, tn: c[0], t: (String(c[3]).match(/\d{1,2}:\d{2}/) || [""])[0], v: String(c[4]).trim().slice(0, 30), f: c[0] === T.no ? 1 : 0, svc: c[0] === T.no ? svc : null, idx: c[0] === T.no ? i : null }));
         const me = rows[T.no], rd = me ? `${(String(me[3]).match(/\d{1,2}:\d{2}/) || [""])[0]} ${String(me[4]).trim()}` : "listede yok";
-        if (!lastFromCache) health(true, { ms: Date.now() - q0, st: T.stops[i].tcdd, tr: `${T.no} ${T.name} (yan)`, rd });
+        if (!lastFromCache) health(true, { ms: Date.now() - q0, st: T.stops[i].tcdd, tr: `${T.no} ${T.name} (yan${lastReused ? ", hızlı" : ""})`, rd });
         if (me && /GİTTİ|GELDİ/i.test(me[4])) gone.add(i);
         log(`[yan] ${T.stops[i].tcdd}: ${rd} (${out.length} satır)`);
         if (out.length) await sideApi({ rows: out });
@@ -529,6 +563,7 @@ async function runSide(browser) {
     }
     if (!did) await sleep(Math.max(30000, Math.min(nextDue - Date.now(), 10 * 60000, deadline - Date.now())));
   }
+  log(`yan tur bitti: hızlı sorgu ${reuseHits}, tam yüklemeye düşen ${reuseFails}`);
   await chainNext();
 }
 
