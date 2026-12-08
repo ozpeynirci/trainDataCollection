@@ -402,6 +402,14 @@ async function runEvents(browser) {
         x.locate = false; x.last = r.lastPassedIdx; x.next = r.nextIdx ?? (r.lastPassedIdx != null ? r.lastPassedIdx + 1 : start);
         if (Number.isFinite(r.delayMin)) x.delay = Math.max(0, r.delayMin);
         if (r.nextExpected && r.nextIdx != null) x.e[r.nextIdx] = r.nextExpected;
+        // Beklenen saat görülen durak, ancak hemen önceki durak "geçti" ise sıradaki duraktır. Arada bilgi vermeyen
+        // duraklar varsa tren onların gerisinde olabilir (8 Aralık, Doğu Ekspresi: Kars'ın tahmini görülünce konum
+        // Kars'a atladı; Horasan–Sarıkamış hiç sorulmadı, oysa Topdağı'nda 20:00 bekleniyordu). Konum, bulunan
+        // rötarla tarifeden tahmin edilir ve aradaki duraklar sırayla sorulur.
+        if (r.nextIdx != null && (r.lastPassedIdx == null || r.nextIdx - r.lastPassedIdx > 1)) {
+          const floor = r.lastPassedIdx != null ? r.lastPassedIdx + 1 : (lo ?? 0);
+          x.next = Math.max(floor, Math.min(r.nextIdx, estimateIndex(T, el, x.delay)));
+        }
         x.arrived = !!r.arrived || x.next > T.LAST;
         const obs = r.observations.filter(o => o.kind === "passed" || o.kind === "expected").map(o => ({ idx: o.idx, sched: o.sched, kind: o.kind, time: o.time, inferred: o.inferred }));
         if (!await pushExp(x, obs)) break; replan(x, Date.now()); continue;
