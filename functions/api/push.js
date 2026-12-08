@@ -1,7 +1,7 @@
 // Veri çekicinin gönderdiği canlı durumları kaydeder (yalnızca doğru gizli anahtarla).
 import { db, same } from "../../lib/db.js";
 import { merge } from "../../lib/merge.js";
-import { archiveStmts } from "../../lib/delays.js";
+import { archiveStmts, resetOnce } from "../../lib/delays.js";
 
 export async function onRequestPost({ request, env }) {
   const secret = env.PUSH_SECRET;
@@ -9,7 +9,7 @@ export async function onRequestPost({ request, env }) {
   if (!same(request.headers.get("x-push-secret") || "", secret)) return new Response("Forbidden", { status: 403 });
   let body; try { body = await request.json(); } catch { return new Response("Bad JSON", { status: 400 }); }
   const list = Array.isArray(body?.statuses) ? body.statuses : [];
-  const D = await db(env), now = Date.now(); let saved = 0;
+  const D = await db(env), now = Date.now(); let saved = 0; await resetOnce(D);
   for (const s of list) {
     if (!s || !/^\d+$/.test(String(s.trainNo)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(s.service)) || !s.updatedAt) continue;
     const key = `${s.trainNo}|${s.service}`;
