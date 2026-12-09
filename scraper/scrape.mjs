@@ -74,7 +74,7 @@ async function flushHealth() {
   } catch (e) { log("  sağlık kaydı gönderilemedi:", e.message); }
 }
 
-const REUSE = MODE === "side" || process.env.REUSE === "1";   // önce yan toplayıcıda denenir
+const REUSE = process.env.REUSE !== "0";   // sayfayı yeniden yüklemeden sorgu (yan toplayıcıda denendi, 9 Ara 2026 ana toplayıcıya açıldı)
 const REUSE_MAX = 60;              // bu kadar sorguda bir sayfayı tazele
 let pageReady = false, pageUses = 0, reuseFails = 0, reuseHits = 0;
 const tableSig = () => page.evaluate(() => { const b = document.querySelector("table.b-table tbody"); return b ? b.textContent.replace(/\s+/g, " ").slice(0, 4000) : ""; }).catch(() => "");
@@ -158,7 +158,7 @@ function makeQuery(browser, T) {
     if (gaveUp) return { kind: "skipped" };
     const mode = i === T.LAST ? "Gelen Seferler" : "Giden Seferler";
     let rows, he = null; const q0 = Date.now(), tr = `${T.no} ${T.name}`;
-    try { rows = await stationRows(browser, T.stops[i].tcdd, mode); if (!lastFromCache) { he = health(true, { ms: Date.now() - q0, tr, st: T.stops[i].tcdd }); runOk++; consecFail = 0; } }
+    try { rows = await stationRows(browser, T.stops[i].tcdd, mode); if (!lastFromCache) { he = health(true, { ms: Date.now() - q0, tr: lastReused ? `${tr} (hızlı)` : tr, st: T.stops[i].tcdd }); runOk++; consecFail = 0; } }
     catch (e) {
       gaveUp = true; consecFail++;
       // hangi adımda takıldı? (istasyon listesi mi, sonuç tablosu mu…) teşhis için hata metnine ekle
@@ -613,4 +613,4 @@ try {
     await sleep(wait);
   }
   }
-} finally { health(true, { st: "(tur bitti)" }); await flushHealth(); await browser.close(); log("bitti"); }
+} finally { log(`hızlı sorgu ${reuseHits}, tam yüklemeye düşen ${reuseFails}`); health(true, { st: "(tur bitti)", rd: `hızlı ${reuseHits}, düşen ${reuseFails}` }); await flushHealth(); await browser.close(); log("bitti"); }
