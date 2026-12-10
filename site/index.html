@@ -60,6 +60,8 @@
   .titem .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .titem .nm{font-weight:650;font-size:16px}
   .titem .no{color:var(--mute);font-size:12.5px}
+  .titem .tno{color:var(--mute);font-size:12px;font-weight:500;margin-left:6px;font-variant-numeric:tabular-nums}
+  .titem .tno b{color:var(--ink);font-weight:700}
   .titem .rt{font-size:14.5px}
   .titem .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mute);font-size:13px}
   .titem .hit{color:var(--done);font-size:13px}
@@ -471,7 +473,7 @@ function renderList(){
     const meta = r ? `<span>${r.atStation? short(r.T.st[r.atIdx].name) : short(r.T.st[r.atIdx].name)+" → "+short(r.T.st[Math.min(r.nextIdx,r.T.st.length-1)].name)}</span><span>%${Math.round(r.pct*100)}${delayChip(r)}</span>`
                    : `<span>Kalkış ${T.stops[0].d} · varış ${T.stops[T.stops.length-1].a}</span><span>${daysText(T)}</span>`;
     const sel = popKey && popKey.startsWith(T.slug+"|");
-    return `<button class="titem${sel?" sel":""}" data-slug="${T.slug}"><div class="top"><span class="nm"><span class="ldot" style="background:${LINE_COLOR[T.line]}"></span>${T.name}${TUR==="all"?`<span class="ttag">${T.type==="yht"?"YHT":"Anahat"}</span>`:""}</span>${badge}</div>
+    return `<button class="titem${sel?" sel":""}" data-slug="${T.slug}"><div class="top"><span class="nm"><span class="ldot" style="background:${LINE_COLOR[T.line]}"></span>${T.name}<span class="tno">${words.some(w=>/^\d+$/.test(w) && T.no.includes(w)) ? (()=>{ const w=words.find(w=>/^\d+$/.test(w) && T.no.includes(w)), i=T.no.indexOf(w); return T.no.slice(0,i)+"<b>"+w+"</b>"+T.no.slice(i+w.length); })() : T.no}</span>${TUR==="all"?`<span class="ttag">${T.type==="yht"?"YHT":"Anahat"}</span>`:""}</span>${badge}</div>
       <div class="rt">${T.from} → ${T.to}</div>${r?`<div class="mini"><i style="width:${r.pct*100}%"></i></div>`:""}
       <div class="meta">${meta}</div>${hit?`<div class="hit">${hit}</div>`:""}${histLine(T)}</button>`;
   })()).join("") : `<div class="lgrp">${words.length?"":`Yolda <span>0</span>${seg}`}</div><div class="empty">${words.length?"Sonuç bulunamadı.":"Bu türde tren yok."}</div>`;
@@ -833,8 +835,8 @@ function route(){
     if(VIEW!==T){ VIEW=T; track("train",{s:T.slug}); setupMap(T); chosenService=pendingService; pendingService=null; lastStopsKey=""; firstFrame=true; allPanel.hidden=true; allBtn.setAttribute("aria-expanded",false); }
     setFull(false); $("trainMapSlot").appendChild($("mapcard")); setMode("train");
     $("home").hidden=true; $("trainView").hidden=false; $("backBtn").hidden=false;
-    $("hTitle").textContent=T.name; $("hSub").innerHTML=`${T.from} → ${T.to}<span class="dsk"> · ${daysText(T)} ${T.stops[0].d}</span>`;
-    document.title=`${T.name} · ${short(T.from)} → ${short(T.to)} · Peronda`;
+    $("hTitle").textContent=T.name; $("hSub").innerHTML=`${T.no} · ${T.from} → ${T.to}<span class="dsk"> · ${daysText(T)} ${T.stops[0].d}</span>`;
+    document.title=`${T.name} (${T.no}) · ${short(T.from)} → ${short(T.to)} · Peronda`;
   } else {
     const wasTrain = VIEW!==null || !ovInit;
     VIEW=null; $("home").hidden=false; $("trainView").hidden=true; $("backBtn").hidden=true;
