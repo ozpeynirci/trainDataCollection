@@ -404,7 +404,7 @@ function serviceState(T, service){
   const delay = Math.max(0, rawDelay);
   let t = min + k*1440 - T.DEP - delay;
   const st=T.st, N=st.length;
-  let running = t>=0 && t<=T.TOTAL, arrived = t>T.TOTAL || !!(L && L.arrived);
+  let running = t>=0 && t<=T.TOTAL, arrived = t>T.TOTAL || !!(L && (L.arrived || L.ended));
   if(arrived){ running=false; }
   let sPos=st[0].s, atIdx=0, nextIdx=1, atStation=true, approaching=false;
   if(running){
