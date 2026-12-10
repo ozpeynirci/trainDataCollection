@@ -12,7 +12,7 @@
 import { planEvents, LEAD_MIN, MID_GAP, nextOpen, stationChecks, BAD_STATIONS } from "./events.mjs";
 import { chromium } from "playwright-core";
 import { existsSync as fileExists } from "node:fs";
-import { activeServices, queryableRange, estimateIndex, findBoundary, classify, schedAt, istanbulNow, toMin, delayFrom, blindDay } from "./logic.mjs";
+import { TRAINS, activeServices, queryableRange, estimateIndex, findBoundary, classify, schedAt, istanbulNow, toMin, delayFrom, blindDay } from "./logic.mjs";
 
 const PAGE = process.env.TCDD_URL || "https://ebilet.tcddtasimacilik.gov.tr/trenim-nerede";
 const SITE = (process.env.SITE_URL || "").replace(/\/$/, "");
@@ -365,6 +365,16 @@ async function runEvents(browser) {
     } catch (e) { log("  siteye gönderilemedi:", e.message); health(false, { tr: `${x.T.no} ${x.T.name}`, st: "(siteye gönderim)", err: e.message }); }
     return true;
   };
+  const pushEnded = async (T, svc, saved) => {
+    const x = ES.get(`${T.no}|${svc}`), base = saved || (x && x.T ? { lastPassedIdx: x.last, nextIdx: x.next > T.LAST ? null : x.next,
+      lastPassed: x.last != null ? T.stops[x.last].tcdd : null, next: x.next != null && x.next <= T.LAST ? T.stops[x.next].tcdd : null,
+      nextExpected: x.e[x.next] || null, delayMin: x.delay, queries: x.q } : {});
+    const s = { ...base, trainNo: T.no, slug: T.slug, service: svc, updatedAt: new Date().toISOString(), ok: true, arrived: false, ended: true };
+    delete s.hist; delete s.obs;
+    if (DRY || !SITE || !SECRET) return true;
+    try { const r = await fetch(SITE + "/api/push", { method: "POST", headers: { "content-type": "application/json", "x-push-secret": SECRET }, body: JSON.stringify({ statuses: [s] }) }); return r.ok; }
+    catch (e) { log("  siteye gönderilemedi:", e.message); return false; }
+  };
   // sıradaki açık istasyona geç: önce tarifeye göre, rötar varsa bir de rötar kadar kaydırılmış saatte bak
   const toStation = (x, i, now) => {
     if (x.arrived) { x.due = Infinity; return; }
@@ -394,12 +404,25 @@ async function runEvents(browser) {
     if (now - refreshedAt > 5 * 60000) {        // aktif seferler ve yönetimde açık trenler 5 dk'da bir yenilenir
       refreshedAt = now;
       const en = await enabledSlugs();
-      services = activeServices(new Date(), Object.fromEntries([...ES].map(([k, v]) => [k, { arrived: v.arrived }]))).filter(x => !en || en.has(x.T.slug));
+      services = activeServices(new Date(), Object.fromEntries([...ES].map(([k, v]) => { const b = v.T ? v : (v.saved || {});
+        return [k, { arrived: !!(b.arrived || b.ended), delayMin: v.T ? v.delay : b.delayMin }]; }))).filter(x => !en || en.has(x.T.slug));
+      // Takip penceresi (tarife + rötar + 60 dk) dolduğu hâlde "varmadı" kalan seferler kapatılır. Eskiden son kayıt
+      // "yolda" kalıyor, durum listesinde günlerce (ör. 22010, 6 Ara) rötarlı görünüyordu. "arrived" değil "ended"
+      // yazılır: varış görülmedi, istasyon geçmişine tahmini saat eklenmez.
+      const act = new Set(services.map(sv => `${sv.T.no}|${sv.service}`));
+      for (const [key, x] of ES) {
+        const b = x.T ? x : x.saved; if (!b || x.closed || b.arrived || b.ended || act.has(key)) continue;
+        const [tn, svc] = key.split("|"), T = x.T || TRAINS.find(t => t.no === tn); if (!T) continue;
+        const d = Math.max(0, Number.isFinite(x.T ? x.delay : b.delayMin) ? (x.T ? x.delay : b.delayMin) : 0);
+        if ((now - absMs(svc, T.DEP)) / 60000 - d <= T.TOTAL + 60) continue;   // henüz bitmedi (kapalı tren ya da başlamamış)
+        x.closed = true; if (x.T) x.due = Infinity;
+        if (await pushEnded(T, svc, x.T ? null : b)) log(`[olay] ${T.no} [${svc}] takip süresi doldu, sefer kapatıldı`);
+      }
       for (const sv of services) {
         const key = `${sv.T.no}|${sv.service}`, cur = ES.get(key);
         if (cur && cur.T) continue;
         const sv0 = cur?.saved;                  // sitedeki son durum (önceki turdan)
-        const x = { T: sv.T, service: sv.service, e: {}, q: 0, empty: 0, err: 0, arrived: !!sv0?.arrived,
+        const x = { T: sv.T, service: sv.service, e: {}, q: 0, empty: 0, err: 0, arrived: !!(sv0?.arrived || sv0?.ended),
           last: Number.isInteger(sv0?.lastPassedIdx) ? sv0.lastPassedIdx : null,
           next: Number.isInteger(sv0?.nextIdx) ? sv0.nextIdx : null, delay: Number.isFinite(sv0?.delayMin) ? sv0.delayMin : 0,
           fresh: sv0 && Date.now() - Date.parse(sv0.updatedAt) < 90 * 60000 };
@@ -524,7 +547,7 @@ async function runSide(browser) {
     if (!pick || pick.day !== today) {
       // aday: her gün kalkan, rötarı ≥30, varmamış, sıradaki durağı son üç durak arasında olmayan
       const cand = Object.entries(st).map(([key, v]) => { const [tn, svc] = key.split("|"); return { key, v, svc, T: TRAINS.find(t => t.no === tn) }; })
-        .filter(c => c.T && !c.T.wd && !c.v.arrived && Number.isFinite(c.v.delayMin) && c.v.delayMin >= SIDE.minDelay
+        .filter(c => c.T && !c.T.wd && !c.v.arrived && !c.v.ended && Number.isFinite(c.v.delayMin) && c.v.delayMin >= SIDE.minDelay
           && Date.now() - Date.parse(c.v.updatedAt) < 90 * 60000                     // ana toplayıcı hâlâ izliyor (eski kayıt değil)
           && (c.pos = sidePos(c.T, c.svc, c.v)) <= c.T.LAST - SIDE.tailSkip)
         .sort((a, b) => (b.T.LAST - b.pos) - (a.T.LAST - a.pos));   // en uzun yolu kalan
@@ -535,7 +558,7 @@ async function runSide(browser) {
     }
     if (pick.done) { await sleep(Math.min(30 * 60000, Math.max(0, deadline - Date.now()))); continue; }   // bugünkü iş bitti
     const [tn, svc] = pick.key.split("|"), T = TRAINS.find(t => t.no === tn), v = st[pick.key];
-    if (!T || !v || v.arrived || Date.now() - Date.parse(v.updatedAt) > 3 * 3600e3 || (!pick.n && sidePos(T, svc, v) > T.LAST - SIDE.tailSkip)) {
+    if (!T || !v || v.arrived || v.ended || Date.now() - Date.parse(v.updatedAt) > 3 * 3600e3 || (!pick.n && sidePos(T, svc, v) > T.LAST - SIDE.tailSkip)) {
       // hiç sorgu yapılmadan geçersiz kaldıysa (eski kayıt) yeniden seç; yapıldıysa bugünkü iş bitti
       if (!pick.n) { log("[yan] seçilen sefer geçersiz, yeniden seçiliyor"); pick = null; continue; }
       pick.done = true; await sideApi({ pick }); log("[yan] tren vardı, bugünlük bitti"); continue; }
