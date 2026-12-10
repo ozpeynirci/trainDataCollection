@@ -8,7 +8,7 @@ on:
       runner:
         description: "GitHub makine tipi"
         required: false
-        default: "ubuntu-latest"
+        default: "windows-latest"
       hop:
         description: "Bu saat içinde kaçıncı makine değişimi (toplayıcı kendisi doldurur)"
         required: false
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   side:
-    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.runner || 'windows-latest' }}
     timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +46,7 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
           PUSH_SECRET: ${{ secrets.PUSH_SECRET }}
           GH_TOKEN: ${{ github.token }}
-          RUNNER_LABEL: ${{ inputs.runner || 'ubuntu-latest' }}
+          RUNNER_LABEL: ${{ inputs.runner || 'windows-latest' }}
           HOP: ${{ inputs.hop || '0' }}
           MODE: side
           WORKFLOW_FILE: side.yml
