@@ -540,7 +540,7 @@ async function runSide(browser) {
   const { TRAINS } = await import("./logic.mjs");
   let pick = (await sideApi()).pick || null;
   const lastQ = {}, gone = new Set();
-  let sideOk = 0, sideFail = 0;   // bu makinede hiç başarı yokken art arda hata: makine TCDD'ye ulaşamıyor, başka makineye geç
+  let sideOk = 0, sideFail = 0, sideMoved = false;   // bu makinede hiç başarı yokken art arda hata: makine TCDD'ye ulaşamıyor, başka makineye geç
   health(true, { st: "(tur başladı)", tr: `yan bilgi · ${MACHINE?.label || "?"}` }); await flushHealth();
   while (Date.now() < deadline) {
     const today = istanbulNow().ymd, st = await previousStatus();
@@ -589,12 +589,16 @@ async function runSide(browser) {
       await flushHealth();
       nextDue = Math.min(nextDue, (lastQ[i] || now) + SIDE.every);
     }
-    if (!sideOk && sideFail >= 3) { log(`[yan] bu makine TCDD'yi sorgulayamıyor (${sideFail} hata), yeni makinede devam`); health(false, { st: "(makine değişiyor)", tr: "yan bilgi", err: `${sideFail} art arda hata` }); break; }
+    if (!sideOk && sideFail >= 3) {
+      // ana toplayıcıdaki gibi makine tipi değiştirilir (ubuntu → windows → arm); değişim hakkı sınırlı, sonsuz döngü olmaz
+      sideMoved = await requestNewMachine();
+      log(`[yan] bu makine TCDD'yi sorgulayamıyor (${sideFail} hata)${sideMoved ? `, ${sideMoved} makinesine geçiliyor` : ", değişim hakkı bitti"}`);
+      health(false, { st: sideMoved ? "(makine engelli)" : "(tur durdu)", tr: `yan bilgi${sideMoved ? " → " + sideMoved : ""}`, err: `${sideFail} art arda hata` }); await flushHealth(); break; }
     if (!did && !dropped) await sleep(Math.max(30000, Math.min(nextDue - Date.now(), 10 * 60000, deadline - Date.now())));
   }
   log(`yan tur bitti: hızlı sorgu ${reuseHits}, tam yüklemeye düşen ${reuseFails}`);
   // makine sorgulayamadıysa hemen zincirleme: saatlik tetik en geç bir saat içinde yeni makinede başlatır (sonsuz döngü olmasın)
-  if (sideOk || sideFail < 3) await chainNext();
+  if (sideOk || sideFail < 3) await chainNext();   // engelli makinede: yeni makine zaten istendi (ya da hak bitti, saatlik tetik bekler)
 }
 
 const browser = await chromium.launch({ args: ["--no-sandbox"], ...(CHROME ? { executablePath: CHROME } : {}) });
