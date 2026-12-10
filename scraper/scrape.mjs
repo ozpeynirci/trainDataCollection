@@ -517,6 +517,7 @@ async function runSide(browser) {
   const { TRAINS } = await import("./logic.mjs");
   let pick = (await sideApi()).pick || null;
   const lastQ = {}, gone = new Set();
+  let sideOk = 0, sideFail = 0;   // bu makinede hiç başarı yokken art arda hata: makine TCDD'ye ulaşamıyor, başka makineye geç
   health(true, { st: "(tur başladı)", tr: `yan bilgi · ${MACHINE?.label || "?"}` }); await flushHealth();
   while (Date.now() < deadline) {
     const today = istanbulNow().ymd, st = await previousStatus();
@@ -552,7 +553,7 @@ async function runSide(browser) {
       if (lastQ[i] && now - lastQ[i] < SIDE.every) { nextDue = Math.min(nextDue, lastQ[i] + SIDE.every); continue; }
       const mode = i === T.LAST ? "Gelen Seferler" : "Giden Seferler", q0 = Date.now();
       try {
-        const rows = await stationRows(browser, T.stops[i].tcdd, mode); lastQ[i] = Date.now(); did = true;
+        const rows = await stationRows(browser, T.stops[i].tcdd, mode); lastQ[i] = Date.now(); did = true; sideOk++; sideFail = 0;
         const ts = Date.now(), out = Object.values(rows).map(c => ({ ts, st: T.stops[i].tcdd, tn: c[0], t: (String(c[3]).match(/\d{1,2}:\d{2}/) || [""])[0], v: String(c[4]).trim().slice(0, 30), f: c[0] === T.no ? 1 : 0, svc: c[0] === T.no ? svc : null, idx: c[0] === T.no ? i : null }));
         const me = rows[T.no], rd = me ? `${(String(me[3]).match(/\d{1,2}:\d{2}/) || [""])[0]} ${String(me[4]).trim()}` : "listede yok";
         if (!lastFromCache) health(true, { ms: Date.now() - q0, st: T.stops[i].tcdd, tr: `${T.no} ${T.name} (yan${lastReused ? ", hızlı" : ""})`, rd });
@@ -560,14 +561,17 @@ async function runSide(browser) {
         log(`[yan] ${T.stops[i].tcdd}: ${rd} (${out.length} satır)`);
         if (out.length) await sideApi({ rows: out });
         if (!pick.n) { pick.n = 1; await sideApi({ pick }); }
-      } catch (e) { lastQ[i] = Date.now(); health(false, { ms: Date.now() - q0, st: T.stops[i].tcdd, tr: `${T.no} ${T.name} (yan)`, err: e.message.slice(0, 120) }); }
+      } catch (e) { lastQ[i] = Date.now(); sideFail++; health(false, { ms: Date.now() - q0, st: T.stops[i].tcdd, tr: `${T.no} ${T.name} (yan)`, err: e.message.slice(0, 120) }); }
+      if (!sideOk && sideFail >= 3) break;
       await flushHealth();
       nextDue = Math.min(nextDue, (lastQ[i] || now) + SIDE.every);
     }
+    if (!sideOk && sideFail >= 3) { log(`[yan] bu makine TCDD'yi sorgulayamıyor (${sideFail} hata), yeni makinede devam`); health(false, { st: "(makine değişiyor)", tr: "yan bilgi", err: `${sideFail} art arda hata` }); break; }
     if (!did && !dropped) await sleep(Math.max(30000, Math.min(nextDue - Date.now(), 10 * 60000, deadline - Date.now())));
   }
   log(`yan tur bitti: hızlı sorgu ${reuseHits}, tam yüklemeye düşen ${reuseFails}`);
-  await chainNext();
+  // makine sorgulayamadıysa hemen zincirleme: saatlik tetik en geç bir saat içinde yeni makinede başlatır (sonsuz döngü olmasın)
+  if (sideOk || sideFail < 3) await chainNext();
 }
 
 const browser = await chromium.launch({ args: ["--no-sandbox"], ...(CHROME ? { executablePath: CHROME } : {}) });
