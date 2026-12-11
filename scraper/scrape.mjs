@@ -550,7 +550,7 @@ const sidePos = (T, svc, v) => Math.max(Number.isInteger(v.nextIdx) ? v.nextIdx 
 async function runSide(browser) {
   const { TRAINS } = await import("./logic.mjs");
   let pick = (await sideApi()).pick || null;
-  const lastQ = {}, gone = new Set();
+  const lastQ = {}, gone = new Set(), absent = {};
   let sideOk = 0, sideFail = 0, sideMoved = false;   // bu makinede hiç başarı yokken art arda hata: makine TCDD'ye ulaşamıyor, başka makineye geç
   health(true, { st: "(tur başladı)", tr: `yan bilgi · ${MACHINE?.label || "?"}` }); await flushHealth();
   while (Date.now() < deadline) {
@@ -574,7 +574,10 @@ async function runSide(browser) {
       if (!pick.n) { log("[yan] seçilen sefer geçersiz, yeniden seçiliyor"); pick = null; continue; }
       pick.done = true; await sideApi({ pick }); log("[yan] tren vardı, bugünlük bitti"); continue; }
     // pencere: henüz GİTTİ görmediğimiz ilk durak (ana toplayıcının konumu daha gerideyse oradan) ve sonraki 3 durak
-    let base = Math.min(Math.max(sidePos(T, svc, v), pick.n ? 0 : pick.from), T.LAST);
+    // pencere: başlangıç durağından itibaren henüz "bitmemiş" ilk 4 durak. Durak, tren o durağın listesinden düşünce
+    // (art arda 2 sorguda listede yok), GİTTİ/GELDİ görülünce ya da tarifeden 6 saat sonra biter. Eskiden pencere
+    // tahmini rötara göre ileri kayıyordu; rötar büyüyünce duraklar tren geçmeden bırakılıyordu (11 Ara, 92009).
+    let base = Math.min(pick.from, T.LAST);
     while (gone.has(base) && base < T.LAST) base++;
     const win = []; for (let i = base; i <= T.LAST && win.length < SIDE.window; i++) if (!gone.has(i) && !BAD_STATIONS.has(T.stops[i].tcdd)) win.push(i);
     if (!win.length) { if (!pick.n) { pick = null; continue; } pick.done = true; await sideApi({ pick }); log("[yan] izlenecek durak kalmadı, bugünlük bitti"); continue; }
@@ -583,13 +586,16 @@ async function runSide(browser) {
       if (Date.now() > deadline) break;
       const sch = absMs(svc, T.DEP + T.st[i].dep);
       if (now < sch) { nextDue = Math.min(nextDue, sch); continue; }                 // tarifeli saat gelmedi
-      if (now > sch + SIDE.span) { gone.add(i); dropped = true; continue; }                            // 6 saat doldu, bırak
+      if (now > sch + Math.max(0, pick.delay || 0) * 60000 + SIDE.span) { gone.add(i); dropped = true; continue; }                            // 6 saat doldu, bırak
       if (lastQ[i] && now - lastQ[i] < SIDE.every) { nextDue = Math.min(nextDue, lastQ[i] + SIDE.every); continue; }
       const mode = i === T.LAST ? "Gelen Seferler" : "Giden Seferler", q0 = Date.now();
       try {
         const rows = await stationRows(browser, T.stops[i].tcdd, mode); lastQ[i] = Date.now(); did = true; sideOk++; sideFail = 0;
         const ts = Date.now(), out = Object.values(rows).map(c => ({ ts, st: T.stops[i].tcdd, tn: c[0], t: (String(c[3]).match(/\d{1,2}:\d{2}/) || [""])[0], v: String(c[4]).trim().slice(0, 30), f: c[0] === T.no ? 1 : 0, svc: c[0] === T.no ? svc : null, idx: c[0] === T.no ? i : null }));
         const me = rows[T.no], rd = me ? `${(String(me[3]).match(/\d{1,2}:\d{2}/) || [""])[0]} ${String(me[4]).trim()}` : "listede yok";
+        // tren listede yoksa bu da kaydedilir: "-" kaybolduğu an trenin geçtiği aralığı gösterebilir
+        if (!me && out.length) out.push({ ts, st: T.stops[i].tcdd, tn: T.no, t: (m => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`)(T.DEP + T.st[i].dep), v: "listede yok", f: 1, svc, idx: i });
+        if (me) absent[i] = 0; else if (out.length && (absent[i] = (absent[i] || 0) + 1) >= 2) gone.add(i);
         if (!lastFromCache) health(true, { ms: Date.now() - q0, st: T.stops[i].tcdd, tr: `${T.no} ${T.name} (yan${lastReused ? ", hızlı" : ""})`, rd });
         if (me && /GİTTİ|GELDİ/i.test(me[4])) gone.add(i);
         log(`[yan] ${T.stops[i].tcdd}: ${rd} (${out.length} satır)`);
