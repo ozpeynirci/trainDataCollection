@@ -177,7 +177,7 @@
       <div class="card hstat"><span class="light" id="sLight" style="background:var(--mute)"></span><div style="flex:1"><b id="sTitle">Yan bilgi</b><div class="sub" id="sSub">–</div></div>
         <select id="sDay" style="font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit"></select></div>
       <div class="card panel" style="margin-bottom:10px"><h3>Sorgu haritası <small>yatay: duraklar (tarifedeki süreye göre aralıklı) · dikey: saat · her işaret bir sorguda TCDD'nin gösterdiği değer</small></h3><div id="sChart"></div></div>
-      <div class="card panel"><h3>Ham tablo <small>satır: durak · sütun: sorgu saati · hücre: TCDD'nin bu tren için gösterdiği değer (boş: o saatte sorulmadı)</small></h3><div id="sList" style="overflow-x:auto"></div></div>
+      <div class="card panel"><h3>Ham tablo <small>satır: durak · sütun: sorgu saati · hücre: TCDD'nin bu tren için gösterdiği değer (yok: tren o durağın listesinde değil · boş: o saatte sorulmadı)</small></h3><div id="sList" style="overflow-x:auto"></div></div>
     </div>
     <div id="delayTab" hidden>
       <div class="card hstat"><span class="light" id="dLight" style="background:var(--warn)"></span><div><b id="dTitle">Rötar arşivi</b><div class="sub" id="dSub">–</div></div></div>
@@ -590,12 +590,12 @@ function renderSide(){
   // durak başına seri
   const by = {}; for (const r of rows) (by[r.idx ?? r.st] ||= { idx: r.idx, st: r.st, pts: [] }).pts.push(r);
   const series = Object.values(by).sort((a, b) => (a.idx ?? 0) - (b.idx ?? 0));
-  for (const s of series) for (const p of s.pts) { const sch = sHm(p.t), sh = sHm((/\d{1,2}:\d{2}/.exec(p.v)||[])[0]); p.gone = /GİTTİ|GELDİ/i.test(p.v); p.d = sch != null && sh != null ? sDd(sh, sch) : null; s.sch = p.t || s.sch; }
+  for (const s of series) for (const p of s.pts) { const sch = sHm(p.t), sh = sHm((/\d{1,2}:\d{2}/.exec(p.v)||[])[0]); p.gone = /GİTTİ|GELDİ/i.test(p.v); p.absent = /listede yok/i.test(p.v); p.d = sch != null && sh != null ? sDd(sh, sch) : null; s.sch = p.t || s.sch; }
   // ham tablo: satır durak, sütun sorgu saati (1 dk içindeki sorgular aynı sütun)
   const tsAll = [...new Set(rows.map(r => r.ts))].sort((a, b) => a - b), cols = [];
   for (const t of tsAll) { if (!cols.length || t - cols[cols.length-1].t0 > 60000) cols.push({ t0: t, ts: [] }); cols[cols.length-1].ts.push(t); }
   const colOf = t => cols.findIndex(cl => cl.ts.includes(t));
-  const cellTxt = p => p.gone ? `<b style="color:var(--ok)">${esc(p.v)}</b>` : p.d != null ? `<b>${esc((/\d{1,2}:\d{2}/.exec(p.v)||[""])[0])}</b><div class="sub">${sFmt(p.d)}</div>` : `<span class="sub">${esc(p.v || "–")}</span>`;
+  const cellTxt = p => p.absent ? `<span style="color:var(--err)">yok</span>` : p.gone ? `<b style="color:var(--ok)">${esc(p.v)}</b>` : p.d != null ? `<b>${esc((/\d{1,2}:\d{2}/.exec(p.v)||[""])[0])}</b><div class="sub">${sFmt(p.d)}</div>` : `<span class="sub">${esc(p.v || "–")}</span>`;
   $("sList").innerHTML = series.length ? `<table class="dtab" style="white-space:nowrap"><thead><tr><th>Durak</th><th>Tarife</th>${cols.map(cl => `<th style="text-align:center">${sClk(cl.t0)}</th>`).join("")}</tr></thead><tbody>${series.map(s => {
     const cells = Array(cols.length).fill(""); for (const p of s.pts) { const k = colOf(p.ts); if (k >= 0) cells[k] = cellTxt(p); }
     return `<tr><td><b>${c ? c.st[s.idx] : s.st}</b></td><td class="sub">${s.sch || "?"}</td>${cells.map(x => `<td style="text-align:center">${x}</td>`).join("")}</tr>`; }).join("")}</tbody></table>` : `<div class="sub">Henüz gözlem yok.</div>`;
@@ -618,7 +618,8 @@ function renderSide(){
   if (dly) g += `<polyline fill="none" stroke="#d97706" stroke-width="1.5" stroke-dasharray="5 4" points="${idxs.map(i => X(i)+","+Y(sAt(i)+dly)).join(" ")}"><title>tarife + seçildiğindeki rötar (${sFmt(dly)})</title></polyline>`;
   for (const s of series) for (const p of s.pts) {
     const x = X(s.idx), y = Y(mOf(p.ts)), tip = `${c.st[s.idx]} · sorgu ${sClk(p.ts)} · TCDD: ${esc(p.v || "–")}${p.d != null ? " (" + sFmt(p.d) + ")" : ""}`;
-    if (p.gone) g += `<circle cx="${x}" cy="${y}" r="6" fill="var(--ok)"><title>${tip}</title></circle>`;
+    if (p.absent) g += `<path d="M${x-4} ${y-4}L${x+4} ${y+4}M${x+4} ${y-4}L${x-4} ${y+4}" stroke="var(--err)" stroke-width="2"><title>${tip}</title></path>`;
+    else if (p.gone) g += `<circle cx="${x}" cy="${y}" r="6" fill="var(--ok)"><title>${tip}</title></circle>`;
     else if (p.d != null) g += `<rect x="${x-5}" y="${y-5}" width="10" height="10" rx="2" fill="#2563eb"><title>${tip}</title></rect><text x="${x+8}" y="${y+4}" font-size="10.5" fill="var(--ink)">${esc((/\d{1,2}:\d{2}/.exec(p.v)||[""])[0])}</text>`;
     else g += `<circle cx="${x}" cy="${y}" r="3.5" fill="none" stroke="var(--mute)" stroke-width="1.5"><title>${tip}</title></circle>`;
   }
@@ -626,7 +627,8 @@ function renderSide(){
     + (dly ? `<span style="margin-right:14px"><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="#d97706" stroke-width="1.5" stroke-dasharray="5 4"/></svg> tarife + ${sFmt(dly)} rötar</span>` : "")
     + `<span style="margin-right:14px"><svg width="10" height="10"><circle cx="5" cy="5" r="3.5" fill="none" stroke="var(--mute)" stroke-width="1.5"/></svg> bilgi yok (–)</span>`
     + `<span style="margin-right:14px"><svg width="10" height="10"><rect width="10" height="10" rx="2" fill="#2563eb"/></svg> saat gösterdi</span>`
-    + `<span><svg width="12" height="12"><circle cx="6" cy="6" r="6" fill="var(--ok)"/></svg> GİTTİ / GELDİ</span>`;
+    + `<span style="margin-right:14px"><svg width="12" height="12"><circle cx="6" cy="6" r="6" fill="var(--ok)"/></svg> GİTTİ / GELDİ</span>`
+    + `<span><svg width="10" height="10"><path d="M1 1L9 9M9 1L1 9" stroke="var(--err)" stroke-width="2"/></svg> tren listede yok</span>`;
   $("sChart").innerHTML = `<svg width="${W}" height="${H}" style="display:block">${g}</svg><div class="sub" style="margin-top:6px">${key}</div>`;
 }
 </script>
