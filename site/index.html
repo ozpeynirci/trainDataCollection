@@ -600,7 +600,7 @@ function sizeHomeMap(){ const slot=$("homeMapSlot");
   if(document.body.classList.contains("mapfull")){ slot.classList.remove("fit"); return; }
   const w = slot.getBoundingClientRect().width || innerWidth-20;
   const r = (TRBOX.y1-TRBOX.y0)/(TRBOX.x1-TRBOX.x0);
-  const h = isMob() ? Math.min(innerHeight*0.56, w*r*1.45 + BTN_STRIP) : Math.min(w*r*HPAD, innerHeight*0.46);   // telefonda: Türkiye eniyle sığar, altında düğme şeridi
+  const h = isMob() ? w*r*HPAD + BTN_STRIP : Math.min(w*r*HPAD, innerHeight*0.46);   // telefonda: yükseklik tam Türkiye'ye göre (boşluk kalmaz), altında düğme şeridi
   slot.style.setProperty("--homeh", Math.round(h)+"px"); slot.classList.add("fit"); }
 function fitHome(){
   // telefonda açılışta yoldaki trenlerin bölgesine yaklaş (tüm Türkiye telefonda okunmuyor)
@@ -923,8 +923,9 @@ function setFull(v){ if(document.body.classList.contains("mapfull")===v) return;
 function fitRunning(){ const ms=[...ovMarks.querySelectorAll(".mk")].map(m=>[+m.dataset.x,+m.dataset.y]);
   if(ms.length<2) return fitBox(ALLBOX.x0,ALLBOX.y0,ALLBOX.x1,ALLBOX.y1,1.08);
   const xs=ms.map(p=>p[0]), ys=ms.map(p=>p[1]), m=40;
-  if(isMob()){ const R=svg.getBoundingClientRect(), H=R.height||300, y0=Math.min(...ys)-m, y1=Math.max(...ys)+m;
-    return fitBox(Math.min(...xs)-m,y0,Math.max(...xs)+m*2,y1+(y1-y0)*BTN_STRIP/Math.max(120,H-BTN_STRIP),1.04); }   // alttaki düğme şeridi trenleri örtmesin
+  if(isMob() && !document.body.classList.contains("mapfull")){   // harita yüksekliği sabit (Türkiye'ye göre); yoldaki trenlere yaklaş, düğme şeridini hesaba kat
+    const H=svg.getBoundingClientRect().height||300, y0=Math.min(...ys)-m, y1=Math.max(...ys)+m;
+    return fitBox(Math.min(...xs)-m,y0,Math.max(...xs)+m*2,y1+(y1-y0)*BTN_STRIP/Math.max(120,H-BTN_STRIP),1.04); }
   fitBox(Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m*4,Math.max(...ys)+m,1.15); }
 $("expand").onclick=e=>{ e.stopPropagation(); setFull(!document.body.classList.contains("mapfull")); };
 svg.addEventListener("click",e=>{
