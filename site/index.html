@@ -53,11 +53,12 @@
   .search{flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;height:48px;margin-bottom:10px}
   .search input{flex:1;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink);min-width:0}
   .search::before{content:"";width:13px;height:13px;border:2px solid var(--mute);border-radius:50%;flex:none;box-shadow:5px 5px 0 -3px var(--mute)}
-  .tlist{flex:1 1 auto;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;align-content:start;padding-bottom:4px}
-  .titem{padding:13px 15px;cursor:pointer;display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px}
+  .tlist{flex:1 1 auto;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:10px;align-content:start;padding-bottom:4px}
+  .titem{min-width:0;padding:13px 15px;cursor:pointer;display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px}
   .titem:hover{border-color:var(--done)}
   .titem.sel{border-color:var(--done);box-shadow:0 0 0 2px color-mix(in srgb,var(--done) 30%,transparent)}
-  .titem .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .titem .top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+  .titem .top .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .titem .nm{font-weight:650;font-size:16px}
   .titem .no{color:var(--mute);font-size:12.5px}
   .titem .tno{color:var(--mute);font-size:12px;font-weight:500;margin-left:6px;font-variant-numeric:tabular-nums}
@@ -95,6 +96,7 @@
   .tseg button{border:0;border-radius:999px;padding:4px 11px;font:inherit;font-size:13px;background:transparent;color:var(--mute);cursor:pointer}
   .tseg button.on{background:var(--ink);color:var(--card)}
   .tseg button span{margin-left:4px;opacity:.75;color:inherit}
+  .tseg button.zero:not(.on){opacity:.45}
   /* bilgisayarda tek parça çubuk: "Yolda N" | tür seçimi | arama — hepsi aynı 48 px satırda, aynı yazı boyunda */
   .srow{flex:none;display:flex;align-items:center;height:48px;margin:10px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
   .srow .search{flex:1;min-width:0;height:46px;margin:0!important;border:0;border-radius:0;box-shadow:none;background:none}
@@ -152,7 +154,7 @@
   .mapbtns button{min-width:38px;height:38px;padding:0 10px;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.12);cursor:pointer}
   .mapbtns button.on{background:var(--done);color:#fff;border-color:var(--done)}
   .mapbtns .z{font-size:20px;line-height:1}
-  #expand{display:none}
+  #expand{display:none!important}
   body.mapfull #homeMapSlot{height:auto!important;flex:1 1 auto}
   /* tam ekran harita (#harita): sadece harita ve aktif trenler */
   #kiosk{display:none}
@@ -240,8 +242,11 @@
   @media (max-width:760px){
     .wrap{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
     h1{font-size:18px}
-    .tlist{grid-template-columns:1fr}
-    #homeMapSlot{height:46vh;height:46dvh}
+    .tlist{grid-template-columns:minmax(0,1fr)}
+    .titem .ttag{display:none}   /* tür zaten filtrede yazıyor */
+    .titem .rt{flex-wrap:wrap;row-gap:2px} .titem .rt .pos{margin-left:0;width:100%}   /* konum güzergâhın altına */
+    .lgrp.run{flex-wrap:wrap;row-gap:8px} .lgrp .tseg{margin-left:0;width:100%;box-sizing:border-box} .lgrp .tseg button{flex:1;padding:6px 4px}
+    #homeMapSlot{height:56vh;height:56dvh}
     .pop{bottom:56px}
     .status{grid-template-columns:1fr 1fr;gap:10px 12px;padding:11px 13px}
     .nextstops{padding:8px 10px;gap:2px} .nextstops .nk{display:none} .ns{flex:0 0 auto}
@@ -250,9 +255,8 @@
     .status .v small{font-size:12.5px}
     .mapcard{border-radius:12px}
     header{margin-bottom:8px}
-    .mapbtns{right:8px;top:auto;bottom:8px;flex-direction:row;gap:5px}
-    .mapbtns button{min-width:38px;height:38px;font-size:13px;padding:0 8px}
-    body.ovmode #expand{display:block}
+    .mapbtns{right:8px;top:8px;bottom:auto;flex-direction:column;gap:5px}
+    .mapbtns button{min-width:44px;height:34px;font-size:13px;padding:0 6px}
     .dsk{display:none}
     .mob{display:inline}
   }
@@ -313,7 +317,7 @@
         <button id="fit" type="button" title="Tüm güzergah">Hat</button>
         <button id="tr" type="button" title="Tüm Türkiye">TR</button>
         <button id="onlyRun" type="button" title="Sadece yoldaki trenlerin hatlarını göster"><span class="dsk">Yoldakiler</span><span class="mob">Yolda</span></button>
-        <button id="expand" type="button">Büyüt</button>
+        <button id="expand" type="button" hidden>Büyüt</button>
         <button class="z" id="kOpen" type="button" title="Tam ekran harita" aria-label="Tam ekran harita">⛶</button>
       </div>
     </div>
@@ -471,7 +475,7 @@ function renderList(){
   const nRun = items.filter(x=>x.run.length).length, nLater = items.length - nRun;
   // filtre düğmeleri: o an yoldaki sefer sayılarıyla; aramada filtre uygulanmaz, düğmeler de gizlenir
   const runN = k => TRAINS.filter(T=>(k==="all"||T.type===k) && servicesFor(T).length).length;
-  const seg = words.length ? "" : `<span class="tseg" role="group" aria-label="Tren türü">${[["all","Tümü"],["anahat","Anahat"],["yht","YHT"]].map(([k,l])=>`<button type="button" data-tur="${k}" class="${TUR===k?"on":""}" aria-pressed="${TUR===k}">${l}<span>${runN(k)}</span></button>`).join("")}</span>`;
+  const seg = words.length ? "" : `<span class="tseg" role="group" aria-label="Tren türü">${[["all","Tümü"],["anahat","Anahat"],["yht","YHT"]].map(([k,l])=>`<button type="button" data-tur="${k}" class="${TUR===k?"on":""}${runN(k)?"":" zero"}" aria-pressed="${TUR===k}">${l}<span>${runN(k)}</span></button>`).join("")}</span>`;
   const head = (i, running) => i===0 && running ? `<div class="lgrp run">Yolda <span>${nRun}</span>${seg}</div>`
     : (!running && i===nRun) ? `<div class="lgrp">Daha sonra kalkacaklar <span>${nLater}</span>${i===0?seg:""}</div>` : "";
   tlist.innerHTML = items.length ? items.map(({T,run,hit,nd},idx)=> head(idx, run.length>0) + (()=>{
@@ -596,10 +600,12 @@ function sizeHomeMap(){ const slot=$("homeMapSlot");
   if(document.body.classList.contains("mapfull")){ slot.classList.remove("fit"); return; }
   const w = slot.getBoundingClientRect().width || innerWidth-20;
   const r = (TRBOX.y1-TRBOX.y0)/(TRBOX.x1-TRBOX.x0);
-  const h = isMob() ? w*r*HPAD + BTN_STRIP : Math.min(w*r*HPAD, innerHeight*0.46);
+  const h = isMob() ? Math.min(innerHeight*0.56, Math.max(w*r*1.75, 260)) : Math.min(w*r*HPAD, innerHeight*0.46);   // telefonda düğmeler sağda; harita eskisinin ~1,5 katı
   slot.style.setProperty("--homeh", Math.round(h)+"px"); slot.classList.add("fit"); }
 function fitHome(){
-  const strip = (isMob() && !document.body.classList.contains("mapfull") && !KIOSK) ? BTN_STRIP : 0;
+  // telefonda açılışta yoldaki trenlerin bölgesine yaklaş (tüm Türkiye telefonda okunmuyor)
+  if(isMob() && !KIOSK && !VIEW && ovMarks.querySelectorAll(".mk").length>=2) return fitRunning();
+  const strip = 0;
   const R = svg.getBoundingClientRect(); if(!R.width) return fitBox(TRBOX.x0,TRBOX.y0,TRBOX.x1,TRBOX.y1,1.08);
   const usable = Math.max(40, R.height - strip), bw = TRBOX.x1-TRBOX.x0, bh = TRBOX.y1-TRBOX.y0;
   vb.w = Math.max(bw*HPAD, bh*HPAD*R.width/usable);
@@ -917,9 +923,11 @@ function setFull(v){ if(document.body.classList.contains("mapfull")===v) return;
 function fitRunning(){ const ms=[...ovMarks.querySelectorAll(".mk")].map(m=>[+m.dataset.x,+m.dataset.y]);
   if(ms.length<2) return fitBox(ALLBOX.x0,ALLBOX.y0,ALLBOX.x1,ALLBOX.y1,1.08);
   const xs=ms.map(p=>p[0]), ys=ms.map(p=>p[1]), m=40;
+  if(isMob()){ const W=svg.getBoundingClientRect().width||360, x0=Math.min(...xs)-m, x1=Math.max(...xs)+m*2;
+    return fitBox(x0,Math.min(...ys)-m,x1+(x1-x0)*58/Math.max(120,W-58),Math.max(...ys)+m,1.04); }   // sağdaki düğme sütunu trenleri örtmesin
   fitBox(Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m*4,Math.max(...ys)+m,1.15); }
 $("expand").onclick=e=>{ e.stopPropagation(); setFull(!document.body.classList.contains("mapfull")); };
-svg.addEventListener("click",e=>{ if(!VIEW && !KIOSK && isMob() && !lastMoved) setFull(true);
+svg.addEventListener("click",e=>{
   if(VIEW && HIST && CUR && !lastMoved && LAST_S){ const p=toSvg(e.clientX,e.clientY), tol=18*vb.w/svg.getBoundingClientRect().width;
     let best=-1, bd=tol; CUR.T.st.forEach((s,i)=>{ const d=Math.hypot(s.xy[0]-p.x,s.xy[1]-p.y); if(d<bd){ bd=d; best=i; } });
     if(best>=0) openStop(best); } });
