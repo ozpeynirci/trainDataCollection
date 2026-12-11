@@ -42,7 +42,7 @@
   .tnav button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:15px;line-height:1}
   .tnav button:disabled{opacity:.3;cursor:default}
   .tnav span{font-size:12.5px;color:var(--mute);min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
-  #liveSlot .live{margin-top:6px;display:inline-flex}
+  #liveSlot .live{margin-top:6px;display:inline-flex;max-width:100%;box-sizing:border-box;white-space:normal;line-height:1.3}   /* durum kutusunu genişletmesin */
   .info{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--mute);font:600 14px/1 Georgia,serif;cursor:pointer;flex:none}
   h1{font-size:20px;margin:0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .route-sub{color:var(--mute);font-size:13.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -152,7 +152,7 @@
   .svcs{display:flex;gap:6px;margin:-2px 0 8px;flex:none;flex-wrap:wrap}
   .svcs button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 11px;font-size:12.5px;cursor:pointer}
   .svcs button.on{background:var(--done);border-color:var(--done);color:#fff}
-  .status{position:relative;display:grid;grid-template-columns:1fr 1.4fr 1.4fr 1.2fr;gap:14px;padding:14px 16px;margin-bottom:10px;flex:none;z-index:5}
+  .status{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1.4fr) minmax(0,1.2fr);gap:14px;padding:14px 16px;margin-bottom:10px;flex:none;z-index:5}
   .k{color:var(--mute);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
   .v{font-size:17px;font-weight:600;margin-top:2px;line-height:1.3}
   .v small{display:block;font-weight:400;color:var(--mute);font-size:13px;margin-top:1px}
@@ -259,7 +259,7 @@
     .lgrp.run{flex-wrap:wrap;row-gap:8px} .lgrp .tseg{margin-left:0;width:100%;box-sizing:border-box} .lgrp .tseg button{flex:1;padding:6px 4px}
     #homeMapSlot{height:56vh;height:56dvh}
     .pop{bottom:56px}
-    .status{grid-template-columns:1fr 1fr;gap:10px 12px;padding:11px 13px}
+    .status{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px;padding:11px 13px}
     .nextstops{padding:6px 6px;gap:2px} .nextstops .nk{display:none} .nsarr{display:none}
     .v{font-size:15px}
     .k{font-size:10.5px}
@@ -271,7 +271,7 @@
     .dsk{display:none}
     .mob{display:inline}
   }
-  @media (max-width:380px){ .live .lt{display:none} }
+  @media (max-width:380px){ .live .lt{display:none} #liveSlot .live .lt{display:inline} }
 </style>
 </head>
 <body>
