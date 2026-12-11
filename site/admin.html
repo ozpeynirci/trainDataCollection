@@ -176,8 +176,8 @@
     <div id="sideTab" hidden>
       <div class="card hstat"><span class="light" id="sLight" style="background:var(--mute)"></span><div style="flex:1"><b id="sTitle">Yan bilgi</b><div class="sub" id="sSub">–</div></div>
         <select id="sDay" style="font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit"></select></div>
-      <div class="card panel" style="margin-bottom:10px"><h3>Gösterilen rötar <small>yatay: sorgu saati · dikey: TCDD'nin gösterdiği saat − tarife · her çizgi bir durak · ● GİTTİ</small></h3><div id="sChart"></div></div>
-      <div class="card panel"><h3>Durak durak <small>her 15 dk'lık sorguda TCDD'nin bu tren için gösterdiği değer</small></h3><div id="sList"></div></div>
+      <div class="card panel" style="margin-bottom:10px"><h3>Sorgu haritası <small>yatay: duraklar (tarifedeki süreye göre aralıklı) · dikey: saat · her işaret bir sorguda TCDD'nin gösterdiği değer</small></h3><div id="sChart"></div></div>
+      <div class="card panel"><h3>Ham tablo <small>satır: durak · sütun: sorgu saati · hücre: TCDD'nin bu tren için gösterdiği değer (boş: o saatte sorulmadı)</small></h3><div id="sList" style="overflow-x:auto"></div></div>
     </div>
     <div id="delayTab" hidden>
       <div class="card hstat"><span class="light" id="dLight" style="background:var(--warn)"></span><div><b id="dTitle">Rötar arşivi</b><div class="sub" id="dSub">–</div></div></div>
@@ -591,31 +591,43 @@ function renderSide(){
   const by = {}; for (const r of rows) (by[r.idx ?? r.st] ||= { idx: r.idx, st: r.st, pts: [] }).pts.push(r);
   const series = Object.values(by).sort((a, b) => (a.idx ?? 0) - (b.idx ?? 0));
   for (const s of series) for (const p of s.pts) { const sch = sHm(p.t), sh = sHm((/\d{1,2}:\d{2}/.exec(p.v)||[])[0]); p.gone = /GİTTİ|GELDİ/i.test(p.v); p.d = sch != null && sh != null ? sDd(sh, sch) : null; s.sch = p.t || s.sch; }
-  // liste
-  $("sList").innerHTML = series.length ? `<table class="dtab"><tbody>${series.map(s => `<tr><td style="white-space:nowrap"><b>${c ? c.st[s.idx] : s.st}</b><div class="sub">tarife ${s.sch||"?"}</div></td><td>${s.pts.map(p => `<span title="${sClk(p.ts)}" style="display:inline-block;margin:2px 6px 2px 0;white-space:nowrap"><span class="sub">${sClk(p.ts)}</span> ${p.gone ? "<b>GİTTİ</b>" : esc(p.v || "–")}${p.d!=null && Math.abs(p.d)>=2 ? ` <span class="sub">(${sFmt(p.d)})</span>` : ""}</span>`).join("→ ")}</td></tr>`).join("")}</tbody></table>` : `<div class="sub">Henüz gözlem yok.</div>`;
-  // grafik
-  const pts = rows.filter(r => r.ts), all = series.flatMap(s => s.pts.filter(p => p.d != null));
-  if (!all.length) { $("sChart").innerHTML = `<div class="sub">Grafik için en az bir saatli gözlem gerekiyor.</div>`; return; }
-  const W = Math.max(320, $("sChart").clientWidth || 700), H = 180, L = 46, R = 12, T = 10, B = 24;
-  const t0 = Math.min(...pts.map(p => p.ts)), t1 = Math.max(...pts.map(p => p.ts), t0 + 60000);
-  const mx = Math.max(10, ...all.map(p => p.d)), mn = Math.min(0, ...all.map(p => p.d));
-  const X = ts => L + (W - L - R) * (ts - t0) / (t1 - t0), Y = d => T + (H - T - B) * (1 - (d - mn) / (mx - mn || 1));
-  const step = [5,10,15,20,30,60,90,120,180,240,360].find(v => (mx - mn) / v <= 3) || 360;
-  const pal = ["#2563eb","#dc2626","#16a34a","#d97706","#7c3aed","#0891b2","#db2777","#65a30d"];
+  // ham tablo: satır durak, sütun sorgu saati (1 dk içindeki sorgular aynı sütun)
+  const tsAll = [...new Set(rows.map(r => r.ts))].sort((a, b) => a - b), cols = [];
+  for (const t of tsAll) { if (!cols.length || t - cols[cols.length-1].t0 > 60000) cols.push({ t0: t, ts: [] }); cols[cols.length-1].ts.push(t); }
+  const colOf = t => cols.findIndex(cl => cl.ts.includes(t));
+  const cellTxt = p => p.gone ? `<b style="color:var(--ok)">${esc(p.v)}</b>` : p.d != null ? `<b>${esc((/\d{1,2}:\d{2}/.exec(p.v)||[""])[0])}</b><div class="sub">${sFmt(p.d)}</div>` : `<span class="sub">${esc(p.v || "–")}</span>`;
+  $("sList").innerHTML = series.length ? `<table class="dtab" style="white-space:nowrap"><thead><tr><th>Durak</th><th>Tarife</th>${cols.map(cl => `<th style="text-align:center">${sClk(cl.t0)}</th>`).join("")}</tr></thead><tbody>${series.map(s => {
+    const cells = Array(cols.length).fill(""); for (const p of s.pts) { const k = colOf(p.ts); if (k >= 0) cells[k] = cellTxt(p); }
+    return `<tr><td><b>${c ? c.st[s.idx] : s.st}</b></td><td class="sub">${s.sch || "?"}</td>${cells.map(x => `<td style="text-align:center">${x}</td>`).join("")}</tr>`; }).join("")}</tbody></table>` : `<div class="sub">Henüz gözlem yok.</div>`;
+  // sorgu haritası: x = duraklar (tarifedeki dakika farkına göre), y = saat (yukarıdan aşağı)
+  if (!c || !series.length) { $("sChart").innerHTML = `<div class="sub">Grafik için gözlem gerekiyor.</div>`; return; }
+  const day0 = Date.parse(svc + "T00:00:00+03:00"), mOf = ts => (ts - day0) / 60000, sAt = i => c.dep + c.off[i];
+  const i0 = Math.max(0, Math.min(...series.map(s => s.idx)) - 1), i1 = Math.min(c.st.length - 1, Math.max(...series.map(s => s.idx)));
+  const idxs = []; for (let i = i0; i <= i1; i++) idxs.push(i);
+  const dly = pick.delay || 0, qs = rows.map(r => mOf(r.ts));
+  let y0 = Math.min(...qs, sAt(i0)), y1 = Math.max(...qs, sAt(i1) + dly);
+  y0 = Math.floor(y0 / 60) * 60; y1 = Math.ceil(y1 / 60) * 60;
+  const W = Math.max(360, $("sChart").clientWidth || 700), L = 52, R = 76, T = 64, B = 12, H = T + B + Math.max(240, (y1 - y0) * 1.6);
+  const X = i => L + (W - L - R) * (c.off[i] - c.off[i0]) / ((c.off[i1] - c.off[i0]) || 1), Y = m => T + (H - T - B) * (m - y0) / ((y1 - y0) || 1);
   let g = "";
-  for (let v = Math.ceil(mn/step)*step; v <= mx; v += step) g += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"${v?' stroke-dasharray="3 4"':""}/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${sFmt(v)}</text>`;
-  const hrs = []; for (let h = Math.ceil(t0/3600e3)*3600e3; h <= t1; h += 3600e3) hrs.push(h);
-  const hstep = Math.max(1, Math.ceil(hrs.length / 8));
-  hrs.forEach((h, k) => { if (k % hstep) return; g += `<text x="${X(h)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${sClk(h)}</text>`; });
-  series.forEach((s, k) => { const col = pal[k % pal.length], q = s.pts.filter(p => p.d != null);
-    // basamak çizgi: değer iki sorgu arasında bilinmeyen bir anda değişti, eğimli çizgi yanıltır
-    if (q.length > 1) g += `<polyline fill="none" stroke="${col}" stroke-width="2" points="${q.map((p, j) => (j ? X(p.ts)+","+Y(q[j-1].d)+" " : "") + X(p.ts)+","+Y(p.d)).join(" ")}"/>`;
-    q.forEach(p => g += `<circle cx="${X(p.ts)}" cy="${Y(p.d)}" r="2.5" fill="${col}"><title>${c ? c.st[s.idx] : s.st} · ${sClk(p.ts)} · ${esc(p.v)}</title></circle>`);
-    const gp = s.pts.find(p => p.gone), lastd = q.length ? q[q.length-1].d : 0;
-    if (gp) g += `<circle cx="${X(gp.ts)}" cy="${Y(lastd)}" r="5" fill="${col}"><title>${c ? c.st[s.idx] : s.st} · GİTTİ ${sClk(gp.ts)}</title></circle>`;
-  });
-  const leg = series.map((s, k) => `<span style="margin-right:12px;white-space:nowrap"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${pal[k%pal.length]};margin-right:4px"></i>${c ? c.st[s.idx] : s.st}</span>`).join("");
-  $("sChart").innerHTML = `<svg width="${W}" height="${H}" style="display:block">${g}</svg><div class="sub" style="margin-top:6px">${leg}</div>`;
+  for (let m = y0; m <= y1; m += 60) { const hh = String(Math.floor(m / 60) % 24).padStart(2, "0");
+    g += `<line x1="${L}" x2="${W-R}" y1="${Y(m)}" y2="${Y(m)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L-8}" y="${Y(m)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${hh}:00</text>`; }
+  for (const i of idxs) g += `<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text transform="translate(${X(i)+3},${T-6}) rotate(-40)" font-size="11" fill="var(--ink)">${esc(c.st[i])}</text>`;
+  // tarife ve rötarlı tarife çizgileri: trenin o saatte nerede olması beklenirdi
+  g += `<polyline fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4" points="${idxs.map(i => X(i)+","+Y(sAt(i))).join(" ")}"><title>tarife</title></polyline>`;
+  if (dly) g += `<polyline fill="none" stroke="#d97706" stroke-width="1.5" stroke-dasharray="5 4" points="${idxs.map(i => X(i)+","+Y(sAt(i)+dly)).join(" ")}"><title>tarife + seçildiğindeki rötar (${sFmt(dly)})</title></polyline>`;
+  for (const s of series) for (const p of s.pts) {
+    const x = X(s.idx), y = Y(mOf(p.ts)), tip = `${c.st[s.idx]} · sorgu ${sClk(p.ts)} · TCDD: ${esc(p.v || "–")}${p.d != null ? " (" + sFmt(p.d) + ")" : ""}`;
+    if (p.gone) g += `<circle cx="${x}" cy="${y}" r="6" fill="var(--ok)"><title>${tip}</title></circle>`;
+    else if (p.d != null) g += `<rect x="${x-5}" y="${y-5}" width="10" height="10" rx="2" fill="#2563eb"><title>${tip}</title></rect><text x="${x+8}" y="${y+4}" font-size="10.5" fill="var(--ink)">${esc((/\d{1,2}:\d{2}/.exec(p.v)||[""])[0])}</text>`;
+    else g += `<circle cx="${x}" cy="${y}" r="3.5" fill="none" stroke="var(--mute)" stroke-width="1.5"><title>${tip}</title></circle>`;
+  }
+  const key = `<span style="margin-right:14px"><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/></svg> tarife</span>`
+    + (dly ? `<span style="margin-right:14px"><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="#d97706" stroke-width="1.5" stroke-dasharray="5 4"/></svg> tarife + ${sFmt(dly)} rötar</span>` : "")
+    + `<span style="margin-right:14px"><svg width="10" height="10"><circle cx="5" cy="5" r="3.5" fill="none" stroke="var(--mute)" stroke-width="1.5"/></svg> bilgi yok (–)</span>`
+    + `<span style="margin-right:14px"><svg width="10" height="10"><rect width="10" height="10" rx="2" fill="#2563eb"/></svg> saat gösterdi</span>`
+    + `<span><svg width="12" height="12"><circle cx="6" cy="6" r="6" fill="var(--ok)"/></svg> GİTTİ / GELDİ</span>`;
+  $("sChart").innerHTML = `<svg width="${W}" height="${H}" style="display:block">${g}</svg><div class="sub" style="margin-top:6px">${key}</div>`;
 }
 </script>
 </body>
