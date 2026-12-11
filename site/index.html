@@ -255,8 +255,8 @@
     .status .v small{font-size:12.5px}
     .mapcard{border-radius:12px}
     header{margin-bottom:8px}
-    .mapbtns{right:8px;top:8px;bottom:auto;flex-direction:column;gap:5px}
-    .mapbtns button{min-width:44px;height:34px;font-size:13px;padding:0 6px}
+    .mapbtns{left:8px;right:8px;top:auto;bottom:8px;flex-direction:row;justify-content:flex-end;gap:5px}   /* telefonda düğmeler haritanın altında yan yana */
+    .mapbtns button{min-width:40px;height:38px;font-size:13px;padding:0 9px}
     .dsk{display:none}
     .mob{display:inline}
   }
@@ -600,12 +600,12 @@ function sizeHomeMap(){ const slot=$("homeMapSlot");
   if(document.body.classList.contains("mapfull")){ slot.classList.remove("fit"); return; }
   const w = slot.getBoundingClientRect().width || innerWidth-20;
   const r = (TRBOX.y1-TRBOX.y0)/(TRBOX.x1-TRBOX.x0);
-  const h = isMob() ? Math.min(innerHeight*0.56, Math.max(w*r*1.75, 260)) : Math.min(w*r*HPAD, innerHeight*0.46);   // telefonda düğmeler sağda; harita eskisinin ~1,5 katı
+  const h = isMob() ? Math.min(innerHeight*0.56, w*r*1.45 + BTN_STRIP) : Math.min(w*r*HPAD, innerHeight*0.46);   // telefonda: Türkiye eniyle sığar, altında düğme şeridi
   slot.style.setProperty("--homeh", Math.round(h)+"px"); slot.classList.add("fit"); }
 function fitHome(){
   // telefonda açılışta yoldaki trenlerin bölgesine yaklaş (tüm Türkiye telefonda okunmuyor)
   if(isMob() && !KIOSK && !VIEW && ovMarks.querySelectorAll(".mk").length>=2) return fitRunning();
-  const strip = 0;
+  const strip = (isMob() && !document.body.classList.contains("mapfull") && !KIOSK) ? BTN_STRIP : 0;
   const R = svg.getBoundingClientRect(); if(!R.width) return fitBox(TRBOX.x0,TRBOX.y0,TRBOX.x1,TRBOX.y1,1.08);
   const usable = Math.max(40, R.height - strip), bw = TRBOX.x1-TRBOX.x0, bh = TRBOX.y1-TRBOX.y0;
   vb.w = Math.max(bw*HPAD, bh*HPAD*R.width/usable);
@@ -923,8 +923,8 @@ function setFull(v){ if(document.body.classList.contains("mapfull")===v) return;
 function fitRunning(){ const ms=[...ovMarks.querySelectorAll(".mk")].map(m=>[+m.dataset.x,+m.dataset.y]);
   if(ms.length<2) return fitBox(ALLBOX.x0,ALLBOX.y0,ALLBOX.x1,ALLBOX.y1,1.08);
   const xs=ms.map(p=>p[0]), ys=ms.map(p=>p[1]), m=40;
-  if(isMob()){ const W=svg.getBoundingClientRect().width||360, x0=Math.min(...xs)-m, x1=Math.max(...xs)+m*2;
-    return fitBox(x0,Math.min(...ys)-m,x1+(x1-x0)*58/Math.max(120,W-58),Math.max(...ys)+m,1.04); }   // sağdaki düğme sütunu trenleri örtmesin
+  if(isMob()){ const R=svg.getBoundingClientRect(), H=R.height||300, y0=Math.min(...ys)-m, y1=Math.max(...ys)+m;
+    return fitBox(Math.min(...xs)-m,y0,Math.max(...xs)+m*2,y1+(y1-y0)*BTN_STRIP/Math.max(120,H-BTN_STRIP),1.04); }   // alttaki düğme şeridi trenleri örtmesin
   fitBox(Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m*4,Math.max(...ys)+m,1.15); }
 $("expand").onclick=e=>{ e.stopPropagation(); setFull(!document.body.classList.contains("mapfull")); };
 svg.addEventListener("click",e=>{
