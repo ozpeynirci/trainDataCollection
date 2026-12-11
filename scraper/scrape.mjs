@@ -358,6 +358,10 @@ async function runEvents(browser) {
     const s = { trainNo: x.T.no, slug: x.T.slug, service: x.service, updatedAt: new Date().toISOString(), ok: true,
       lastPassedIdx: x.last, nextIdx: nx, lastPassed: x.last != null ? x.T.stops[x.last].tcdd : null, next: nx != null ? x.T.stops[nx].tcdd : null,
       nextExpected: x.e[x.next] || null, delayMin: x.delay, lastDelay: x.delay, arrived: !!x.arrived, queries: x.q, obs: extra };
+    // değişmeyen durum 10 dk içinde yeniden gönderilmez (istek sınırı: günde 100 bin)
+    const sig = JSON.stringify({ ...s, updatedAt: 0, queries: 0 });
+    if (x.pushSig === sig && Date.now() - x.pushAt < 10 * 60000) return true;
+    x.pushSig = sig; x.pushAt = Date.now();
     if (DRY || !SITE || !SECRET) return true;
     try {
       const res = await fetch(SITE + "/api/push", { method: "POST", headers: { "content-type": "application/json", "x-push-secret": SECRET }, body: JSON.stringify({ statuses: [s] }) });
@@ -472,6 +476,10 @@ async function runEvents(browser) {
         if (!await pushExp(x, obs)) break; replan(x, Date.now()); continue;
       }
       const i = x.target ?? x.next;
+      // güvenlik ağı: aynı durak 60 sn içinde yeniden sorulmaz (önbellek zaten aynı sonucu döner; döngüyü keser)
+      if (x.lastI === i && Date.now() - x.lastAt < 60000) { x.due = x.lastAt + 60000; x.loops = (x.loops || 0) + 1;
+        if (x.loops === 1 || x.loops % 50 === 0) log(`  [olay] ${T.no}: ${T.stops[i].tcdd} 60 sn içinde yeniden hedeflendi (${x.loops}), bekletiliyor`); continue; }
+      x.lastI = i; x.lastAt = Date.now();
       log(`[olay] ${T.no} ${T.name} [${x.service}] ${T.stops[i].tcdd} (rötar ${x.delay})`);
       const okBefore = runOk, r = await query(i); x.q++;
       const sch = schedAt(T, i), obs = [], now2 = Date.now();
@@ -492,7 +500,10 @@ async function runEvents(browser) {
         // İleri bir durağın beklenen saati, aradaki durakların geçildiğini göstermez (her durak gelecek trenleri listeler).
         // Eskiden aradakiler "geçti" sayılıp konum o durağa atlatılıyordu: rötar son durağa yığılıyor, önceki duraklar
         // "zamanında" görünüyordu. Artık yalnızca rötar güncellenir; sıradaki durak bu rötarla yeniden sorulur.
-        if (i > x.next) toStation(x, x.next, now2);
+        // x.next sorgulanamıyorsa (engelli durak / gece yarısı sonrası bilgi yok) hedef zaten ilk açık duraktır; onu sıradaki
+        // say. Eskiden burada toStation(x.next) aynı durağı "hemen" yeniden hedefliyordu: önbellekten anında dönen sorgu +
+        // siteye gönderim sonsuz döngüye giriyordu (11 Ara 2026: saniyede ~3 gönderim, günlük istek sınırının %75'i).
+        if (i > x.next && i !== nextOpen(T, x.service, x.next)) toStation(x, x.next, now2);
         else if (left > LEAD_MIN + 10) { x.target = i; x.due = midOr(now2, eAt - LEAD_MIN * 60000); }   // uzak: yaklaşınca (çok uzaksa arada da) tekrar sor
         else if (i >= T.LAST) { x.target = i; x.due = Math.max(now2 + 60000, eAt + 5 * 60000); }  // son durak: vardı mı
         else toStation(x, i + 1, now2);                                                             // yakın: sıradaki durağa geç
