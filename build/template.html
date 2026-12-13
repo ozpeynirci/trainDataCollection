@@ -364,7 +364,7 @@ const isMob = () => matchMedia("(max-width:760px)").matches;
 const short = n => n.replace(" A.Çetinkaya","").replace(" (Basmane)","").replace(" Gar","");
 
 // ---------- tren modelleri ----------
-TRAINS.forEach(T=>{
+function buildModel(T){
   T.DEP = toMin(T.stops[0].d);
   let prev=T.DEP;
   const L = LINES[T.line];
@@ -376,8 +376,23 @@ TRAINS.forEach(T=>{
   });
   T.TOTAL = T.st[T.st.length-1].arr;
   T.days = Math.floor((T.DEP+T.TOTAL)/1440); // kaç gün sürüyor
+}
+TRAINS.forEach(T=>{
+  T.orig = T.stops.map(s=>({a:s.a, d:s.d}));
+  buildModel(T);
   T.search = norm([T.name,T.no,T.from,T.to,...T.stops.map(s=>s.name)].join(" "));
 });
+// tarife düzeltmeleri: TCDD bir durağın saatini değiştirdiyse veri toplayıcı fark edip /api/tt'ye yazar (13 Aralık 2026)
+async function fetchTT(){
+  let tt; try{ const r=await fetch("/api/tt"); if(!r.ok) return; tt=(await r.json()).tt||{}; }catch(_){ return; }
+  let ch=false;
+  TRAINS.forEach(T=>{ const m=tt[T.no]||{}; let any=false;
+    T.stops.forEach((s,i)=>{ const dm=m[i]||0, o=T.orig[i];
+      const a=o.a?fmt(toMin(o.a)+dm):o.a, d=o.d?fmt(toMin(o.d)+dm):o.d;
+      if(a!==s.a || d!==s.d){ s.a=a; s.d=d; any=true; } });
+    if(any){ buildModel(T); ch=true; } });
+  if(ch){ lastStopsKey=""; render(); }
+}
 
 // ---------- zaman ----------
 function trNow(){ const loc=new Date(nowMs()+TZ_OFF*60000); return {ymd:loc.toISOString().slice(0,10), min:loc.getUTCHours()*60+loc.getUTCMinutes()+loc.getUTCSeconds()/60}; }
@@ -1021,7 +1036,7 @@ track("visit",{r:document.referrer||null});
     const rc=await fetch("/api/config",{signal:ctl.signal}); syncClock(rc); const j=await rc.json(); clearTimeout(to);
     if(Array.isArray(j.enabled)){ const on=new Set(j.enabled); for(let i=TRAINS.length-1;i>=0;i--) if(!on.has(TRAINS[i].slug)) TRAINS.splice(i,1); }
   }catch(_){}
-  route(); fetchLive(); fetchHist();
+  route(); fetchTT(); fetchLive(); fetchHist();
 })();
 setInterval(render,5000);
 setInterval(fetchLive,120000);

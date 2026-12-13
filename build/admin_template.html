@@ -63,6 +63,12 @@
   .row .track{grid-column:1 / -1;height:6px;background:var(--grid);border-radius:3px;overflow:hidden}
   .row .track i{display:block;height:100%;background:var(--bar);border-radius:3px}
   .empty{color:var(--mute);font-size:13.5px;padding:6px 0}
+  .lg{display:grid;grid-template-columns:120px 64px 1fr;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--grid);font-size:13.5px}
+  .lg .when{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap} .lg .det{grid-column:3;color:var(--mute);font-size:12.5px;white-space:pre-wrap}
+  .kd{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--grid);color:var(--ink);text-align:center}
+  .kd.kod{background:#dbeafe;color:#1e40af} .kd.tarife{background:#fef3c7;color:#92400e} .kd.tren{background:#dcfce7;color:#166534}
+  .lgf{font:inherit;font-size:12px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:inherit;cursor:pointer} .lgf.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+  @media (max-width:640px){ .lg{grid-template-columns:1fr auto} .lg .ti,.lg .det{grid-column:1/-1} }
   .hstat{display:flex;align-items:center;gap:14px;padding:16px 18px;margin-bottom:10px}
   .light{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:0 0 0 5px color-mix(in srgb,currentColor 18%,transparent);background:currentColor}
   .light.ok{color:var(--ok)} .light.warn{color:var(--warn)} .light.bad{color:var(--err)}
@@ -139,7 +145,7 @@
   <div id="app" hidden>
     <header>
       <div><h1>Peronda · Yönetim</h1><div class="sub" id="updated">–</div></div>
-      <div class="tabs" id="tabs"><button data-t="stats" class="on">İstatistik</button><button data-t="trains">Trenler</button><button data-t="health">Sağlık</button><button data-t="delay">Rötar</button></div>
+      <div class="tabs" id="tabs"><button data-t="stats" class="on">İstatistik</button><button data-t="trains">Trenler</button><button data-t="health">Sağlık</button><button data-t="delay">Rötar</button><button data-t="log">Kayıt</button></div>
       <div class="tools">
         <div class="chips" id="range">
           <button data-d="1">Bugün</button><button data-d="7" class="on">7 gün</button><button data-d="30">30 gün</button><button data-d="90">90 gün</button>
@@ -181,6 +187,18 @@
           <label class="sub" style="display:inline-flex;gap:6px;align-items:center;margin-bottom:6px"><input type="checkbox" id="dApprox" checked> TCDD'nin varış tahminlerini de say (son istasyonda saat çoğu zaman yalnızca böyle görülüyor)</label>
           <div id="dRank"></div></div>
       </div>
+    </div>
+
+    <div id="logTab" hidden>
+      <div class="card panel" style="margin-bottom:10px"><h3 style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">Olay kaydı <small>kod güncellemeleri, tarife değişiklikleri, yeni trenler · en yeni üstte</small>
+        <span id="lgF" style="display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:auto"></span></h3>
+        <div id="lgList"></div></div>
+      <div class="card panel"><h3>Elle kayıt ekle</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <select id="lgKind" class="dsel"><option value="not">Not</option><option value="kod">Kod</option><option value="tren">Tren</option><option value="tarife">Tarife</option></select>
+          <input id="lgTitle" placeholder="Başlık" style="flex:1;min-width:200px;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit">
+          <button id="lgAdd" class="btn">Ekle</button></div>
+        <textarea id="lgDetail" placeholder="Ayrıntı (isteğe bağlı)" rows="2" style="width:100%;margin-top:8px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit"></textarea></div>
     </div>
 
     <div id="statsTab">
@@ -241,11 +259,11 @@ $("lf").onsubmit = async e => { e.preventDefault(); $("lerr").textContent="";
   const t = await r.json(); TOK=t.token; sessionStorage.setItem("rayda_tok", JSON.stringify(t)); $("pw").value=""; enter(); };
 $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { TAB=b.dataset.t;
   $("tabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
-  $("statsTab").hidden = TAB!=="stats"; $("trainsTab").hidden = TAB!=="trains"; $("healthTab").hidden = TAB!=="health"; $("delayTab").hidden = TAB!=="delay";
-  if (TAB==="health") { loadHealth(); } if (TAB==="delay") { loadDelays(); }
+  $("statsTab").hidden = TAB!=="stats"; $("trainsTab").hidden = TAB!=="trains"; $("healthTab").hidden = TAB!=="health"; $("delayTab").hidden = TAB!=="delay"; $("logTab").hidden = TAB!=="log";
+  if (TAB==="health") { loadHealth(); } if (TAB==="delay") { loadDelays(); } if (TAB==="log") loadLog();
   $("range").style.visibility = TAB==="stats" ? "" : "hidden"; if (TAB==="stats" && DATA) render(); });   // gizlenince yeri korunur (display:none diğer düğmeleri kaydırıyordu)
 $("logout").onclick = () => logout();
-$("refresh").onclick = () => { load(); loadConfig(); if (TAB==="health") { loadHealth(); } if (TAB==="delay") loadDelays(); };
+$("refresh").onclick = () => { load(); loadConfig(); if (TAB==="health") { loadHealth(); } if (TAB==="delay") loadDelays(); if (TAB==="log") loadLog(); };
 $("range").querySelectorAll("button").forEach(b => b.onclick = () => { $("range").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); DAYS=+b.dataset.d; load(); });
 function syncNotrack(){ try{ $("notrack").checked = localStorage.getItem("tt_admin")==="1"; }catch(_){} }
 $("notrack").onchange = e => { try{ localStorage.setItem("tt_admin", e.target.checked ? "1" : "0"); }catch(_){} };
@@ -503,6 +521,32 @@ function renderDelays(){
     DSORT = DSORT.k === k ? { k, dir: -DSORT.dir } : { k, dir: k === "on" ? -1 : 1 }; renderDelays(); });
 }
 $("dApprox").onchange = renderDelays;
+
+// ---- Kayıt: olay kaydı ----
+let LG = [], LGK = "all";
+const LGN = { kod: "Kod", tarife: "Tarife", tren: "Tren", not: "Not" };
+async function loadLog(){
+  const r = await fetch("/api/log?days=3650", { headers: authH(), cache: "no-store" }).catch(() => null);
+  if (!r) { $("lgList").innerHTML = '<div class="empty">Sunucuya ulaşılamadı</div>'; return; }
+  if (r.status === 401) { logout("Oturumun süresi doldu, yeniden giriş yapın."); return; }
+  if (!r.ok) { $("lgList").innerHTML = '<div class="empty">Kayıt alınamadı</div>'; return; }
+  LG = (await r.json()).rows || []; renderLog();
+}
+function renderLog(){
+  const kinds = ["all", ...new Set(LG.map(x => x[1]))];
+  $("lgF").innerHTML = kinds.map(k => `<button class="lgf${k===LGK?" on":""}" data-k="${k}">${k==="all"?"Tümü":(LGN[k]||esc(k))} ${k==="all"?LG.length:LG.filter(x=>x[1]===k).length}</button>`).join("");
+  $("lgF").querySelectorAll("button").forEach(b => b.onclick = () => { LGK = b.dataset.k; renderLog(); });
+  const rows = LG.filter(x => LGK === "all" || x[1] === LGK);
+  const when = ts => new Date(ts).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  $("lgList").innerHTML = rows.length ? rows.map(([ts, k, t, d]) => `<div class="lg"><span class="when">${when(ts)}</span><span><span class="kd ${esc(k)}">${LGN[k]||esc(k)}</span></span><span class="ti">${esc(t)}</span>${d?`<span class="det">${esc(d)}</span>`:""}</div>`).join("")
+    : '<div class="empty">Henüz kayıt yok.</div>';
+}
+$("lgAdd").onclick = async () => {
+  const title = $("lgTitle").value.trim(); if (!title) return;
+  const r = await fetch("/api/log", { method: "POST", headers: { ...authH(), "content-type": "application/json" },
+    body: JSON.stringify({ kind: $("lgKind").value, title, detail: $("lgDetail").value.trim() }) }).catch(() => null);
+  if (r && r.ok) { $("lgTitle").value = ""; $("lgDetail").value = ""; loadLog(); }
+};
 
 if (TOK) enter();
 
