@@ -438,6 +438,14 @@ async function runEvents(browser) {
     const x = list[0];
     if (!x || x.due > Date.now()) { await sleep(Math.max(5000, Math.min(60000, (x ? x.due : Date.now() + 60000) - Date.now()))); continue; }
     const T = x.T, query = makeQuery(browser, T);
+    // güvenlik ağı 2: bir tren 2 dakikada 10'dan fazla kez işlenirse 5 dk bekletilir. İki durak arasında gidip gelen
+    // (A,B,A,B…) döngüler 60 sn kuralına takılmıyordu; önbellekten anında dönen sorgularla 13 Ara 2026'da tek trende
+    // milyonlarca tur atıldı ve diğer trenler sıra bulamayıp "Tahmini"ye düştü.
+    { const t = Date.now(); x.turns = (x.turns || []).filter(v => t - v < 120000); x.turns.push(t);
+      if (x.turns.length > 10) { x.due = t + 5 * 60000; x.turns = []; x.spins = (x.spins || 0) + 1;
+        log(`  [olay] ${T.no} [${x.service}] döngüye girdi (${x.spins}. kez), 5 dk bekletiliyor · hedef ${x.target ?? x.next}, sıradaki ${x.next}`);
+        health(false, { st: "(döngü)", tr: `${T.no} ${T.name}`, err: `2 dk'da 10+ tur; hedef ${T.stops[x.target ?? x.next]?.tcdd || "?"}, sıradaki ${T.stops[x.next]?.tcdd || "?"}` });
+        continue; } }
     try {
       if (x.locate) {                           // konum bilinmiyor: bir kez ara (en çok 5 sorgu), sonra olay listesine dön
         const { lo, hi } = queryableRange(T, x.service, new Date());
@@ -503,7 +511,9 @@ async function runEvents(browser) {
         // x.next sorgulanamıyorsa (engelli durak / gece yarısı sonrası bilgi yok) hedef zaten ilk açık duraktır; onu sıradaki
         // say. Eskiden burada toStation(x.next) aynı durağı "hemen" yeniden hedefliyordu: önbellekten anında dönen sorgu +
         // siteye gönderim sonsuz döngüye giriyordu (11 Ara 2026: saniyede ~3 gönderim, günlük istek sınırının %75'i).
-        if (i > x.next && i !== nextOpen(T, x.service, x.next)) toStation(x, x.next, now2);
+        // Geri dönüş her (i, sıradaki) çifti için bir kez yapılır: arada bilgi vermeyen ("-") durak varsa geri dönülen
+        // durak boş çıkıp yine i'ye atlatıyordu; A→B→A→B döngüsü (13 Ara, 52019: günde milyonlarca tur).
+        if (i > x.next && i !== nextOpen(T, x.service, x.next) && x.backKey !== `${i}:${x.next}`) { x.backKey = `${i}:${x.next}`; toStation(x, x.next, now2); }
         else if (left > LEAD_MIN + 10) { x.target = i; x.due = midOr(now2, eAt - LEAD_MIN * 60000); }   // uzak: yaklaşınca (çok uzaksa arada da) tekrar sor
         else if (i >= T.LAST) { x.target = i; x.due = Math.max(now2 + 60000, eAt + 5 * 60000); }  // son durak: vardı mı
         else toStation(x, i + 1, now2);                                                             // yakın: sıradaki durağa geç
