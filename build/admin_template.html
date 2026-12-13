@@ -21,7 +21,8 @@
   .dtab{width:100%;border-collapse:collapse;font-size:13px}
   .dtab th{text-align:left;color:var(--mute);font-weight:500;font-size:12px;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
   .dtab td{padding:6px;border-bottom:1px solid var(--grid)} .dtab th.n{text-align:right} .dtab td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .dtab tr.ck{cursor:pointer} .dtab tr.ck:hover td{background:var(--grid)} .dtab tr.sel td{background:var(--grid)}
+  .dtab th.so{cursor:pointer;user-select:none} .dtab th.so:hover{color:var(--ink)} .dtab th.on{color:var(--ink);font-weight:600}
+  .mspk{display:flex;gap:2px;align-items:flex-end;height:24px;min-width:120px} .mspk i{width:7px;border-radius:2px 2px 0 0;flex:none}
   .dsel{padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px;max-width:100%}
   .rng{position:relative;height:10px;background:var(--grid);border-radius:3px;min-width:120px}
   .rng i{position:absolute;top:0;bottom:0;background:#b5d4f4;border-radius:3px} .rng b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--bar)}
@@ -176,13 +177,9 @@
     <div id="delayTab" hidden>
       <div class="card hstat"><span class="light" id="dLight" style="background:var(--warn)"></span><div><b id="dTitle">Rötar arşivi</b><div class="sub" id="dSub">–</div></div></div>
       <div class="grid">
-        <div class="card panel wide"><h3>Dakiklik sıralaması <small>son istasyona varış · zamanında = en çok 5 dk geç · satıra tıkla</small></h3>
+        <div class="card panel wide"><h3>Dakiklik sıralaması <small>son istasyona varış · zamanında = en çok 5 dk geç · sıralamak için sütun başlığına tıkla · son seferler: yeşil ≤5, sarı 6–59, kırmızı ≥60 dk (3 saat üstü kesik)</small></h3>
           <label class="sub" style="display:inline-flex;gap:6px;align-items:center;margin-bottom:6px"><input type="checkbox" id="dApprox" checked> TCDD'nin varış tahminlerini de say (son istasyonda saat çoğu zaman yalnızca böyle görülüyor)</label>
           <div id="dRank"></div></div>
-        <div class="card panel wide"><h3 style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">Sefer ayrıntısı <select class="dsel" id="dTrain"></select></h3>
-          <div class="kpis" id="dKpi"></div>
-          <div class="sub" style="margin-top:10px">Son 40 sefer · son istasyon rötarı (yeşil ≤5, sarı 6–59, kırmızı ≥60 dk)</div>
-          <div class="spk" id="dSpk"></div></div>
       </div>
     </div>
 
@@ -460,7 +457,7 @@ $("save").onclick = async () => {
 };
 
 // ---- Rötar arşivi: yalnızca son istasyona varış (13 Aralık 2026: durak bazında ölçüm bırakıldı) ----
-let DD = null, DSEL = null;
+let DD = null, DSORT = { k: "on", dir: -1 };
 const tmin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 const tfmt = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`; };
 const qtl = (a, q) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), p = (s.length - 1) * q, i = Math.floor(p); return s[i] + (s[Math.min(i + 1, s.length - 1)] - s[i]) * (p - i); };
@@ -489,30 +486,21 @@ function renderDelays(){
   $("dTitle").textContent = DD.first ? `Rötar arşivi · ${new Date(DD.first + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long" })} tarihinden beri` : "Rötar arşivi · henüz veri yok";
   $("dSub").textContent = `${nTrip} sefer · ${nMeas} ölçülen, ${nAp} yaklaşık varış saati · bu sekme yalnızca yöneticiye açık. Anlamlı aralıklar için tren başına ~15–20 sefer gerekir.`;
   const by = {}; for (const t of all) (by[t.tn] ||= []).push(t);
-  const rank = CATALOG.filter(c => by[c.no]).map(c => { const fin = by[c.no].map(t => t.fin).filter(x => x != null);
-    return { c, n: by[c.no].length, nf: fin.length, on: fin.length ? fin.filter(x => x <= 5).length / fin.length : null, med: qtl(fin, .5), max: fin.length ? Math.max(...fin) : null }; })
-    .sort((a, b) => (b.on ?? -1) - (a.on ?? -1) || (a.med ?? 1e9) - (b.med ?? 1e9));
-  $("dRank").innerHTML = rank.length ? `<table class="dtab"><tr><th>Tren</th><th class="n">Sefer</th><th class="n">Varışı ölçülen</th><th class="n">Zamanında</th><th class="n">Ortanca rötar</th><th class="n">En kötü</th></tr>${rank.map(x =>
-    `<tr class="ck${x.c.no===DSEL?" sel":""}" data-no="${x.c.no}"><td><b>${esc(x.c.name)}</b> <span class="sub">${esc(x.c.from)} → ${esc(x.c.to)}</span></td><td class="n">${x.n}</td><td class="n">${x.nf}${x.nf && x.nf < 10 ? ' <span class="few">az</span>' : ""}</td><td class="n">${x.on == null ? "–" : "%" + Math.round(x.on * 100)}</td><td class="n">${sgn(x.med)}</td><td class="n">${sgn(x.max)}</td></tr>`).join("")}</table>`
+  const rank = CATALOG.filter(c => by[c.no]).map(c => { const ts = by[c.no].sort((a, b) => a.svc < b.svc ? -1 : 1), fin = ts.map(t => t.fin).filter(x => x != null);
+    return { c, ts, n: ts.length, nf: fin.length, on: fin.length ? fin.filter(x => x <= 5).length / fin.length : null, med: qtl(fin, .5),
+      h1: fin.length ? fin.filter(x => x >= 60).length / fin.length : null, h1n: fin.filter(x => x >= 60).length, max: fin.length ? Math.max(...fin) : null }; });
+  const val = (x, k) => k === "name" ? x.c.name + " " + x.c.from : x[k];
+  rank.sort((a, b) => { const va = val(a, DSORT.k), vb = val(b, DSORT.k);
+    if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
+    return (typeof va === "string" ? va.localeCompare(vb, "tr") : va - vb) * DSORT.dir || (a.med ?? 1e9) - (b.med ?? 1e9); });
+  const th = (k, l, n) => `<th class="so${n ? " n" : ""}${DSORT.k === k ? " on" : ""}" data-k="${k}">${l}${DSORT.k === k ? (DSORT.dir > 0 ? " ▲" : " ▼") : ""}</th>`;
+  const spark = ts => `<div class="mspk">${ts.slice(-20).map(t => t.fin == null ? `<i style="height:3px;background:var(--line)" title="${t.svc}: varış ölçülmedi"></i>`
+    : `<i style="height:${Math.max(3, Math.min(t.fin, 180) / 180 * 24)}px;background:${dcol(t.fin)}" title="${t.svc}: ${sgn(t.fin)}"></i>`).join("")}</div>`;
+  $("dRank").innerHTML = rank.length ? `<div style="overflow-x:auto"><table class="dtab"><tr>${th("name","Tren")}${th("n","Sefer",1)}${th("nf","Varışı ölçülen",1)}${th("on","Zamanında",1)}${th("med","Ortanca rötar",1)}${th("h1","1 saati aşan",1)}${th("max","En kötü",1)}<th>Son seferler</th></tr>${rank.map(x =>
+    `<tr><td><b>${esc(x.c.name)}</b> <span class="sub">${esc(x.c.from)} → ${esc(x.c.to)}</span></td><td class="n">${x.n}</td><td class="n">${x.nf}${x.nf && x.nf < 10 ? ' <span class="few">az</span>' : ""}</td><td class="n">${x.on == null ? "–" : "%" + Math.round(x.on * 100)}</td><td class="n">${sgn(x.med)}</td><td class="n">${x.nf ? `${x.h1n} / ${x.nf}` : "–"}</td><td class="n">${sgn(x.max)}</td><td>${spark(x.ts)}</td></tr>`).join("")}</table></div>`
     : `<div class="empty">Henüz arşivlenmiş sefer yok. Veri toplayıcının bir sonraki turunda dolmaya başlar.</div>`;
-  $("dRank").querySelectorAll("tr.ck").forEach(tr => tr.onclick = () => { DSEL = tr.dataset.no; $("dTrain").value = DSEL; renderDelays(); });
-  const opts = CATALOG.filter(c => by[c.no]);
-  if (!DSEL || !by[DSEL]) DSEL = rank[0]?.c.no || null;
-  $("dTrain").innerHTML = opts.map(c => `<option value="${c.no}"${c.no===DSEL?" selected":""}>${esc(c.name)} · ${esc(c.from)} → ${esc(c.to)}</option>`).join("");
-  $("dTrain").onchange = e => { DSEL = e.target.value; renderDelays(); };
-  renderTrainDelay(DSEL ? by[DSEL].sort((a, b) => a.svc < b.svc ? -1 : 1) : []);
-}
-function renderTrainDelay(ts){
-  const c = BYNO[DSEL];
-  if (!c || !ts.length) { ["dKpi","dSpk"].forEach(id => $(id).innerHTML = ""); return; }
-  const fin = ts.map(t => t.fin).filter(x => x != null), on = fin.length ? fin.filter(x => x <= 5).length / fin.length : null;
-  const k = (l, v, d) => `<div class="card kpi"><div class="k">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
-  $("dKpi").innerHTML = k("Zamanında varış", on == null ? "–" : "%" + Math.round(on * 100), `${fin.length} seferde ölçüldü`)
-    + k("Ortanca rötar", sgn(qtl(fin, .5)), "son istasyon") + k("1 saati aşan", fin.length ? `${fin.filter(x => x >= 60).length} / ${fin.length}` : "–", "sefer")
-    + k("En kötü", fin.length ? sgn(Math.max(...fin)) : "–", "son istasyon");
-  const last = ts.slice(-40), mx = Math.max(30, ...last.map(t => t.fin ?? 0));
-  $("dSpk").innerHTML = last.map(t => t.fin == null ? `<i style="height:4px;background:var(--line)" title="${t.svc}: varış ölçülmedi"></i>`
-    : `<i style="height:${Math.max(4, t.fin / mx * 70)}px;background:${dcol(t.fin)}" title="${t.svc}: ${sgn(t.fin)}"></i>`).join("");
+  $("dRank").querySelectorAll("th.so").forEach(h => h.onclick = () => { const k = h.dataset.k;
+    DSORT = DSORT.k === k ? { k, dir: -DSORT.dir } : { k, dir: k === "on" ? -1 : 1 }; renderDelays(); });
 }
 $("dApprox").onchange = renderDelays;
 
