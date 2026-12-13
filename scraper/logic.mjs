@@ -6,7 +6,7 @@ export const TRAINS = JSON.parse(readFileSync(new URL("../trains.json", import.m
 export const toMin = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
 
 // Her tren için kalkıştan itibaren dakika (gece yarısı aşılarak) ve gün kayması
-for (const T of TRAINS) {
+function buildModel(T) {
   T.DEP = toMin(T.stops[0].d);
   let prev = T.DEP;
   T.st = T.stops.map(s => {
@@ -16,6 +16,18 @@ for (const T of TRAINS) {
   });
   T.TOTAL = T.st[T.st.length - 1].arr;
   T.LAST = T.st.length - 1;
+}
+for (const T of TRAINS) { T.orig = T.stops.map(s => ({ a: s.a, d: s.d })); buildModel(T); }
+
+// Tarife düzeltmesi (13 Aralık 2026): TCDD istasyon listesindeki saat trains.json'dakinden birkaç dakika farklıysa
+// TCDD'nin saati güncel tarife sayılır; durağın varış ve kalkışı dm dakika kaydırılır (dm = 0: özgün tarife).
+const hhmm = m => { m = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+export function setShift(T, i, dm) {
+  const o = T.orig[i], s = T.stops[i];
+  if (!o) return;
+  s.a = o.a ? hhmm(toMin(o.a) + dm) : o.a; s.d = o.d ? hhmm(toMin(o.d) + dm) : o.d;
+  if (dm) s.dm = dm; else delete s.dm;
+  buildModel(T);
 }
 
 export function istanbulNow(date = new Date()) {
