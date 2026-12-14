@@ -1,7 +1,9 @@
 // Tarife düzeltmeleri. GET (herkese açık): { tt: { trenNo: { durakSırası: dakikaKayması } } }
 // POST (yalnızca veri toplayıcı, x-push-secret): { tn, idx, dm, st, seen, was } — dm = 0 özgün tarifeye dönüş.
 // Her değişiklik olay kaydına ("tarife") yazılır.
+// 14 Aralık 2026: kapatıldı — farklar rötardı. POST artık kabul edilmez; DELETE (yönetici) tabloyu boşaltır.
 import { db, same } from "../../lib/db.js";
+import { requireAdmin } from "../../lib/auth.js";
 
 export async function onRequestGet({ env }) {
   const D = await db(env);
@@ -10,7 +12,9 @@ export async function onRequestGet({ env }) {
   return Response.json({ tt }, { headers: { "cache-control": "public, max-age=300", "access-control-allow-origin": "*" } });
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost() { return new Response("Tarife düzeltmesi kapalı", { status: 410 }); }
+
+async function oldPost({ request, env }) {
   const secret = env.PUSH_SECRET;
   if (!secret || !same(request.headers.get("x-push-secret") || "", secret)) return new Response("Forbidden", { status: 403 });
   let b; try { b = await request.json(); } catch { return new Response("Bad JSON", { status: 400 }); }
@@ -30,4 +34,12 @@ export async function onRequestPost({ request, env }) {
     D.prepare("INSERT INTO events (ts, kind, title, detail) VALUES (?, 'tarife', ?, ?)").bind(now, title, detail),
   ]);
   return Response.json({ changed: true });
+}
+
+export async function onRequestDelete({ request, env }) {
+  const deny = await requireAdmin(request, env); if (deny) return deny;
+  const D = await db(env);
+  const n = (await D.prepare("SELECT COUNT(*) AS n FROM tt").first())?.n || 0;
+  await D.prepare("DELETE FROM tt").run();
+  return Response.json({ deleted: n });
 }
