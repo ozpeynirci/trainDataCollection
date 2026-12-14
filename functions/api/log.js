@@ -24,3 +24,13 @@ export async function onRequestPost({ request, env }) {
   if (stmts.length) await D.batch(stmts);
   return Response.json({ added: stmts.length });
 }
+
+// Kayıt silme (yalnızca yönetici): ?kind=tarife&from=<ms>&to=<ms> — belirtilen türdeki ve aralıktaki kayıtlar
+export async function onRequestDelete({ request, env }) {
+  const deny = await requireAdmin(request, env); if (deny) return deny;
+  const q = new URL(request.url).searchParams, kind = q.get("kind"), from = Number(q.get("from")), to = Number(q.get("to"));
+  if (!kind || !Number.isFinite(from) || !Number.isFinite(to) || to <= from) return new Response("kind, from, to gerekli", { status: 400 });
+  const D = await db(env);
+  const r = await D.prepare("DELETE FROM events WHERE kind = ? AND ts >= ? AND ts <= ?").bind(kind, from, to).run();
+  return Response.json({ deleted: r.meta?.changes ?? null });
+}
