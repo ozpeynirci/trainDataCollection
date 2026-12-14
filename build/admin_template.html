@@ -63,8 +63,9 @@
   .row .track{grid-column:1 / -1;height:6px;background:var(--grid);border-radius:3px;overflow:hidden}
   .row .track i{display:block;height:100%;background:var(--bar);border-radius:3px}
   .empty{color:var(--mute);font-size:13.5px;padding:6px 0}
-  .lg{display:grid;grid-template-columns:120px 64px 1fr;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--grid);font-size:13.5px}
-  .lg .when{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap} .lg .det{grid-column:3;color:var(--mute);font-size:12.5px;white-space:pre-wrap}
+  .lg{display:grid;grid-template-columns:120px 64px 1fr auto;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--grid);font-size:13.5px}
+  .lg .when{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap} .lgdel{font:inherit;font-size:12px;padding:1px 8px;border:1px solid transparent;border-radius:999px;background:none;color:var(--mute);cursor:pointer;align-self:start} .lgdel:hover{border-color:var(--line);color:var(--ink)} .lgdel.sure{background:var(--bad,#c0392b);color:#fff;border-color:transparent}
+  .lg .det{grid-column:3;color:var(--mute);font-size:12.5px;white-space:pre-wrap}
   .kd{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--grid);color:var(--ink);text-align:center}
   .kd.kod{background:#dbeafe;color:#1e40af} .kd.tarife{background:#fef3c7;color:#92400e} .kd.tren{background:#dcfce7;color:#166534}
   .lgf{font:inherit;font-size:12px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:inherit;cursor:pointer} .lgf.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
@@ -538,9 +539,17 @@ function renderLog(){
   $("lgF").querySelectorAll("button").forEach(b => b.onclick = () => { LGK = b.dataset.k; renderLog(); });
   const rows = LG.filter(x => LGK === "all" || x[1] === LGK);
   const when = ts => new Date(ts).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  $("lgList").innerHTML = rows.length ? rows.map(([ts, k, t, d]) => `<div class="lg"><span class="when">${when(ts)}</span><span><span class="kd ${esc(k)}">${LGN[k]||esc(k)}</span></span><span class="ti">${esc(t)}</span>${d?`<span class="det">${esc(d)}</span>`:""}</div>`).join("")
+  $("lgList").innerHTML = rows.length ? rows.map(([ts, k, t, d]) => `<div class="lg"><span class="when">${when(ts)}</span><span><span class="kd ${esc(k)}">${LGN[k]||esc(k)}</span></span><span class="ti">${esc(t)}</span><button class="lgdel" data-ts="${ts}" data-k="${esc(k)}" title="Bu kaydı sil">Sil</button>${d?`<span class="det">${esc(d)}</span>`:""}</div>`).join("")
     : '<div class="empty">Henüz kayıt yok.</div>';
 }
+// silme: ilk tıklamada "Emin misin?" olur, 4 sn içinde ikinci tıklama siler
+$("lgList").addEventListener("click", async e => {
+  const b = e.target.closest(".lgdel"); if (!b) return;
+  if (!b.classList.contains("sure")) { b.classList.add("sure"); b.textContent = "Emin misin?"; setTimeout(() => { if (b.isConnected) { b.classList.remove("sure"); b.textContent = "Sil"; } }, 4000); return; }
+  const ts = Number(b.dataset.ts); b.disabled = true;
+  const r = await fetch(`/api/log?kind=${encodeURIComponent(b.dataset.k)}&from=${ts}&to=${ts + 1}`, { method: "DELETE", headers: authH() }).catch(() => null);
+  if (r && r.ok) loadLog(); else { b.disabled = false; b.textContent = "Silinemedi"; }
+});
 $("lgAdd").onclick = async () => {
   const title = $("lgTitle").value.trim(); if (!title) return;
   const r = await fetch("/api/log", { method: "POST", headers: { ...authH(), "content-type": "application/json" },
