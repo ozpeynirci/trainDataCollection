@@ -12,7 +12,7 @@
 import { planEvents, LEAD_MIN, MID_GAP, nextOpen, stationChecks, BAD_STATIONS } from "./events.mjs";
 import { chromium } from "playwright-core";
 import { existsSync as fileExists } from "node:fs";
-import { TRAINS, setShift, activeServices, queryableRange, estimateIndex, findBoundary, classify, schedAt, istanbulNow, toMin, delayFrom, blindDay } from "./logic.mjs";
+import { TRAINS, activeServices, queryableRange, estimateIndex, findBoundary, classify, schedAt, istanbulNow, toMin, delayFrom, blindDay } from "./logic.mjs";
 
 const PAGE = process.env.TCDD_URL || "https://ebilet.tcddtasimacilik.gov.tr/trenim-nerede";
 const SITE = (process.env.SITE_URL || "").replace(/\/$/, "");
@@ -34,24 +34,6 @@ async function previousStatus() {
     if (r.ok) { const j = await r.json(); if (j && j.trains) return j.trains; }
   } catch {}
   return {};
-}
-
-// ---- tarife düzeltmeleri (13 Aralık 2026) ----
-// TCDD istasyon listesindeki saat tarifemizden en çok 20 dk farklıysa güncel tarife o sayılır (TCDD saatleri değiştirebiliyor:
-// 13 Aralık, 81341 İzmit 20:35 → 20:39, Gebze 21:07 → 21:09 …). Kayma siteye yazılır, sonraki turlar ve site de kullanır.
-async function loadTT() {
-  if (!SITE) return;
-  try { const r = await fetch(SITE + "/api/tt", { headers: { "cache-control": "no-cache" } }); if (!r.ok) return;
-    const { tt } = await r.json(); let n = 0;
-    for (const T of TRAINS) for (const [i, dm] of Object.entries(tt?.[T.no] || {})) if (T.orig[+i]) { setShift(T, +i, dm); n++; }
-    if (n) log(`tarife düzeltmesi: ${n} durak`);
-  } catch {}
-}
-async function noteTT(T, i, dm, was, seen) {
-  log(`  [tarife] ${T.no} ${T.stops[i].tcdd}: ${was} → ${seen} (özgün tarifeye göre ${dm > 0 ? "+" : ""}${dm} dk)`);
-  if (DRY || !SITE || !SECRET) return;
-  try { await fetch(SITE + "/api/tt", { method: "POST", headers: { "content-type": "application/json", "x-push-secret": SECRET },
-    body: JSON.stringify({ tn: T.no, name: T.name, idx: i, dm, st: T.stops[i].name || T.stops[i].tcdd, seen, was }) }); } catch {}
 }
 
 // ---- TCDD sayfası ----
@@ -200,13 +182,15 @@ function makeQuery(browser, T) {
     // TCDD'nin "Kalkış/Varış Saati" sütunu bazen varışı bazen kalkışı gösteriyor: ikisinden biri tutuyorsa satır doğru
     const okTimes = [schedAt(T, i), T.stops[i].a, T.stops[i].d, T.stops[i].alt].filter(Boolean);
     if (!okTimes.includes(rowTime)) {
-      // tarife değişmiş olabilir: satır saati durağın varış ya da kalkışına en çok 20 dk yakınsa TCDD'nin saatini esas al
+      // 14 Aralık 2026: TCDD saat sütununa tarifeyi değil, rötarı bildiğinde tahmini/gerçekleşen saati yazıyor
+      // (durum sütunundaki saatle aynı, ya da GİTTİ/GELDİ). Bu tarife değişikliği değil, rötar bilgisidir; satır geçerli.
+      // 13 Aralık'taki "tarife tazeleme" bunu yanlışlıkla tarife sanıp rötarı tarifeye gömüyordu, kaldırıldı.
       const wrap = d => (d > 720 ? d - 1440 : d < -720 ? d + 1440 : d);
-      const cands = [T.stops[i].a, T.stops[i].d].filter(Boolean).map(t => wrap(toMin(rowTime) - toMin(t)));
-      const d = cands.sort((x, y) => Math.abs(x) - Math.abs(y))[0];
-      if (!/^\d{2}:\d{2}$/.test(rowTime) || d == null || Math.abs(d) > 20) { log(`    ${T.no}@${T.stops[i].tcdd}: tutarsız satır ${rowTime}`); return { kind: "unknown" }; }
-      const was = schedAt(T, i), dm = (T.stops[i].dm || 0) + d;
-      setShift(T, i, dm); noteTT(T, i, dm, was, schedAt(T, i));
+      const cell = String(row[4]).toLocaleUpperCase("tr-TR");
+      const cellTime = (cell.match(/\d{1,2}:\d{2}/) || [""])[0].padStart(5, "0");
+      const d = /^\d{2}:\d{2}$/.test(rowTime) ? wrap(toMin(rowTime) - toMin(schedAt(T, i))) : null;
+      const ok = d != null && d >= -30 && d <= 720 && (cellTime === rowTime || /G[İI]TT[İI]|GELD[İI]|VARDI/.test(cell));
+      if (!ok) { log(`    ${T.no}@${T.stops[i].tcdd}: tutarsız satır ${rowTime}`); return { kind: "unknown" }; }
     }
     let c = classify(row[4]);
     // Hat sonu dönüşü (Gonçalı, Gümüşgün): satır durağa öbür geçişi gösteriyorsa saati bizim geçişe kaydır.
@@ -377,7 +361,6 @@ async function check(browser, { T, service, elapsed, delay }) {
 // =====================================================================================================
 async function runEvents(browser) {
   const ES = new Map();                       // "trenNo|sefer" -> durum
-  await loadTT();
   for (const [k, v] of Object.entries(await previousStatus())) ES.set(k, { saved: v });   // sitedeki son durumlar (önceki turdan)
   let refreshedAt = 0, services = [];
   const pushExp = async (x, extra) => {
