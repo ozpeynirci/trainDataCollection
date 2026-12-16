@@ -40,7 +40,8 @@
   .chips button.on{background:var(--bar);color:#fff}
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
   /* Özet panosu (16 Aralık 2026) */
-  .dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;margin-bottom:10px} .c8{grid-column:span 8} .c4{grid-column:span 4} .dcol{display:flex;flex-direction:column;gap:10px}
+  .dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;margin-bottom:10px} .c8{grid-column:span 8} .c4{grid-column:span 4} .c3{grid-column:span 3}
+  @media (max-width:1100px){ .c3{grid-column:span 6} } .dcol{display:flex;flex-direction:column;gap:10px}
   .banner{display:flex;align-items:center;gap:14px;padding:14px 18px;margin-bottom:10px} .banner b{font-size:17px}
   .olights{margin-left:auto;display:flex;gap:18px;font-size:13px;color:var(--mute)} .olights span{display:inline-flex;align-items:center;gap:6px}
   .adot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none} .adot.ok{background:var(--ok)} .adot.warn{background:var(--warn)} .adot.bad{background:var(--err)}
@@ -57,7 +58,7 @@
   .wb{height:7px;background:var(--grid);border-radius:4px;overflow:hidden} .wb i{display:block;height:100%;background:var(--bar);border-radius:4px} .wv{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
   .ev{display:grid;grid-template-columns:52px 44px 1fr;gap:8px;font-size:13px;padding:6px 0;border-top:1px solid var(--grid);align-items:center} .ev:first-child{border-top:0} .ev .t{font-variant-numeric:tabular-nums;color:var(--mute)}
   .sech{font-size:16px;margin:18px 0 10px} .sech small{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}
-  @media (max-width:760px){ .dash{grid-template-columns:minmax(0,1fr)} .c8,.c4{grid-column:auto} .olights{display:none} .hm{display:none} .sm{display:block} .otab td{white-space:normal} .otab td,.otab th{padding-left:4px;padding-right:4px} .kpis.k5 .dk:last-child{grid-column:span 2}
+  @media (max-width:760px){ .dash{grid-template-columns:minmax(0,1fr)} .c8,.c4,.c3{grid-column:auto} .olights{display:none} .hm{display:none} .sm{display:block} .otab td{white-space:normal} .otab td,.otab th{padding-left:4px;padding-right:4px} .kpis.k5 .dk:last-child{grid-column:span 2}
     .kpis.k5{grid-template-columns:repeat(2,minmax(0,1fr))} .dk .kv svg{width:64px;height:24px} .kpi{min-width:0} #range[style*="hidden"]{display:none} } .kpis.k5{grid-template-columns:repeat(5,1fr)}
   .kpi{padding:14px 16px}
   .kpi .k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
@@ -230,7 +231,7 @@
       <div class="card banner"><span class="light" id="oLight"></span><div><b id="oTitle">Yükleniyor…</b><div class="sub" id="oSub"></div></div>
         <div class="olights" id="oLights"></div></div>
       <div class="kpis k5">
-        <div class="card kpi dk"><div class="k">Bugün ziyaret</div><div class="kv"><div class="v" id="oVis">–</div><span id="oVisS"></span></div><div class="d" id="oVisD"></div></div>
+        <div class="card kpi dk"><div class="k">Ziyaret · son 24 sa</div><div class="kv"><div class="v" id="oVis">–</div><span id="oVisS"></span></div><div class="d" id="oVisD"></div></div>
         <div class="card kpi dk"><div class="k">Yoldaki sefer</div><div class="kv"><div class="v" id="oRun">–</div></div><div class="d" id="oRunD"></div></div>
         <div class="card kpi dk"><div class="k">Canlı gösterim</div><div class="kv"><div class="v" id="oLive">–</div><span id="oLiveS"></span></div><div class="d" id="oLiveD"></div></div>
         <div class="card kpi dk"><div class="k">TCDD başarı · 24 sa</div><div class="kv"><div class="v" id="oOk">–</div><span id="oOkS"></span></div><div class="d" id="oOkD"></div></div>
@@ -241,10 +242,11 @@
         <div class="c4 dcol">
           <div class="card panel"><h3>Dikkat <small id="oAlN"></small></h3><div id="oAl"></div></div>
           <div class="card panel"><h3>TCDD sorguları <small>son 24 saat</small><a class="more" data-go="health">Toplayıcı ›</a></h3><div id="oQ"></div></div>
+          <div class="card panel"><h3>Son olaylar<a class="more" data-go="log">Kayıt ›</a></h3><div id="oEv"></div></div>
         </div>
         <div class="card panel c4"><h3>En geç varan hatlar <small>7 gün · ortanca</small><a class="more" data-go="delay">Rötar ›</a></h3><div id="oWorst"></div></div>
         <div class="card panel c4"><h3>En çok bakılan <small>7 gün</small><a class="more" data-go="stats">Ziyaretçi ›</a></h3><div id="oTop"></div></div>
-        <div class="card panel c4"><h3>Son olaylar<a class="more" data-go="log">Kayıt ›</a></h3><div id="oEv"></div></div>
+        <div class="card panel c4"><h3>En çok aranan <small>7 gün · ilk 10</small><a class="more" data-go="stats">Ziyaretçi ›</a></h3><div id="oSrch"></div></div>
       </div>
     </div>
 
@@ -652,7 +654,7 @@ function runningNow(S, now){
 }
 async function loadDash(){
   const now = Date.now(), J = async (u, au) => { try { const r = await fetch(u, { headers: au ? authH() : {}, cache: "no-store" }); if (r.status === 401) { logout("Oturumun süresi doldu, yeniden giriş yapın."); return null; } return r.ok ? r.json() : null; } catch (_) { return null; } };
-  const [H, St, V, D, E] = await Promise.all([J("/api/health?hours=24", 1), J("/api/status"), J("/api/stats?days=7", 1), J("/api/delays?days=30", 1), J("/api/log?days=3650", 1)]);
+  const [H, St, V, D, E] = await Promise.all([J("/api/health?hours=24", 1), J("/api/status"), J("/api/stats?days=8", 1), J("/api/delays?days=30", 1), J("/api/log?days=3650", 1)]);
   if (!TOK) return;
   const S = St?.trains || {}, run = runningNow(S, now), nLive = run.filter(x => x.on).length;
   // uyarılar
@@ -678,10 +680,13 @@ async function loadDash(){
   $("oSub").textContent = `Son TCDD sorgusu ${H?.lastOk ? hhmm(H.lastOk) : "–"} · siteye son veri ${H?.lastPush ? hhmm(H.lastPush) : "–"}${run.length - nLive ? ` · ${run.length - nLive} trende veri eski` : ""}`;
   $("oLights").innerHTML = [["Veri akışı", flow], ["Site", site], [nWarn ? `${nWarn} uyarı` : "Uyarı yok", nWarn ? "warn" : "ok"]].map(([l, c]) => `<span><i class="adot ${c}"></i>${l}</span>`).join("");
   // kutular
-  const ds = V?.days || [], today = ds.at(-1);
-  $("oVis").textContent = today ? nf.format(today.visits || 0) : "–";
-  $("oVisD").innerHTML = today ? `${nf.format(today.uniques || 0)} tekil · 7 gün: <b>${nf.format(ds.reduce((a, d) => a + (d.visits || 0), 0))}</b>` : "";
-  $("oVisS").innerHTML = sparkSvg(ds.map(d => d.visits || 0), { lo: 0 });
+  // son 24 saat: bugünün saatleri + dünün kalan saatleri (gün bitmeden "bugün" düşük görünüyordu); karşılaştırma: son 7 tam günün ortalaması
+  const ds8 = V?.days || [], ds = ds8.slice(-7), today = ds8.at(-1), yest = ds8.at(-2), hNow = Math.floor(istNow(now).min / 60);
+  const h24 = [...(yest?.hours || Array(24).fill(0)).slice(hNow + 1), ...(today?.hours || Array(24).fill(0)).slice(0, hNow + 1)];
+  const full = ds8.slice(0, -1).slice(-7), avg = full.length ? full.reduce((a, d) => a + (d.visits || 0), 0) / full.length : null;
+  $("oVis").textContent = today ? nf.format(h24.reduce((a, b) => a + b, 0)) : "–";
+  $("oVisD").innerHTML = avg != null ? `günlük ort. <b>${nf.format(Math.round(avg))}</b> (son ${full.length} gün)` : "";
+  $("oVisS").innerHTML = sparkSvg(h24, { lo: 0 });
   $("oRun").textContent = run.length; $("oRunD").textContent = `${nLive} canlı · ${run.length - nLive} tahmini`;
   const LS = H?.liveShare || [], lsv = LS.map(([, l, e]) => l + e ? l / (l + e) * 100 : null).filter(v => v != null);
   $("oLive").textContent = run.length ? `%${Math.round(nLive / run.length * 100)}` : "–";
@@ -702,6 +707,9 @@ async function loadDash(){
   // en çok bakılan
   const tops = topN(sumObj(ds, "trains"), 5), tmax = tops[0]?.[1] || 1;
   $("oTop").innerHTML = tops.length ? tops.map(([sl, n]) => `<div class="wr"><span class="wn">${esc(trainLabel(sl))}</span><span class="wb"><i style="width:${n / tmax * 100}%"></i></span><span class="wv">${nf.format(n)}</span></div>`).join("") : `<div class="empty">Henüz veri yok.</div>`;
+  // en çok aranan (7 gün, ilk 10)
+  const srch = topN(sumObj(ds, "searches"), 10), smax = srch[0]?.[1] || 1;
+  $("oSrch").innerHTML = srch.length ? srch.map(([q, n]) => `<div class="wr"><span class="wn" title="${esc(q)}">${esc(q)}${BYNO[q] ? ` <span class="mut">· ${esc(BYNO[q].name)}</span>` : ""}</span><span class="wb"><i style="width:${n / smax * 100}%"></i></span><span class="wv">${nf.format(n)}</span></div>`).join("") : `<div class="empty">Henüz arama yok.</div>`;
   // son olaylar
   const evs = (E?.rows || []).slice(0, 5), when = ts => { const a = istNow(ts).ymd, b = istNow(now).ymd; return a === b ? hhmm(ts) : new Date(ts).toLocaleDateString("tr-TR", { day: "numeric", month: "short", timeZone: "Europe/Istanbul" }); };
   $("oEv").innerHTML = evs.length ? evs.map(([ts, k, t]) => `<div class="ev"><span class="t">${when(ts)}</span><span class="kd ${esc(k)}">${LGN[k] || esc(k)}</span><span>${esc(t)}</span></div>`).join("") : `<div class="empty">Kayıt yok.</div>`;
