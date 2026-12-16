@@ -650,17 +650,23 @@ $("dApprox").onchange = renderDelays;
 const istNow = now => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now)).map(x => [x.type, x.value]));
   return { ymd: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute }; };
 const addDay = (d, k) => new Date(Date.parse(d + "T12:00:00Z") + k * 86400000).toISOString().slice(0, 10);
-function sparkSvg(vals, { lo, hi, color = "var(--bar)", w = 110, h = 30, proj = null } = {}){
+// küçük eğri: sağda ölçek (üst = hi, alt = lo) ve iki silik kılavuz çizgi; fmt etiket biçimi
+function sparkSvg(vals, { lo, hi, color = "var(--bar)", w = 110, h = 34, proj = null, fmt = v => nf.format(Math.round(v)) } = {}){
   const v = vals.filter(x => x != null); if (v.length < 2) return "";
   lo ??= Math.min(...v); hi ??= Math.max(...v, proj ?? -Infinity);
-  const pts = vals.map((x, i) => x == null ? null : [2 + i * (w - 8) / (vals.length - 1), h - 4 - (x - lo) / ((hi - lo) || 1) * (h - 8)]);
+  const G = 28, T = 5, B = 5, Y = x => T + (1 - (x - lo) / ((hi - lo) || 1)) * (h - T - B);
+  const pts = vals.map((x, i) => x == null ? null : [2 + i * (w - 8) / (vals.length - 1), Y(x)]);
   let d = "", pen = false; for (const q of pts) { if (!q) { pen = false; continue; } d += `${pen ? "L" : "M"}${q[0].toFixed(1)},${q[1].toFixed(1)}`; pen = true; }
   const last = [...pts].reverse().find(Boolean);
   // tahmin: son noktadan (bugün) tahmini değere kesik çizgi ve içi boş nokta
-  const py = proj != null && pts.at(-1) ? h - 4 - (proj - lo) / ((hi - lo) || 1) * (h - 8) : null;
+  const py = proj != null && pts.at(-1) ? Y(proj) : null;
   const pj = py != null ? `<line x1="${last[0]}" y1="${last[1]}" x2="${last[0]}" y2="${py}" stroke="${color}" stroke-width="1.5" stroke-dasharray="2 2"/><line x1="${pts.at(-2)?.[0] ?? last[0]}" y1="${pts.at(-2)?.[1] ?? last[1]}" x2="${last[0]}" y2="${py}" stroke="${color}" stroke-width="1.5" stroke-dasharray="3 3" opacity=".7"/><circle cx="${last[0]}" cy="${py}" r="3" fill="var(--card)" stroke="${color}" stroke-width="1.5"/>` : "";
-  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>${pj}<circle cx="${last[0]}" cy="${last[1]}" r="2.6" fill="${color}"/></svg>`;
+  const grid = `<line x1="0" x2="${w}" y1="${Y(hi)}" y2="${Y(hi)}" stroke="var(--line)" stroke-dasharray="2 3"/><line x1="0" x2="${w}" y1="${Y(lo)}" y2="${Y(lo)}" stroke="var(--line)"/>`
+    + `<text x="${w + 4}" y="${Y(hi) + 3.5}" font-size="9.5" fill="var(--mute)">${fmt(hi)}</text><text x="${w + 4}" y="${Y(lo) + 3.5}" font-size="9.5" fill="var(--mute)">${fmt(lo)}</text>`;
+  return `<svg viewBox="0 0 ${w + G} ${h}" width="${w + G}" height="${h}" aria-hidden="true">${grid}<path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>${pj}<circle cx="${last[0]}" cy="${last[1]}" r="2.6" fill="${color}"/></svg>`;
 }
+const niceUp = x => { if (x <= 0) return 1; const p = 10 ** Math.floor(Math.log10(x)), m = x / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
+const pctF = v => "%" + Math.round(v);
 // gün sonu ziyaret tahmini: son 7 tam günde bu saate kadar gelenlerin günün toplamına oranı → bugün şimdiye kadar / oran
 // (gün başında oran %5'in altındaysa tahmin verilmez: çok oynak). days8: son 8 gün, sonuncusu bugün.
 function visitForecast(days8, now){
@@ -724,16 +730,16 @@ async function loadDash(){
   const { fc, shareNow } = visitForecast(ds8, now), soFar = today?.visits || 0;
   $("oVis").textContent = today ? nf.format(soFar) : "–";
   $("oVisD").innerHTML = (fc != null ? `<span title="Son ${full.length} günde bu saate kadar günlük ziyaretin %${Math.round(shareNow * 100)}'i gelmiş">gün sonu ~<b>${nf.format(fc)}</b></span> · ` : "") + (avg != null ? `ort. ${nf.format(Math.round(avg))}/gün` : "");
-  $("oVisS").innerHTML = sparkSvg(ds.map(d => d.visits || 0), { lo: 0, proj: fc });
+  $("oVisS").innerHTML = sparkSvg(ds.map(d => d.visits || 0), { lo: 0, hi: niceUp(Math.max(...ds.map(d => d.visits || 0), fc || 0)), proj: fc });
   $("oRun").textContent = run.length; $("oRunD").textContent = `${nLive} canlı · ${run.length - nLive} tahmini`;
   const LS = H?.liveShare || [], lsv = LS.map(([, l, e]) => l + e ? l / (l + e) * 100 : null).filter(v => v != null);
   $("oLive").textContent = run.length ? `%${Math.round(nLive / run.length * 100)}` : "–";
   $("oLiveD").textContent = lsv.length ? `son 24 sa ortalama %${Math.round(lsv.reduce((a, b) => a + b, 0) / lsv.length)}` : "grafik yeni dolmaya başladı";
-  $("oLiveS").innerHTML = sparkSvg(LS.map(([, l, e]) => l + e ? l / (l + e) * 100 : null), { lo: 0, hi: 100 });
+  $("oLiveS").innerHTML = sparkSvg(LS.map(([, l, e]) => l + e ? l / (l + e) * 100 : null), { lo: 0, hi: 100, fmt: pctF });
   const tot = (H?.ok || 0) + (H?.fail || 0);
   $("oOk").textContent = tot ? `%${Math.round(H.ok / tot * 100)}` : "–";
   $("oOkD").textContent = tot ? `${nf.format(tot)} sorgu · ort. ${H.avgMs != null ? (H.avgMs / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " sn" : "–"}` : "";
-  $("oOkS").innerHTML = sparkSvg((H?.hours || []).map(h => h.ok + h.fail ? h.ok / (h.ok + h.fail) * 100 : null), { lo: 50, hi: 100, color: "var(--ok)" });
+  $("oOkS").innerHTML = sparkSvg((H?.hours || []).map(h => h.ok + h.fail ? h.ok / (h.ok + h.fail) * 100 : null), { lo: 50, hi: 100, color: "var(--ok)", fmt: pctF });
   // rötar: son 7 gün, son istasyona varış
   const since = addDay(istNow(now).ymd, -7), rows = (D?.rows || []).filter(r => r[1] >= since && BYNO[r[0]]);
   const fin = rows.map(r => r[5]);
@@ -746,9 +752,13 @@ async function loadDash(){
   const srch = topN(sumObj(ds, "searches"), 5), smax = srch[0]?.[1] || 1;
   $("oSrch").innerHTML = srch.length ? srch.map(([q, n]) => `<div class="wr"><span class="wn" title="${esc(q)}">${esc(q)}${BYNO[q] ? ` <span class="mut">· ${esc(BYNO[q].name)}</span>` : ""}</span><span class="wb"><i style="width:${n / smax * 100}%"></i></span><span class="wv">${nf.format(n)}</span></div>`).join("") : `<div class="empty">Henüz arama yok.</div>`;
   // TCDD sorguları (küçük)
-  const hs = H?.hours || [], qmax = Math.max(1, ...hs.map(h => h.ok + h.fail)), bw = 288 / Math.max(1, hs.length);
-  $("oQ").innerHTML = hs.length ? `<svg viewBox="0 0 288 44" width="100%" height="60" role="img" aria-label="Son 24 saat TCDD sorguları">${hs.map((h, i) => { const ho = h.ok / qmax * 40, hf = h.fail / qmax * 40;
-      return `<rect x="${i * bw + 1}" y="${42 - ho}" width="${bw - 3}" height="${Math.max(ho, 1)}" rx="2" fill="var(--ok)"><title>${hhmm(h.t)}: ${h.ok} başarılı · ${h.fail} hatalı</title></rect>${h.fail ? `<rect x="${i * bw + 1}" y="${42 - ho - hf - 1}" width="${bw - 3}" height="${hf}" rx="2" fill="var(--err)"/>` : ""}`; }).join("")}</svg><div class="sub">saat başına · ${nf.format(tot)} sorgu · ${nf.format(H?.fail || 0)} hatalı</div>` : `<div class="empty">Veri yok.</div>`;
+  const hs = H?.hours || [], qtop = niceUp(Math.max(1, ...hs.map(h => h.ok + h.fail))), L0 = 26, bw = (288 - L0) / Math.max(1, hs.length), yq = v => 44 - v / qtop * 40;
+  $("oQ").innerHTML = hs.length ? `<svg viewBox="0 0 288 48" width="100%" height="66" role="img" aria-label="Son 24 saat TCDD sorguları">`
+      + `<line x1="${L0}" x2="288" y1="${yq(qtop)}" y2="${yq(qtop)}" stroke="var(--line)" stroke-dasharray="2 3"/><line x1="${L0}" x2="288" y1="${yq(0)}" y2="${yq(0)}" stroke="var(--line)"/>`
+      + `<text x="${L0 - 4}" y="${yq(qtop) + 3}" text-anchor="end" font-size="8.5" fill="var(--mute)">${nf.format(qtop)}</text><text x="${L0 - 4}" y="${yq(0) + 3}" text-anchor="end" font-size="8.5" fill="var(--mute)">0</text>`
+      + hs.map((h, i) => { const ho = h.ok / qtop * 40, hf = h.fail / qtop * 40, x = L0 + i * bw + 1;
+      return `<rect x="${x}" y="${yq(h.ok)}" width="${bw - 3}" height="${Math.max(ho, 1)}" rx="2" fill="var(--ok)"><title>${hhmm(h.t)}: ${h.ok} başarılı · ${h.fail} hatalı</title></rect>${h.fail ? `<rect x="${x}" y="${yq(h.ok + h.fail) - 1}" width="${bw - 3}" height="${hf}" rx="2" fill="var(--err)"/>` : ""}`; }).join("")
+      + `</svg><div class="sub">saat başına · ${nf.format(tot)} sorgu · ${nf.format(H?.fail || 0)} hatalı</div>` : `<div class="empty">Veri yok.</div>`;
   // yoldaki seferler tablosu
   const dchip = d => d == null ? '<span class="mut">–</span>' : d < 5 ? '<span class="ch ok">zamanında</span>' : `<span class="ch ${d >= 15 ? "bd" : "wa"}">+${dShortA(d)}</span>`;
   $("oRunT").innerHTML = run.length ? `<table class="otab"><tr><th>Tren</th><th class="hm">Konum</th><th class="hm" style="text-align:right">İlerleme</th><th>Rötar</th><th>Durum</th><th style="text-align:right">Veri</th></tr>${[...run].sort((a, b) => a.c.name.localeCompare(b.c.name, "tr") || a.c.no - b.c.no).map(x => {
