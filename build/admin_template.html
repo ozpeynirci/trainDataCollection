@@ -46,6 +46,9 @@
    .c8{grid-column:span 8} .c6{grid-column:span 6} .c4{grid-column:span 4} .c3{grid-column:span 3}
   @media (max-width:1100px){ .c3{grid-column:span 6} } .dcol{display:flex;flex-direction:column;gap:10px}
   .banner{display:flex;align-items:center;gap:14px;padding:14px 18px;margin-bottom:10px} .banner b{font-size:17px}
+  .obtn{font:inherit;font-size:13px;color:var(--bar);background:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .obtn i{width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-3px;transition:transform .15s} .obtn[aria-expanded=true] i{transform:rotate(-135deg);margin-top:3px}
+  .alpanel{padding:6px 18px;margin:-4px 0 10px} .alpanel .al:first-child{border-top:0}
   .olights{margin-left:auto;display:flex;gap:18px;font-size:13px;color:var(--mute)} .olights span{display:inline-flex;align-items:center;gap:6px}
   .adot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none} .adot.ok{background:var(--ok)} .adot.warn{background:var(--warn)} .adot.bad{background:var(--err)}
   .dk .kv{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px} .dk .kv svg{flex:none}
@@ -232,7 +235,8 @@
 
     <div id="dashTab">
       <div class="card banner"><span class="light" id="oLight"></span><div><b id="oTitle">Yükleniyor…</b><div class="sub" id="oSub"></div></div>
-        <div class="olights" id="oLights"></div></div>
+        <div class="olights" id="oLights"></div><button type="button" class="obtn" id="oAlBtn" aria-expanded="false" hidden>Uyarılar <i></i></button></div>
+      <div class="card alpanel" id="oAlP" hidden><div id="oAl"></div></div>
       <div class="kpis k5">
         <div class="card kpi dk"><div class="k">Bugün ziyaret</div><div class="kv"><div class="v" id="oVis">–</div><span id="oVisS"></span></div><div class="d" id="oVisD"></div></div>
         <div class="card kpi dk"><div class="k">Yoldaki sefer</div><div class="kv"><div class="v" id="oRun">–</div></div><div class="d" id="oRunD"></div></div>
@@ -688,7 +692,9 @@ async function loadDash(){
   const nWarn = al.length;
   if (!blocked) al.push(["ok", "Makine engeli", "yok" + ((H?.machines || [])[0]?.label ? ` · son tur ${(H.machines[0]).label}` : "")]);
   if (!loops.length) al.push(["ok", "Döngü koruması", "son kayıtlarda tetiklenmedi"]);
-  // 16 Aralık 2026: Dikkat kutusu kaldırıldı; uyarı sayısı üstteki durum satırında, ayrıntısı Toplayıcı sekmesinde
+  // uyarılar: durum satırının altında açılır liste (varsayılan kapalı; açık/kapalı tercih hatırlanır)
+  $("oAl").innerHTML = al.map(([c, a, b]) => `<div class="al"><span class="adot ${c}"></span><div><b>${esc(a)}</b> <span class="mut">· ${esc(b)}</span></div></div>`).join("");
+  $("oAlBtn").hidden = false; $("oAlBtn").firstChild.textContent = nWarn ? `${nWarn} uyarı ` : "Kontroller ";
   // genel durum
   const flow = okAge <= 15 ? "ok" : okAge <= 60 ? "warn" : "bad", site = pushAge <= 15 ? "ok" : pushAge <= 60 ? "warn" : "bad";
   const worst = [flow, site].includes("bad") ? "bad" : (flow === "warn" || site === "warn" || nWarn) ? "warn" : "ok";
@@ -696,7 +702,7 @@ async function loadDash(){
   $("oTitle").textContent = worst === "ok" ? "Her şey yolunda" : flow === "bad" ? "Veri gelmiyor" : site === "bad" ? "Siteye veri gitmiyor" : nWarn ? `${nWarn} uyarı var` : "Veri gecikiyor";
   $("oSub").textContent = `Son TCDD sorgusu ${H?.lastOk ? hhmm(H.lastOk) : "–"} · siteye son veri ${H?.lastPush ? hhmm(H.lastPush) : "–"}${run.length - nLive ? ` · ${run.length - nLive} trende veri eski` : ""}`;
   $("oTitle").title = al.filter(x => x[0] !== "ok").map(([, a, b]) => `${a}: ${b}`).join("\n");   // uyarıların listesi: başlığın üzerine gelince
-  $("oLights").innerHTML = [["Veri akışı", flow], ["Site", site], [nWarn ? `${nWarn} uyarı` : "Uyarı yok", nWarn ? "warn" : "ok"]].map(([l, c]) => `<span><i class="adot ${c}"></i>${l}</span>`).join("");
+  $("oLights").innerHTML = [["Veri akışı", flow], ["Site", site]].map(([l, c]) => `<span><i class="adot ${c}"></i>${l}</span>`).join("");
   // kutular
   // son 24 saat: bugünün saatleri + dünün kalan saatleri (gün bitmeden "bugün" düşük görünüyordu); karşılaştırma: son 7 tam günün ortalaması
   const ds8 = V?.days || [], ds = ds8.slice(-7), today = ds8.at(-1), yest = ds8.at(-2), hNow = Math.floor(istNow(now).min / 60);
@@ -743,6 +749,8 @@ async function loadDash(){
 let oTimer;
 const dur = m => { m = Math.round(m); return m < 60 ? `${m} dk` : `${Math.floor(m / 60)} sa${m % 60 ? " " + (m % 60) + " dk" : ""}`; };
 const dShortA = d => d < 60 ? `${Math.round(d)} dk` : `${Math.floor(d / 60)} sa ${Math.round(d % 60)} dk`;
+$("oAlBtn").onclick = () => { const open = $("oAlP").hidden; $("oAlP").hidden = !open; $("oAlBtn").setAttribute("aria-expanded", open); try { localStorage.setItem("pr_alopen", open ? "1" : "0"); } catch (_) {} };
+try { if (localStorage.getItem("pr_alopen") === "1") { $("oAlP").hidden = false; $("oAlBtn").setAttribute("aria-expanded", true); } } catch (_) {}
 document.querySelectorAll("#dashTab [data-go]").forEach(a => a.onclick = () => document.querySelector(`#tabs button[data-t="${a.dataset.go}"]`).click());
 
 // ---- Kayıt: olay kaydı ----
