@@ -57,7 +57,7 @@
   .wr{display:grid;grid-template-columns:minmax(0,1fr) 80px 66px;gap:10px;align-items:center;font-size:13.5px;padding:4px 0} .wn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .wb{height:7px;background:var(--grid);border-radius:4px;overflow:hidden} .wb i{display:block;height:100%;background:var(--bar);border-radius:4px} .wv{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
   .ev{display:grid;grid-template-columns:52px 44px 1fr;gap:8px;font-size:13px;padding:6px 0;border-top:1px solid var(--grid);align-items:center} .ev:first-child{border-top:0} .ev .t{font-variant-numeric:tabular-nums;color:var(--mute)}
-  .sech{font-size:16px;margin:18px 0 10px} .sech small{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}
+  .fc{font-size:15px;font-weight:500;color:var(--mute)} .sech{font-size:16px;margin:18px 0 10px} .sech small{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}
   @media (max-width:760px){ .dash{grid-template-columns:minmax(0,1fr)} .c8,.c6,.c4,.c3{grid-column:auto} .olights{display:none} .hm{display:none} .sm{display:block} .otab td{white-space:normal} .otab td,.otab th{padding-left:4px;padding-right:4px} .kpis.k5 .dk:last-child{grid-column:span 2}
     .kpis.k5{grid-template-columns:repeat(2,minmax(0,1fr))} .dk .kv svg{width:64px;height:24px} .kpi{min-width:0} #range[style*="hidden"]{display:none} } .kpis.k5{grid-template-columns:repeat(5,1fr)}
   .kpi{padding:14px 16px}
@@ -240,14 +240,13 @@
       <div class="dash">
         <div class="card panel c8"><h3>Şu an yolda <small>canlı veri yaşıyla</small><a class="more" href="/" target="_blank" rel="noopener">Ana sayfada aç ›</a></h3><div id="oRunT"></div></div>
         <div class="c4 dcol">
+          <div class="card panel"><h3>En çok bakılan <small>7 gün</small><a class="more" data-go="stats">Ziyaretçi ›</a></h3><div id="oTop"></div></div>
+          <div class="card panel"><h3>En çok aranan <small>7 gün · ilk 5</small><a class="more" data-go="stats">Ziyaretçi ›</a></h3><div id="oSrch"></div></div>
           <div class="card panel"><h3>TCDD sorguları <small>son 24 saat</small><a class="more" data-go="health">Toplayıcı ›</a></h3><div id="oQ"></div></div>
-          <div class="card panel"><h3>Canlı gösterim <small>son 24 saat</small><a class="more" data-go="health">Toplayıcı ›</a></h3><div id="oLc"></div></div>
         </div>
-        <div class="card panel c6"><h3>Dikkat <small id="oAlN"></small></h3><div id="oAl"></div></div>
-        <div class="card panel c6"><h3>Son olaylar<a class="more" data-go="log">Kayıt ›</a></h3><div id="oEv"></div></div>
+        <div class="card panel c4"><h3>Dikkat <small id="oAlN"></small></h3><div id="oAl"></div></div>
+        <div class="card panel c4"><h3>Son olaylar<a class="more" data-go="log">Kayıt ›</a></h3><div id="oEv"></div></div>
         <div class="card panel c4"><h3>En geç varan hatlar <small>7 gün · ortanca</small><a class="more" data-go="delay">Rötar ›</a></h3><div id="oWorst"></div></div>
-        <div class="card panel c4"><h3>En çok bakılan <small>7 gün</small><a class="more" data-go="stats">Ziyaretçi ›</a></h3><div id="oTop"></div></div>
-        <div class="card panel c4"><h3>En çok aranan <small>7 gün · ilk 5</small><a class="more" data-go="stats">Ziyaretçi ›</a></h3><div id="oSrch"></div></div>
       </div>
     </div>
 
@@ -630,13 +629,16 @@ $("dApprox").onchange = renderDelays;
 const istNow = now => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now)).map(x => [x.type, x.value]));
   return { ymd: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute }; };
 const addDay = (d, k) => new Date(Date.parse(d + "T12:00:00Z") + k * 86400000).toISOString().slice(0, 10);
-function sparkSvg(vals, { lo, hi, color = "var(--bar)", w = 110, h = 30 } = {}){
+function sparkSvg(vals, { lo, hi, color = "var(--bar)", w = 110, h = 30, proj = null } = {}){
   const v = vals.filter(x => x != null); if (v.length < 2) return "";
-  lo ??= Math.min(...v); hi ??= Math.max(...v);
-  const pts = vals.map((x, i) => x == null ? null : [2 + i * (w - 4) / (vals.length - 1), h - 3 - (x - lo) / ((hi - lo) || 1) * (h - 6)]);
+  lo ??= Math.min(...v); hi ??= Math.max(...v, proj ?? -Infinity);
+  const pts = vals.map((x, i) => x == null ? null : [2 + i * (w - 8) / (vals.length - 1), h - 4 - (x - lo) / ((hi - lo) || 1) * (h - 8)]);
   let d = "", pen = false; for (const q of pts) { if (!q) { pen = false; continue; } d += `${pen ? "L" : "M"}${q[0].toFixed(1)},${q[1].toFixed(1)}`; pen = true; }
   const last = [...pts].reverse().find(Boolean);
-  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="2.6" fill="${color}"/></svg>`;
+  // tahmin: son noktadan (bugün) tahmini değere kesik çizgi ve içi boş nokta
+  const py = proj != null && pts.at(-1) ? h - 4 - (proj - lo) / ((hi - lo) || 1) * (h - 8) : null;
+  const pj = py != null ? `<line x1="${last[0]}" y1="${last[1]}" x2="${last[0]}" y2="${py}" stroke="${color}" stroke-width="1.5" stroke-dasharray="2 2"/><line x1="${pts.at(-2)?.[0] ?? last[0]}" y1="${pts.at(-2)?.[1] ?? last[1]}" x2="${last[0]}" y2="${py}" stroke="${color}" stroke-width="1.5" stroke-dasharray="3 3" opacity=".7"/><circle cx="${last[0]}" cy="${py}" r="3" fill="var(--card)" stroke="${color}" stroke-width="1.5"/>` : "";
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>${pj}<circle cx="${last[0]}" cy="${last[1]}" r="2.6" fill="${color}"/></svg>`;
 }
 // yoldaki seferler: sitedeki kuralın sadeleştirilmişi (kalkış + rötar ile tarife süresi içinde, varmamış/kapanmamış)
 function runningNow(S, now){
@@ -686,9 +688,14 @@ async function loadDash(){
   const h24 = [...(yest?.hours || Array(24).fill(0)).slice(hNow + 1), ...(today?.hours || Array(24).fill(0)).slice(0, hNow + 1)];
   const full = ds8.slice(0, -1).slice(-7), avg = full.length ? full.reduce((a, d) => a + (d.visits || 0), 0) / full.length : null;
   // bugün (gün sürüyor, eğrinin son noktası düşük olabilir) · eğri: son 7 gün günlük · alt: son 7 tam günün ortalaması
-  $("oVis").textContent = today ? nf.format(today.visits || 0) : "–";
-  $("oVisD").innerHTML = avg != null ? `günlük ort. <b>${nf.format(Math.round(avg))}</b> (son ${full.length} gün)` : "";
-  $("oVisS").innerHTML = sparkSvg(ds.map(d => d.visits || 0), { lo: 0 });
+  // gün sonu tahmini: son 7 tam günde bu saate kadar gelenlerin günün toplamına oranı → bugün şimdiye kadar / oran
+  const mNow = istNow(now).min, hh = Math.floor(mNow / 60), fr = (mNow % 60) / 60;
+  const upTo = d => (d.hours || []).slice(0, hh).reduce((a, b) => a + b, 0) + ((d.hours || [])[hh] || 0) * fr;
+  const shareNow = full.length ? full.reduce((a, d) => a + upTo(d), 0) / Math.max(1, full.reduce((a, d) => a + (d.visits || 0), 0)) : 0;
+  const soFar = today?.visits || 0, fc = shareNow >= 0.05 ? Math.round(soFar / shareNow) : null;
+  $("oVis").textContent = today ? nf.format(soFar) : "–";
+  $("oVisD").innerHTML = (fc != null ? `<span title="Son ${full.length} günde bu saate kadar günlük ziyaretin %${Math.round(shareNow * 100)}'i gelmiş">gün sonu ~<b>${nf.format(fc)}</b></span> · ` : "") + (avg != null ? `ort. ${nf.format(Math.round(avg))}/gün` : "");
+  $("oVisS").innerHTML = sparkSvg(ds.map(d => d.visits || 0), { lo: 0, proj: fc });
   $("oRun").textContent = run.length; $("oRunD").textContent = `${nLive} canlı · ${run.length - nLive} tahmini`;
   const LS = H?.liveShare || [], lsv = LS.map(([, l, e]) => l + e ? l / (l + e) * 100 : null).filter(v => v != null);
   $("oLive").textContent = run.length ? `%${Math.round(nLive / run.length * 100)}` : "–";
@@ -719,12 +726,6 @@ async function loadDash(){
   const hs = H?.hours || [], qmax = Math.max(1, ...hs.map(h => h.ok + h.fail)), bw = 288 / Math.max(1, hs.length);
   $("oQ").innerHTML = hs.length ? `<svg viewBox="0 0 288 44" width="100%" height="60" role="img" aria-label="Son 24 saat TCDD sorguları">${hs.map((h, i) => { const ho = h.ok / qmax * 40, hf = h.fail / qmax * 40;
       return `<rect x="${i * bw + 1}" y="${42 - ho}" width="${bw - 3}" height="${Math.max(ho, 1)}" rx="2" fill="var(--ok)"><title>${hhmm(h.t)}: ${h.ok} başarılı · ${h.fail} hatalı</title></rect>${h.fail ? `<rect x="${i * bw + 1}" y="${42 - ho - hf - 1}" width="${bw - 3}" height="${hf}" rx="2" fill="var(--err)"/>` : ""}`; }).join("")}</svg><div class="sub">saat başına · ${nf.format(tot)} sorgu · ${nf.format(H?.fail || 0)} hatalı</div>` : `<div class="empty">Veri yok.</div>`;
-  // canlı gösterim oranı (küçük, son 24 saat)
-  const lsP = LS.filter(([, l, e]) => l + e);
-  $("oLc").innerHTML = lsP.length > 1 ? (() => { const t0 = now - 86400000, x = t => 2 + (t - t0) / 86400000 * 284, y = v => 42 - v / 100 * 40;
-      let d = "", pen = false, pt = null; for (const [t, l, e] of LS) { if (!(l + e) || (pt && t - pt > 40 * 60000)) pen = false; if (l + e) { d += `${pen ? "L" : "M"}${x(t).toFixed(1)},${y(l / (l + e) * 100).toFixed(1)}`; pen = true; } pt = t; }
-      return `<svg viewBox="0 0 288 44" width="100%" height="60" role="img" aria-label="Son 24 saat canlı gösterim oranı"><line x1="2" x2="286" y1="${y(50)}" y2="${y(50)}" stroke="var(--grid)" stroke-dasharray="3 3"/><path d="${d}" fill="none" stroke="var(--bar)" stroke-width="2" stroke-linejoin="round"/></svg><div class="sub">yolda görünen seferlerde Canlı payı · kesik çizgi %50</div>`; })()
-    : `<div class="empty">Henüz yeterli örnek yok; 10 dakikada bir ekleniyor.</div>`;
   // yoldaki seferler tablosu
   const dchip = d => d == null ? '<span class="mut">–</span>' : d < 5 ? '<span class="ch ok">zamanında</span>' : `<span class="ch ${d >= 15 ? "bd" : "wa"}">+${dShortA(d)}</span>`;
   $("oRunT").innerHTML = run.length ? `<table class="otab"><tr><th>Tren</th><th class="hm">Konum</th><th class="hm" style="text-align:right">İlerleme</th><th>Rötar</th><th>Durum</th><th style="text-align:right">Veri</th></tr>${[...run].sort((a, b) => a.c.name.localeCompare(b.c.name, "tr") || a.c.no - b.c.no).map(x => {
