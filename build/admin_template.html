@@ -43,7 +43,7 @@
   .dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;margin-bottom:10px;align-items:stretch}
   /* hizalama: aynı satırdaki kutular aynı boyda; uzun listeler kutunun içinde kayar, kutu büyümez */
   .dash > .card{display:flex;flex-direction:column;min-height:0} .dcol > .card:last-child{flex:1}
-  #oAl,#oEv,#oWorst{max-height:232px;overflow:auto;overscroll-behavior:contain} .c8{grid-column:span 8} .c6{grid-column:span 6} .c4{grid-column:span 4} .c3{grid-column:span 3}
+   .c8{grid-column:span 8} .c6{grid-column:span 6} .c4{grid-column:span 4} .c3{grid-column:span 3}
   @media (max-width:1100px){ .c3{grid-column:span 6} } .dcol{display:flex;flex-direction:column;gap:10px}
   .banner{display:flex;align-items:center;gap:14px;padding:14px 18px;margin-bottom:10px} .banner b{font-size:17px}
   .olights{margin-left:auto;display:flex;gap:18px;font-size:13px;color:var(--mute)} .olights span{display:inline-flex;align-items:center;gap:6px}
@@ -247,9 +247,6 @@
           <div class="card panel"><h3>En çok aranan <small>7 gün · ilk 5</small><a class="more" data-go="stats">Ziyaretçi ›</a></h3><div id="oSrch"></div></div>
           <div class="card panel"><h3>TCDD sorguları <small>son 24 saat</small><a class="more" data-go="health">Toplayıcı ›</a></h3><div id="oQ"></div></div>
         </div>
-        <div class="card panel c4"><h3>Dikkat <small id="oAlN"></small></h3><div id="oAl"></div></div>
-        <div class="card panel c4"><h3>Son olaylar<a class="more" data-go="log">Kayıt ›</a></h3><div id="oEv"></div></div>
-        <div class="card panel c4"><h3>En geç varan hatlar <small>7 gün · ortanca</small><a class="more" data-go="delay">Rötar ›</a></h3><div id="oWorst"></div></div>
       </div>
     </div>
 
@@ -675,7 +672,7 @@ function runningNow(S, now){
 }
 async function loadDash(){
   const now = Date.now(), J = async (u, au) => { try { const r = await fetch(u, { headers: au ? authH() : {}, cache: "no-store" }); if (r.status === 401) { logout("Oturumun süresi doldu, yeniden giriş yapın."); return null; } return r.ok ? r.json() : null; } catch (_) { return null; } };
-  const [H, St, V, D, E] = await Promise.all([J("/api/health?hours=24", 1), J("/api/status"), J("/api/stats?days=8", 1), J("/api/delays?days=30", 1), J("/api/log?days=3650", 1)]);
+  const [H, St, V, D] = await Promise.all([J("/api/health?hours=24", 1), J("/api/status"), J("/api/stats?days=8", 1), J("/api/delays?days=30", 1)]);
   if (!TOK) return;
   const S = St?.trains || {}, run = runningNow(S, now), nLive = run.filter(x => x.on).length;
   // uyarılar
@@ -691,14 +688,14 @@ async function loadDash(){
   const nWarn = al.length;
   if (!blocked) al.push(["ok", "Makine engeli", "yok" + ((H?.machines || [])[0]?.label ? ` · son tur ${(H.machines[0]).label}` : "")]);
   if (!loops.length) al.push(["ok", "Döngü koruması", "son kayıtlarda tetiklenmedi"]);
-  $("oAlN").textContent = nWarn ? `${nWarn} uyarı` : "uyarı yok";
-  $("oAl").innerHTML = al.slice(0, 6).map(([c, a, b]) => `<div class="al"><span class="adot ${c}"></span><div><b>${esc(a)}</b> <span class="mut">· ${esc(b)}</span></div></div>`).join("");
+  // 16 Aralık 2026: Dikkat kutusu kaldırıldı; uyarı sayısı üstteki durum satırında, ayrıntısı Toplayıcı sekmesinde
   // genel durum
   const flow = okAge <= 15 ? "ok" : okAge <= 60 ? "warn" : "bad", site = pushAge <= 15 ? "ok" : pushAge <= 60 ? "warn" : "bad";
   const worst = [flow, site].includes("bad") ? "bad" : (flow === "warn" || site === "warn" || nWarn) ? "warn" : "ok";
   $("oLight").className = "light " + worst;
   $("oTitle").textContent = worst === "ok" ? "Her şey yolunda" : flow === "bad" ? "Veri gelmiyor" : site === "bad" ? "Siteye veri gitmiyor" : nWarn ? `${nWarn} uyarı var` : "Veri gecikiyor";
   $("oSub").textContent = `Son TCDD sorgusu ${H?.lastOk ? hhmm(H.lastOk) : "–"} · siteye son veri ${H?.lastPush ? hhmm(H.lastPush) : "–"}${run.length - nLive ? ` · ${run.length - nLive} trende veri eski` : ""}`;
+  $("oTitle").title = al.filter(x => x[0] !== "ok").map(([, a, b]) => `${a}: ${b}`).join("\n");   // uyarıların listesi: başlığın üzerine gelince
   $("oLights").innerHTML = [["Veri akışı", flow], ["Site", site], [nWarn ? `${nWarn} uyarı` : "Uyarı yok", nWarn ? "warn" : "ok"]].map(([l, c]) => `<span><i class="adot ${c}"></i>${l}</span>`).join("");
   // kutular
   // son 24 saat: bugünün saatleri + dünün kalan saatleri (gün bitmeden "bugün" düşük görünüyordu); karşılaştırma: son 7 tam günün ortalaması
@@ -724,18 +721,12 @@ async function loadDash(){
   const fin = rows.map(r => r[5]);
   $("oDly").textContent = fin.length ? sgn(qtl(fin, .5)) : "–";
   $("oDlyD").textContent = fin.length ? `son 7 gün · ${fin.length} sefer · %${Math.round(fin.filter(x => x <= 5).length / fin.length * 100)} zamanında` : "son 7 günde varış yok";
-  const byT = {}; for (const r of rows) (byT[r[0]] ||= []).push(r[5]);
-  const wst = Object.entries(byT).map(([tn, a]) => [tn, qtl(a, .5), a.length]).sort((a, b) => b[1] - a[1]).slice(0, 5), wmax = Math.max(60, ...wst.map(w => w[1]));
-  $("oWorst").innerHTML = wst.length ? wst.map(([tn, m, n]) => { const c = BYNO[tn]; return `<div class="wr" title="${n} sefer"><span class="wn">${esc(c.name)} · ${esc(c.from)} → ${esc(c.to)}</span><span class="wb"><i style="width:${Math.max(2, m / wmax * 100)}%;background:${dcol(m)}"></i></span><span class="wv">${sgn(m)}</span></div>`; }).join("") : `<div class="empty">Henüz veri yok.</div>`;
   // en çok bakılan
   const tops = topN(sumObj(ds, "trains"), 5), tmax = tops[0]?.[1] || 1;
   $("oTop").innerHTML = tops.length ? tops.map(([sl, n]) => `<div class="wr"><span class="wn">${esc(trainLabel(sl))}</span><span class="wb"><i style="width:${n / tmax * 100}%"></i></span><span class="wv">${nf.format(n)}</span></div>`).join("") : `<div class="empty">Henüz veri yok.</div>`;
   // en çok aranan (7 gün, ilk 5)
   const srch = topN(sumObj(ds, "searches"), 5), smax = srch[0]?.[1] || 1;
   $("oSrch").innerHTML = srch.length ? srch.map(([q, n]) => `<div class="wr"><span class="wn" title="${esc(q)}">${esc(q)}${BYNO[q] ? ` <span class="mut">· ${esc(BYNO[q].name)}</span>` : ""}</span><span class="wb"><i style="width:${n / smax * 100}%"></i></span><span class="wv">${nf.format(n)}</span></div>`).join("") : `<div class="empty">Henüz arama yok.</div>`;
-  // son olaylar
-  const evs = (E?.rows || []).slice(0, 7), when = ts => { const a = istNow(ts).ymd, b = istNow(now).ymd; return a === b ? hhmm(ts) : new Date(ts).toLocaleDateString("tr-TR", { day: "numeric", month: "short", timeZone: "Europe/Istanbul" }); };
-  $("oEv").innerHTML = evs.length ? evs.map(([ts, k, t]) => `<div class="ev"><span class="t">${when(ts)}</span><span class="kd ${esc(k)}">${LGN[k] || esc(k)}</span><span>${esc(t)}</span></div>`).join("") : `<div class="empty">Kayıt yok.</div>`;
   // TCDD sorguları (küçük)
   const hs = H?.hours || [], qmax = Math.max(1, ...hs.map(h => h.ok + h.fail)), bw = 288 / Math.max(1, hs.length);
   $("oQ").innerHTML = hs.length ? `<svg viewBox="0 0 288 44" width="100%" height="60" role="img" aria-label="Son 24 saat TCDD sorguları">${hs.map((h, i) => { const ho = h.ok / qmax * 40, hf = h.fail / qmax * 40;
