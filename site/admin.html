@@ -40,7 +40,10 @@
   .chips button.on{background:var(--bar);color:#fff}
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
   /* Özet panosu (16 Aralık 2026) */
-  .dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;margin-bottom:10px;align-items:start} .c8{grid-column:span 8} .c6{grid-column:span 6} .c4{grid-column:span 4} .c3{grid-column:span 3}
+  .dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;margin-bottom:10px;align-items:stretch}
+  /* hizalama: aynı satırdaki kutular aynı boyda; uzun listeler kutunun içinde kayar, kutu büyümez */
+  .dash > .card{display:flex;flex-direction:column;min-height:0} .dcol > .card:last-child{flex:1}
+  #oAl,#oEv,#oWorst{max-height:232px;overflow:auto;overscroll-behavior:contain} .c8{grid-column:span 8} .c6{grid-column:span 6} .c4{grid-column:span 4} .c3{grid-column:span 3}
   @media (max-width:1100px){ .c3{grid-column:span 6} } .dcol{display:flex;flex-direction:column;gap:10px}
   .banner{display:flex;align-items:center;gap:14px;padding:14px 18px;margin-bottom:10px} .banner b{font-size:17px}
   .olights{margin-left:auto;display:flex;gap:18px;font-size:13px;color:var(--mute)} .olights span{display:inline-flex;align-items:center;gap:6px}
@@ -360,6 +363,9 @@ function bars(el, labels, values, opts = {}){
 }
 function niceStep(max){ const raw = max/4, p = Math.pow(10, Math.floor(Math.log10(raw||1))); const m = raw/p; return Math.max(1, (m<=1?1:m<=2?2:m<=5?5:10)*p); }
 
+let FC8 = null, FC8at = 0;
+async function visitFc8(){ if (FC8 && Date.now() - FC8at < 60000) return FC8;
+  try { const r = await fetch("/api/stats?days=8", { headers: authH(), cache: "no-store" }); if (!r.ok) return null; FC8 = (await r.json()).days; FC8at = Date.now(); return FC8; } catch (_) { return null; } }
 function render(){
   const ds = DATA.days, sum = f => ds.reduce((s,d)=>s+(d[f]||0),0);
   const trains = sumObj(ds,"trains"), searches = sumObj(ds,"searches");
@@ -370,6 +376,8 @@ function render(){
   $("kTrains").textContent = nf.format(nTrain);
   $("kSearch").textContent = nf.format(nSearch);
   $("kVisitsD").textContent = DAYS>1 ? `günde ort. ${nf.format(Math.round(visits/ds.length))}` : "bugün";
+  if (DAYS === 1) visitFc8().then(v => { if (DAYS !== 1 || !v) return; const { fc, shareNow } = visitForecast(v, Date.now());
+    if (fc != null) { $("kVisitsD").textContent = `bugün · gün sonu tahmini ~${nf.format(fc)}`; $("kVisitsD").title = `Son 7 günde bu saate kadar günlük ziyaretin %${Math.round(shareNow * 100)}'i gelmiş`; } });
   $("kTrainsD").textContent = visits ? `ziyaret başına ${(nTrain/visits).toLocaleString("tr-TR",{maximumFractionDigits:1})}` : "";
   $("kSearchD").textContent = Object.keys(searches).length ? `${nf.format(Object.keys(searches).length)} farklı terim` : "";
 
@@ -640,6 +648,16 @@ function sparkSvg(vals, { lo, hi, color = "var(--bar)", w = 110, h = 30, proj = 
   const pj = py != null ? `<line x1="${last[0]}" y1="${last[1]}" x2="${last[0]}" y2="${py}" stroke="${color}" stroke-width="1.5" stroke-dasharray="2 2"/><line x1="${pts.at(-2)?.[0] ?? last[0]}" y1="${pts.at(-2)?.[1] ?? last[1]}" x2="${last[0]}" y2="${py}" stroke="${color}" stroke-width="1.5" stroke-dasharray="3 3" opacity=".7"/><circle cx="${last[0]}" cy="${py}" r="3" fill="var(--card)" stroke="${color}" stroke-width="1.5"/>` : "";
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>${pj}<circle cx="${last[0]}" cy="${last[1]}" r="2.6" fill="${color}"/></svg>`;
 }
+// gün sonu ziyaret tahmini: son 7 tam günde bu saate kadar gelenlerin günün toplamına oranı → bugün şimdiye kadar / oran
+// (gün başında oran %5'in altındaysa tahmin verilmez: çok oynak). days8: son 8 gün, sonuncusu bugün.
+function visitForecast(days8, now){
+  const today = days8.at(-1), full = days8.slice(0, -1).slice(-7);
+  const mNow = istNow(now).min, hh = Math.floor(mNow / 60), fr = (mNow % 60) / 60;
+  const upTo = d => (d.hours || []).slice(0, hh).reduce((a, b) => a + b, 0) + ((d.hours || [])[hh] || 0) * fr;
+  const tot = full.reduce((a, d) => a + (d.visits || 0), 0);
+  const shareNow = full.length && tot ? full.reduce((a, d) => a + upTo(d), 0) / tot : 0;
+  return { shareNow, fc: today && shareNow >= 0.05 ? Math.round((today.visits || 0) / shareNow) : null };
+}
 // yoldaki seferler: sitedeki kuralın sadeleştirilmişi (kalkış + rötar ile tarife süresi içinde, varmamış/kapanmamış)
 function runningNow(S, now){
   const { ymd, min } = istNow(now), out = [];
@@ -688,11 +706,7 @@ async function loadDash(){
   const h24 = [...(yest?.hours || Array(24).fill(0)).slice(hNow + 1), ...(today?.hours || Array(24).fill(0)).slice(0, hNow + 1)];
   const full = ds8.slice(0, -1).slice(-7), avg = full.length ? full.reduce((a, d) => a + (d.visits || 0), 0) / full.length : null;
   // bugün (gün sürüyor, eğrinin son noktası düşük olabilir) · eğri: son 7 gün günlük · alt: son 7 tam günün ortalaması
-  // gün sonu tahmini: son 7 tam günde bu saate kadar gelenlerin günün toplamına oranı → bugün şimdiye kadar / oran
-  const mNow = istNow(now).min, hh = Math.floor(mNow / 60), fr = (mNow % 60) / 60;
-  const upTo = d => (d.hours || []).slice(0, hh).reduce((a, b) => a + b, 0) + ((d.hours || [])[hh] || 0) * fr;
-  const shareNow = full.length ? full.reduce((a, d) => a + upTo(d), 0) / Math.max(1, full.reduce((a, d) => a + (d.visits || 0), 0)) : 0;
-  const soFar = today?.visits || 0, fc = shareNow >= 0.05 ? Math.round(soFar / shareNow) : null;
+  const { fc, shareNow } = visitForecast(ds8, now), soFar = today?.visits || 0;
   $("oVis").textContent = today ? nf.format(soFar) : "–";
   $("oVisD").innerHTML = (fc != null ? `<span title="Son ${full.length} günde bu saate kadar günlük ziyaretin %${Math.round(shareNow * 100)}'i gelmiş">gün sonu ~<b>${nf.format(fc)}</b></span> · ` : "") + (avg != null ? `ort. ${nf.format(Math.round(avg))}/gün` : "");
   $("oVisS").innerHTML = sparkSvg(ds.map(d => d.visits || 0), { lo: 0, proj: fc });
