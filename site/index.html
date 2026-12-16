@@ -42,7 +42,8 @@
   .tnav button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:15px;line-height:1}
   .tnav button:disabled{opacity:.3;cursor:default}
   .tnav span{font-size:12.5px;color:var(--mute);min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
-  #liveSlot .live{margin-top:6px;display:inline-flex;max-width:100%;box-sizing:border-box;white-space:normal;line-height:1.3}   /* durum kutusunu genişletmesin */
+  #liveSlot .live{margin-top:6px;display:inline-flex;max-width:100%;box-sizing:border-box;white-space:nowrap;line-height:1.3}   /* tek satır: durum kutusunun yüksekliği değişmesin */
+  #liveSlot .live .lt{overflow:hidden;text-overflow:ellipsis;min-width:0}
   .info{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--mute);font:600 14px/1 Georgia,serif;cursor:pointer;flex:none}
   h1{font-size:20px;margin:0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .route-sub{color:var(--mute);font-size:13.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -227,10 +228,19 @@
   .sdet .rgt{position:relative;height:14px;margin:-2px 0 6px;font-size:10.5px;color:var(--mute)}
   .sdet .rgt span{position:absolute;transform:translateX(-50%);white-space:nowrap}
   .pvw{position:fixed;left:10px;bottom:10px;z-index:50;font-size:11.5px;padding:3px 9px;border-radius:999px;background:#7c3aed;color:#fff;opacity:.9;pointer-events:none}
-  .dsum{grid-column:1 / -1;border-top:1px solid var(--line);padding-top:9px;margin-top:2px;font-size:13.5px;line-height:1.45}
+  /* 16 Aralık 2026: trenler arasında geçerken sayfa kaymasın — durum kutusundaki her satır tek satır, yükseklik sabit */
+  .dsum{grid-column:1 / -1;border-top:1px solid var(--line);padding-top:9px;margin-top:2px;font-size:13.5px;line-height:1.45;display:flex;align-items:center;gap:10px;min-height:20px}
+  .dsum .dtxt{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  .dsum.open .dtxt{white-space:normal}
+  .dsum .allbtn{flex:none} .allbtn:disabled{color:var(--mute);opacity:.5;cursor:default}
+  .status .v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .status .v small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .svp{display:inline-flex;gap:4px;margin-right:8px;vertical-align:1px}
+  .svp button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:0 8px;font:inherit;font-size:11.5px;line-height:17px;cursor:pointer;color:var(--ink)}
+  .svp button.on{background:var(--done);border-color:var(--done);color:#fff}
   .dsum .chip{margin-right:6px}
   .dsum b{font-weight:600}
-  .dchart{padding:8px 16px 2px;border-bottom:1px solid var(--line)}
+  .dchart{padding:10px 16px 8px}
   .dchart .k{margin-bottom:2px}
   .dchart svg{display:block;max-width:100%;height:auto;overflow:visible}
   .stop.passed .name,.stop.passed .t{color:var(--mute);opacity:.75}
@@ -298,14 +308,14 @@
 
   <!-- tren -->
   <div id="trainView" hidden>
-    <div class="svcs" id="svcs" hidden></div>
     <div class="card status" id="statusCard">
       <div><div class="k">Durum</div><div class="v" id="sState">–</div><div id="liveSlot"></div></div>
       <div><div class="k">Yolculuk</div><div class="v" id="sProg">–</div><div class="bar"><i id="pbar"></i></div></div>
       <div><div class="k">Konum</div><div class="v" id="sWhere">–</div></div>
       <div><div class="khead"><span class="k">Sonraki durak</span><button type="button" class="allbtn" id="allBtn" aria-expanded="false"><span class="dsk">Tüm duraklar</span><span class="mob">Tümü</span><i></i></button></div><div class="v" id="sNext">–</div></div>
-      <div class="dsum" id="sSum" hidden></div>
-      <div class="allpanel" id="allPanel" hidden><div class="dchart" id="dChart" hidden></div><div class="alllist" id="allList"></div></div>
+      <div class="dsum" id="sSumRow"><span class="dtxt" id="sSum"></span><button type="button" class="allbtn" id="chartBtn" aria-expanded="false" disabled><span class="dsk">Rötar gelişimi</span><span class="mob">Grafik</span><i></i></button></div>
+      <div class="allpanel" id="chartPanel" hidden><div class="dchart" id="dChart"></div></div>
+      <div class="allpanel" id="allPanel" hidden><div class="alllist" id="allList"></div></div>
     </div>
     <div class="mapslot" id="trainMapSlot"></div>
     <div class="card nextstops" id="nextStops" hidden></div>
@@ -406,12 +416,12 @@ async function fetchLive(){
   catch(e){ LIVE={}; }
   render();
 }
-// ---- rötar geçmişi (önizleme anahtarı varsa ya da herkese açıksa) ----
+// ---- rötar geçmişi (yalnızca herkese açıksa) ----
 let HIST=null, OPEN=null, LAST_S=null;
 async function fetchHist(){
-  let tok=null; try{ const t=JSON.parse(localStorage.getItem("peronda_preview")||"null"); if(t && t.exp>Date.now()) tok=t.token; }catch(_){}
-  try{ const r=await fetch("/api/history",{ headers: tok?{authorization:"Bearer "+tok}:{} }); if(!r.ok) return; HIST=await r.json(); }catch(_){ return; }
-  if(HIST && !HIST.public && !document.querySelector(".pvw")){ const b=document.createElement("div"); b.className="pvw"; b.textContent="Önizleme · rötar geçmişi"; document.body.appendChild(b); }
+  // 16 Aralık 2026: yönetici önizlemesi (mor "Önizleme" rozeti) kaldırıldı; geçmiş yalnızca herkese açıksa gösterilir
+  try{ const r=await fetch("/api/history"); if(!r.ok) return; HIST=await r.json(); }catch(_){ return; }
+  if(!HIST || !HIST.public){ HIST=null; return; }
   lastStopsKey=""; render();
 }
 const PREVIEW = () => HIST && !HIST.public;
@@ -424,8 +434,9 @@ function newestAge(){ const a=Object.values(LIVE).map(liveAge).filter(x=>x!=null
 const agoTxt = m => m<1 ? "az" : m<60 ? `${Math.max(0,Math.round(m))} dk` : m<1440 ? `${Math.round(m/60)} sa` : `${Math.round(m/1440)} gün`;
 function setPill(age){ const p=$("live"), t=$("liveText"); p.hidden=false;
   if(age==null){ p.className="live"; t.textContent="Tarifeye göre"; }
-  else if(age<=30){ p.className="live on"; t.textContent=`TCDD verisi · ${agoTxt(age)} önce`; }
-  else { p.className="live"; t.textContent=`Tarifeye göre · son veri ${agoTxt(age)} önce`; } }
+  else if(age<=30){ p.className="live on"; t.textContent = isMob() ? `TCDD · ${agoTxt(age)} önce` : `TCDD verisi · ${agoTxt(age)} önce`; p.title=`TCDD verisi · ${agoTxt(age)} önce`; return; }
+  else { p.className="live"; t.textContent = isMob() ? `Tarife · ${agoTxt(age)} önce` : `Tarifeye göre · veri ${agoTxt(age)} önce`; p.title=`Tarifeye göre · son veri ${agoTxt(age)} önce`; return; }
+  p.title = t.textContent; }
 function liveFor(T,service){ const L=LIVE[T.no+"|"+service]; if(!L || !L.updatedAt) return null; const age=(nowMs()-Date.parse(L.updatedAt))/60000; return age<100 ? {...L, age} : null; }
 
 // Bir sefer (kalkış günü) için durum
@@ -514,12 +525,10 @@ function renderList(){
     const meta = r ? `<span>${r.atStation? short(r.T.st[r.atIdx].name) : short(r.T.st[r.atIdx].name)+" → "+short(r.T.st[Math.min(r.nextIdx,r.T.st.length-1)].name)}</span><span>%${Math.round(r.pct*100)}${delayChip(r)}</span>`
                    : `<span>Kalkış ${T.stops[0].d} · varış ${T.stops[T.stops.length-1].a}</span><span>${daysText(T)}</span>`;
     const sel = popKey && popKey.startsWith(T.slug+"|");
-    // iki satırlı kart: konum ve yüzde güzergâhın sağında; rötar (canlı, ≥5 dk) üst satırda
-    const dl = r && r.live && r.rawDelay >= 5 ? `<span class="tdly" title="${dLong(r.rawDelay)} gecikmeli">+${dLong(r.rawDelay)}</span>` : "";
-    const pos = r ? `<span class="pos"><span class="ps">${r.atStation? short(r.T.st[r.atIdx].name) : short(r.T.st[r.atIdx].name)+" → "+short(r.T.st[Math.min(r.nextIdx,r.T.st.length-1)].name)}</span><span class="pc">· %${Math.round(r.pct*100)}</span></span>` : "";
-    return `<button class="titem${sel?" sel":""}" data-slug="${T.slug}"><div class="top"><span class="nm"><span class="ldot" style="background:${LINE_COLOR[T.line]}"></span>${T.name}<span class="tno">${words.some(w=>/^\d+$/.test(w) && T.no.includes(w)) ? (()=>{ const w=words.find(w=>/^\d+$/.test(w) && T.no.includes(w)), i=T.no.indexOf(w); return T.no.slice(0,i)+"<b>"+w+"</b>"+T.no.slice(i+w.length); })() : T.no}</span>${TUR==="all"?`<span class="ttag">${T.type==="yht"?"YHT":"Anahat"}</span>`:""}</span><span class="tr">${dl}${badge}</span></div>
-      <div class="rt"><span class="rr">${T.from} → ${T.to}</span>${pos}</div>${r?`<div class="mini"><i style="width:${r.pct*100}%"></i></div>`:""}
-      ${r?"":`<div class="meta">${meta}</div>`}${hit?`<div class="hit">${hit}</div>`:""}${histLine(T)}</button>`;
+    // 16 Aralık 2026: iki satırlı kart çok sıkışık bulundu, üç satıra (güzergâh / çubuk / konum · yüzde · rötar) geri dönüldü
+    return `<button class="titem${sel?" sel":""}" data-slug="${T.slug}"><div class="top"><span class="nm"><span class="ldot" style="background:${LINE_COLOR[T.line]}"></span>${T.name}<span class="tno">${words.some(w=>/^\d+$/.test(w) && T.no.includes(w)) ? (()=>{ const w=words.find(w=>/^\d+$/.test(w) && T.no.includes(w)), i=T.no.indexOf(w); return T.no.slice(0,i)+"<b>"+w+"</b>"+T.no.slice(i+w.length); })() : T.no}</span>${TUR==="all"?`<span class="ttag">${T.type==="yht"?"YHT":"Anahat"}</span>`:""}</span>${badge}</div>
+      <div class="rt">${T.from} → ${T.to}</div>${r?`<div class="mini"><i style="width:${r.pct*100}%"></i></div>`:""}
+      <div class="meta">${meta}</div>${hit?`<div class="hit">${hit}</div>`:""}${histLine(T)}</button>`;
   })()).join("") : `<div class="lgrp">${words.length?"":`Yolda <span>0</span>${seg}`}</div><div class="empty">${words.length?"Sonuç bulunamadı.":"Bu türde tren yok."}</div>`;
   $("tsegTop").innerHTML = seg; $("runTop").innerHTML = `Yolda<span>${nRun}</span>`;
   document.querySelectorAll(".tseg button").forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); TUR=b.dataset.tur; try{ localStorage.setItem("pr_tur",TUR); }catch(_){} render(); }; });
@@ -671,17 +680,25 @@ btnF.onclick=()=>{ setFollow(!follow); if(follow){ if(vb.w>closeW()*1.5) vb.w=cl
 if(window.ResizeObserver) new ResizeObserver(()=>{ if(svg.clientWidth===0) return; if(VIEW && follow) centerOn(trainXY.x,trainXY.y); else applyVB(); }).observe(svg);
 
 // ---------- tren sayfası ----------
-const allBtn=$("allBtn"), allPanel=$("allPanel"), allList=$("allList");
-allBtn.addEventListener("click",()=>{ const open=allPanel.hidden; allPanel.hidden=!open; allBtn.setAttribute("aria-expanded",open);
-  if(open){ const n=allList.querySelector(".next,.now"); if(n) allList.scrollTop=n.offsetTop-allList.clientHeight/3; } });
-document.addEventListener("click",e=>{ if(allPanel.hidden || PANEL_KEEP) return;
+const allBtn=$("allBtn"), allPanel=$("allPanel"), allList=$("allList"), chartBtn=$("chartBtn"), chartPanel=$("chartPanel");
+// iki ayrı açılır bölüm (16 Aralık 2026): "Rötar gelişimi" ve "Tüm duraklar"; biri açılınca öbürü kapanır
+function setPanel(which){
+  allPanel.hidden = which!=="all"; allBtn.setAttribute("aria-expanded", which==="all");
+  chartPanel.hidden = which!=="chart"; chartBtn.setAttribute("aria-expanded", which==="chart");
+  if(which==="all"){ const n=allList.querySelector(".next,.now"); if(n) allList.scrollTop=n.offsetTop-allList.clientHeight/3; }
+  if(which==="chart" && LAST_S){ lastStopsKey=""; renderStops(LAST_S); }   // grafik panel genişliğine göre çizilsin
+}
+allBtn.addEventListener("click",()=>setPanel(allPanel.hidden?"all":null));
+chartBtn.addEventListener("click",()=>setPanel(chartPanel.hidden?"chart":null));
+$("sSum").addEventListener("click",()=>$("sSumRow").classList.toggle("open"));
+document.addEventListener("click",e=>{ if((allPanel.hidden && chartPanel.hidden) || PANEL_KEEP) return;
   // tıklanan eleman bu arada yeniden çizilmiş olabilir (DOM'dan ayrılır); bu yüzden olay yolu kontrol edilir
-  if(!e.composedPath().some(n=>n===$("statusCard"))){ allPanel.hidden=true; allBtn.setAttribute("aria-expanded",false);} });
+  if(!e.composedPath().some(n=>n===$("statusCard"))) setPanel(null); });
 let PANEL_KEEP=false;
 // bir durağı listede aç: paneli göster, satırın ayrıntısını aç, satırı görünür yap
 function openStop(i){ const S=LAST_S; if(!S) return;
   if(HIST && OPEN && OPEN.slug===S.T.slug){ OPEN.i=i; try{ localStorage.setItem("pr_open_"+S.T.slug,i); }catch(_){} }
-  allPanel.hidden=false; allBtn.setAttribute("aria-expanded",true); lastStopsKey=""; renderStops(S);
+  setPanel("all"); lastStopsKey=""; renderStops(S);
   PANEL_KEEP=true; setTimeout(()=>PANEL_KEEP=false,0);          // bu tıklama paneli hemen kapatmasın
   const r=allList.querySelector(`.stop[data-i="${i}"]`); if(r) allList.scrollTop = r.offsetTop - 40;
   if(isMob()) $("statusCard").scrollIntoView({behavior:"smooth",block:"start"}); }
@@ -732,7 +749,10 @@ function renderStops(S){
     const hard="fstkçşhp".includes(lw.slice(-1)), c=hard?"t":"d"; return `${w}'${c}${back?"a":"e"}${kind==="abl"?"n":""}`; };
   const sum=$("sSum"), real=P.filter(p=>!p.now), cur=P.find(p=>p.now);
   const anyDelay = P.some(p=>p.d>=2);
-  if(!S.live || !S.running || !anyDelay){ sum.hidden=true; }
+  if(!S.running){ sum.innerHTML = S.arrived ? `<span class="chip ok">vardı</span>Yolculuk tamamlandı.` : `Henüz yola çıkmadı · kalkış ${T.stops[0].d}`; }
+  else if(S.blindNote){ sum.innerHTML = S.blindNote; }
+  else if(!S.live){ sum.innerHTML = `Canlı veri yok; konum tarifeye göre tahmin ediliyor.`; }
+  else if(!anyDelay){ sum.innerHTML = `<span class="chip ok">zamanında</span>Ölçülen duraklarda rötar yok.`; }
   else { const last=P[P.length-1], prev=P.length>1?P[P.length-2]:null, nm=i=>short(st[i].name);
     const arrow = !prev ? "" : last.d-prev.d>=3 ? " ↑" : prev.d-last.d>=3 ? " ↓" : "";
     let txt;
@@ -745,10 +765,11 @@ function renderStops(S){
       const lr = real[real.length-1];
       if(cur && lr && cur.i-lr.i>1 && cur.d-lr.d>=5)
         txt = `${ek(nm(lr.i),"loc")} ${lr.d>1?"<b>+"+dLong(lr.d)+"</b>":"zamanındaydı"}; TCDD şimdi <b>+${dLong(cur.d)}</b> gösteriyor. Aradaki duraklarda ölçüm yok, rötarın nerede biriktiği bilinmiyor.`; }
-    sum.hidden=false; sum.innerHTML = `${(cur||last).d>1?`<span class="chip ${(cur||last).d>=15?"bd":"wa"}">+${dLong((cur||last).d)}${arrow}</span>`:`<span class="chip ok">zamanında</span>`}${txt}`; }
+    sum.innerHTML = `${(cur||last).d>1?`<span class="chip ${(cur||last).d>=15?"bd":"wa"}">+${dLong((cur||last).d)}${arrow}</span>`:`<span class="chip ok">zamanında</span>`}${txt}`; }
   // rötar grafiği: ölçülen noktalar; arada ölçülmeyen durak varsa kesik çizgi
   const dc=$("dChart");
-  if(P.length<2 || !anyDelay){ dc.hidden=true; } else {
+  chartBtn.disabled = P.length<2 || !anyDelay; chartBtn.title = chartBtn.disabled ? "Gösterilecek rötar yok" : "";
+  if(chartBtn.disabled){ dc.innerHTML=""; if(!chartPanel.hidden) setPanel(null); } else {
     const Wc=Math.max(300, ($("statusCard").clientWidth||600)-32), Hc=isMob()?90:104, L=40, R=14, Tp=14, B=22, maxD=Math.max(5, ...P.map(p=>p.d)), minD=Math.min(0, ...P.map(p=>p.d));
     const i0=P[0].i, i1=Math.max(P[P.length-1].i, i0+1);           // sadece ölçülen aralık çizilir
     const x=i=>L+8+(Wc-L-R-16)*(i-i0)/(i1-i0), y=d=>Tp+(Hc-Tp-B)*(1-(d-minD)/(maxD-minD||1));
@@ -761,7 +782,7 @@ function renderStops(S){
     let lastLx=-99;
     P.forEach((p,k)=>{ g+=`<circle cx="${x(p.i)}" cy="${y(p.d)}" r="${p.now?4.5:3.5}" fill="var(--accent)"><title>${st[p.i].name}: ${p.d>1?"+"+dLong(p.d):"zamanında"}</title></circle>`;
       const lx=x(p.i); if(lx-lastLx>56 || (k===P.length-1 && lx-lastLx>34)){ g+=`<text x="${Math.min(lx,Wc-R-2)}" y="${Hc-5}" text-anchor="${k===P.length-1?"end":"middle"}" font-size="11" fill="var(--mute)">${p.now?"şimdi":short(st[p.i].name)}</text>`; lastLx=lx; } });
-    dc.hidden=false; dc.innerHTML=`<div class="k">Rötar gelişimi</div><svg viewBox="0 0 ${Wc} ${Hc}" width="${Wc}" height="${Hc}" role="img" aria-label="Rötar gelişimi">${g}</svg>`; }
+    dc.innerHTML=`<div class="k">Rötar gelişimi</div><svg viewBox="0 0 ${Wc} ${Hc}" width="${Wc}" height="${Hc}" role="img" aria-label="Rötar gelişimi">${g}</svg>`; }
   // durak şeridi: tüm duraklar yan yana, açılışta sıradaki durak ortada; geçilenler koyu, gelecekler açık
   const ns=$("nextStops"), from = S.arrived ? N-1 : !S.running ? 0 : (S.atStation ? S.atIdx : S.nextIdx);
   { const prevSc = ns.querySelector(".nsc"), keepKey=[T.slug,S.service,from].join("|"), keep = prevSc && ns.dataset.k===keepKey ? prevSc.scrollLeft : null;
@@ -778,7 +799,7 @@ function renderStops(S){
     sc.addEventListener("scroll", arrows, {passive:true});
     ns.querySelectorAll(".nsarr").forEach(b=>b.onclick=()=>sc.scrollBy({left:+b.dataset.d*sc.clientWidth*0.8,behavior:"smooth"}));
     ns.querySelectorAll(".ns").forEach(b=>b.onclick=()=>{ const i=+b.dataset.i, s=st[i]; setFollow(false); if(vb.w>closeW()) vb.w=closeW()*0.8; centerOn(s.xy[0],s.xy[1]); if(HIST) openStop(i); });
-    ns.querySelector(".nsall").onclick=e=>{ e.stopPropagation(); window.scrollTo({top:0,behavior:"smooth"}); if(allPanel.hidden) allBtn.click(); };
+    ns.querySelector(".nsall").onclick=e=>{ e.stopPropagation(); window.scrollTo({top:0,behavior:"smooth"}); if(allPanel.hidden) setPanel("all"); };
   }
   allList.querySelectorAll(".stop").forEach(r=>r.addEventListener("click",()=>{ const i=+r.dataset.i, s=st[i]; setFollow(false); if(vb.w>closeW()) vb.w=closeW()*0.8; centerOn(s.xy[0],s.xy[1]);
     if(r.classList.contains("fut")){ const top=allList.scrollTop; OPEN.i = OPEN.i===i ? null : i; try{ if(OPEN.i!=null) localStorage.setItem("pr_open_"+T.slug, OPEN.i); }catch(_){} lastStopsKey=""; renderStops(LAST_S); allList.scrollTop=top; } }));
@@ -812,10 +833,11 @@ function renderTrain(T){
   const run=servicesFor(T);
   // sefer seçimi (Doğu Ekspresi gibi uzun trenlerde aynı anda iki sefer yolda olabilir)
   if(!run.find(s=>s.service===chosenService)) chosenService = run.length ? run[0].service : null;
-  const svcs=$("svcs");
-  if(run.length>1){ svcs.hidden=false; svcs.innerHTML=run.map(s=>`<button data-s="${s.service}" class="${s.service===chosenService?"on":""}">${dayLabel(s.service)} kalkışlı</button>`).join("");
-    svcs.querySelectorAll("button").forEach(b=>b.onclick=()=>{ chosenService=b.dataset.s; lastStopsKey=""; firstFrame=true; render(); }); }
-  else svcs.hidden=true;
+  // sefer seçici başlığın alt satırında küçük düğmeler: ayrı satır açıp sayfayı kaydırmasın (16 Aralık 2026)
+  const subTxt = `${T.no} · ${T.from} → ${T.to}<span class="dsk"> · ${daysText(T)} ${T.stops[0].d}</span>`;
+  const subHtml = run.length>1 ? `<span class="svp">${run.map(s=>`<button data-s="${s.service}" class="${s.service===chosenService?"on":""}" title="${dayLabel(s.service)} kalkışlı sefer">${dayLabel(s.service).replace(/^(\d+ \S{3})\S*/,"$1")}</button>`).join("")}</span>${subTxt}` : subTxt;
+  if($("hSub").dataset.k!==subHtml){ $("hSub").dataset.k=subHtml; $("hSub").innerHTML=subHtml;
+    $("hSub").querySelectorAll(".svp button").forEach(b=>b.onclick=()=>{ chosenService=b.dataset.s; lastStopsKey=""; firstFrame=true; render(); }); }
   let S = run.find(s=>s.service===chosenService);
   if(!S){ const nd=nextDeparture(T); S=serviceState(T,nd.service); S.waitMin=nd.inMin; }
   const st=T.st, N=st.length;
@@ -847,7 +869,9 @@ function renderTrain(T){
     $("sNext").innerHTML = `${n.name}<small>${S.approaching ? "birazdan" : etaN+(S.delay>0?` (tarifede ${planN})`:"")+" · "+dur(n.arr-S.t)+" sonra"}</small>`;
     if(L) state += S.rawDelay>=1 ? ` · ${dLong(S.rawDelay)} gecikmeli` : S.rawDelay<=-1 ? ` · ${-S.rawDelay} dk erken` : " · zamanında";
     if(S.blind){ const r=lastReal(T,S.service);
-      state = `Yolda · konum tahmini<small>${r ? `Son bilgi: ${r.a} ${short(st[r.i].name)}, ${(()=>{ const d=Math.round(toMin(r.a)-toMin(r.s)); const dd=d<-720?d+1440:d>720?d-1440:d; return dd>1?`${dLong(dd)} gecikmeliydi`:"zamanındaydı"; })()}` : "Bu bölüm için TCDD bilgi vermiyor"}</small>`; }
+      // açıklama durum kutusunun altındaki tek satıra gider (ek satır açıp haritayı kaydırmasın)
+      state = `Yolda · konum tahmini`;
+      S.blindNote = `Bu bölüm için TCDD bilgi vermiyor${r ? `; son bilgi ${r.a} ${short(st[r.i].name)}, ${(()=>{ const d=Math.round(toMin(r.a)-toMin(r.s)); const dd=d<-720?d+1440:d>720?d-1440:d; return dd>1?`${dLong(dd)} gecikmeliydi`:"zamanındaydı"; })()}` : ""}.`; }
     $("sProg").innerHTML = `%${Math.round(S.pct*100)}<small>varışa ${dur(T.TOTAL-S.t)}</small>`;
   } else {
     state = "Kalkmayı bekliyor";
@@ -894,11 +918,11 @@ function route(){
   const m=location.hash.match(/^#tren-([a-z0-9-]+)$/);
   const T=m && TRAINS.find(t=>t.slug===m[1]);
   if(T){
-    if(VIEW!==T){ VIEW=T; track("train",{s:T.slug}); setupMap(T); chosenService=pendingService; pendingService=null; lastStopsKey=""; firstFrame=true; allPanel.hidden=true; allBtn.setAttribute("aria-expanded",false); }
+    if(VIEW!==T){ VIEW=T; track("train",{s:T.slug}); setupMap(T); chosenService=pendingService; pendingService=null; lastStopsKey=""; firstFrame=true; setPanel(null); $("sSumRow").classList.remove("open"); }
     setFull(false); $("trainMapSlot").appendChild($("mapcard")); setMode("train");
     $("home").hidden=true; $("trainView").hidden=false; $("backBtn").hidden=false;
     $("liveSlot").appendChild($("live")); updNav(T);
-    $("hTitle").textContent=T.name; $("hSub").innerHTML=`${T.no} · ${T.from} → ${T.to}<span class="dsk"> · ${daysText(T)} ${T.stops[0].d}</span>`;
+    $("hTitle").textContent=T.name; $("hSub").innerHTML=`${T.no} · ${T.from} → ${T.to}<span class="dsk"> · ${daysText(T)} ${T.stops[0].d}</span>`; $("hSub").dataset.k="";
     document.title=`${T.name} (${T.no}) · ${short(T.from)} → ${short(T.to)} · Peronda`;
   } else {
     const wasTrain = VIEW!==null || !ovInit;
@@ -907,7 +931,7 @@ function route(){
     $("homeMapSlot").appendChild($("mapcard")); setMode("ov");
     sizeHomeMap();
     if(wasTrain || KIOSK_FIT){ ovInit=true; KIOSK_FIT=false; requestAnimationFrame(()=>{ setFollow(false); fitHome(); }); }
-    $("hTitle").textContent="Peronda"; $("hSub").textContent="Canlı tren takip"; document.title="Peronda · Canlı tren takip";
+    $("hTitle").textContent="Peronda"; $("hSub").textContent="Canlı tren takip"; $("hSub").dataset.k=""; document.title="Peronda · Canlı tren takip";
   }
   render();
 }

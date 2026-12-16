@@ -38,7 +38,7 @@
   .chips{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
   .chips button{border:0;background:none;padding:6px 11px;border-radius:7px;cursor:pointer;font-size:13.5px;color:var(--mute)}
   .chips button.on{background:var(--bar);color:#fff}
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px} .kpis.k5{grid-template-columns:repeat(5,1fr)}
   .kpi{padding:14px 16px}
   .kpi .k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
   .kpi .v{font-size:28px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.15}
@@ -124,7 +124,7 @@
   .btn.save:disabled{opacity:.5;cursor:default}
   @media (max-width:760px){
     .wrap{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
-    .kpis{grid-template-columns:1fr 1fr}
+    .kpis,.kpis.k5{grid-template-columns:1fr 1fr}
     .kpi .v{font-size:24px}
     .grid{grid-template-columns:1fr}
     header{gap:8px}
@@ -162,16 +162,19 @@
     </div>
     <div id="healthTab" hidden>
       <div class="card hstat"><span class="light" id="hLight"></span><div><b id="hTitle">–</b><div class="sub" id="hSub"></div></div></div>
-      <div class="kpis">
+      <div class="kpis k5">
         <div class="card kpi"><div class="k">Son başarılı sorgu</div><div class="v" id="hLastOk">–</div><div class="d" id="hLastOkD"></div></div>
         <div class="card kpi"><div class="k">Siteye son veri</div><div class="v" id="hLastPush">–</div><div class="d" id="hLastPushD"></div></div>
         <div class="card kpi"><div class="k">Başarı oranı · 24 sa</div><div class="v" id="hRate">–</div><div class="d" id="hRateD"></div></div>
         <div class="card kpi"><div class="k">Ortalama sorgu süresi</div><div class="v" id="hMs">–</div><div class="d">başarılı sorgular · 24 sa</div></div>
+        <div class="card kpi" title="Ana sayfada şu an yolda görünen seferlerden kaçında Canlı, kaçında Tahmini yazıyor"><div class="k">Canlı gösterim · şimdi</div><div class="v" id="hLive">–</div><div class="d" id="hLiveD"></div></div>
       </div>
       <div class="grid">
         <div class="card panel wide"><h3>TCDD sorguları <small>saat başına · Türkiye saati · son 24 saat</small></h3>
           <div class="legend"><span><i style="background:var(--ok)"></i>başarılı</span><span><i style="background:var(--err)"></i>başarısız</span></div>
           <div class="chart" id="hChart"></div></div>
+        <div class="card panel wide"><h3>Canlı gösterim oranı <small>ana sayfada yolda görünen seferlerden "Canlı" olanların payı · 10 dk'da bir örnek · son 24 saat</small></h3>
+          <div class="chart" id="hLiveChart"></div></div>
         <div class="card panel wide"><h3>Makineler <small>her tur bir GitHub makinesinde çalışır · son 30 tur</small></h3><div class="logwrap" id="hMach"></div></div>
         <div class="card panel"><h3>Makine tipine göre</h3><div id="gLabel"></div></div>
         <div class="card panel"><h3>Bölgeye göre <small>Azure bölgesi ya da en yakın Cloudflare noktası</small></h3><div id="gRegion"></div></div>
@@ -350,11 +353,32 @@ let HDATA = null, hTimer = null;
 const hhmm = t => new Date(t).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
 const hhmmss = t => new Date(t).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/Istanbul" });
 const ago = (t, now) => { if (!t) return "hiç yok"; const m = Math.round((now - t) / 60000); return m < 1 ? "az önce" : m < 60 ? `${m} dk önce` : m < 1440 ? `${Math.floor(m/60)} sa ${m%60} dk önce` : `${Math.floor(m/1440)} gün önce`; };
+// Canlı gösterim oranı: ana sayfada yolda görünen seferlerden kaçı "Canlı" (TCDD verisi 100 dk'dan yeni), kaçı "Tahmini".
+// Sitedeki hesabın sadeleştirilmişi: kalkış + rötar ile tarife süresi içinde olan, varmamış/kapanmamış seferler.
+async function liveShare(){
+  let S; try { S = (await (await fetch("/api/status", { cache: "no-store" })).json()).trains || {}; } catch (_) { return; }
+  const now = Date.now(), p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now)).map(x => [x.type, x.value]));
+  const ymd = `${p.year}-${p.month}-${p.day}`, min = +p.hour * 60 + +p.minute;
+  const addD = (d, k) => new Date(Date.parse(d + "T12:00:00Z") + k * 86400000).toISOString().slice(0, 10);
+  let live = 0, est = 0; const estL = [];
+  for (const c of CATALOG) for (let k = Math.ceil((c.dep + c.dur) / 1440); k >= 0; k--) {
+    const sv = addD(ymd, -k);
+    if (c.wd && !c.wd.includes(new Date(sv + "T12:00:00Z").getUTCDay())) continue;
+    const L = S[c.no + "|" + sv], age = L && L.updatedAt ? (now - Date.parse(L.updatedAt)) / 60000 : Infinity, on = age < 100;
+    const d = on && Number.isFinite(L.delayMin) ? Math.max(0, L.delayMin) : 0, t = min + k * 1440 - c.dep - d;
+    if (t < 0 || t > c.dur || (L && (L.arrived || L.ended))) continue;
+    if (on) live++; else { est++; estL.push(`${c.no} ${c.name}`); }
+  }
+  const n = live + est;
+  $("hLive").textContent = n ? `%${Math.round(live / n * 100)}` : "–";
+  $("hLiveD").textContent = n ? `${live} canlı · ${est} tahmini` : "yolda sefer yok";
+  $("hLiveD").title = estL.length ? "Tahmini: " + estL.join(", ") : "";
+}
 async function loadHealth(){
   let r; try { r = await fetch("/api/health?hours=24", { headers: authH(), cache: "no-store" }); } catch (_) { $("hTitle").textContent = "Sunucuya ulaşılamadı"; return; }
   if (r.status === 401) { logout("Oturumun süresi doldu, yeniden giriş yapın."); return; }
   if (!r.ok) { $("hTitle").textContent = "Sağlık verisi alınamadı"; return; }
-  HDATA = await r.json(); renderHealth();
+  HDATA = await r.json(); liveShare(); renderHealth();
   clearTimeout(hTimer); hTimer = setTimeout(() => { if (TAB === "health" && !document.hidden) loadHealth(); }, 60000);
 }
 function renderHealth(){
@@ -376,6 +400,7 @@ function renderHealth(){
   $("hRateD").textContent = tot ? `${nf.format(d.ok)} başarılı · ${nf.format(d.fail)} hatalı` : "son 24 saatte sorgu yok";
   $("hMs").textContent = d.avgMs != null ? (d.avgMs / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " sn" : "–";
   stacked($("hChart"), d.hours);
+  liveChart($("hLiveChart"), d.liveShare || [], d.hours[0]?.t ?? now - 86400000, now);
   renderMachines(d);
   const rowsH = d.recent.map(e => { const sys = String(e.st||"").startsWith("(");
     const res = e.ok ? (sys ? "" : "✓ tamam") : "✕ hata";
@@ -399,6 +424,38 @@ function renderMachines(d){
   gt("gLabel", d.byLabel); gt("gRegion", d.byRegion); gt("gNet", d.byNet); gt("gCpu", d.byCpu);
 }
 // iki serili yığılmış sütun grafiği: başarılı (alt) + başarısız (üst)
+// canlı gösterim oranı: tek seri çizgi; yolda sefer yoksa (n = 0) çizgi kesilir; üzerine gelince en yakın örnek
+function liveChart(el, pts, t0, t1){
+  if (!pts.length) { el.innerHTML = '<div class="empty">Henüz örnek yok. Toplayıcı çalıştıkça 10 dakikada bir eklenir.</div>'; return; }
+  const W = Math.max(260, Math.round(el.clientWidth || 600)), H = W < 500 ? 150 : 170, P = { l: 40, r: 8, t: 10, b: 24 };
+  const iw = W - P.l - P.r, ih = H - P.t - P.b;
+  const x = t => P.l + (t - t0) / (t1 - t0) * iw, y = v => P.t + ih - v / 100 * ih;
+  let g = "";
+  for (const v of [0, 50, 100]) g += `<line class="gridl" x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${P.l-6}" y="${y(v)+4}" text-anchor="end">%${v}</text>`;
+  for (let h = Math.ceil(t0 / 3600000) * 3600000; h <= t1; h += 3600000) { const hh = +hhmm(h).slice(0, 2); if (hh % 2 === 0) g += `<text class="axis" x="${x(h)}" y="${H-6}" text-anchor="middle">${hhmm(h).slice(0,2)}</text>`; }
+  const P2 = pts.map(([t, l, e]) => ({ t, l, e, n: l + e, v: l + e ? l / (l + e) * 100 : null }));
+  let path = "", pen = false, prevT = null;
+  for (const q of P2) {
+    if (q.v == null || (prevT != null && q.t - prevT > 40 * 60000)) pen = false;      // boşluk: 40 dk'dan uzun örnek yoksa çizgiyi kes
+    if (q.v != null) { path += `${pen ? "L" : "M"}${x(q.t).toFixed(1)},${y(q.v).toFixed(1)}`; pen = true; }
+    prevT = q.t;
+  }
+  g += `<path d="${path}" fill="none" stroke="var(--bar)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const lastQ = [...P2].reverse().find(q => q.v != null);
+  if (lastQ) g += `<circle cx="${x(lastQ.t)}" cy="${y(lastQ.v)}" r="3.5" fill="var(--bar)" stroke="var(--card)" stroke-width="2"/>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Canlı gösterim oranı, son 24 saat">${g}<line class="xh" x1="0" x2="0" y1="${P.t}" y2="${P.t+ih}" stroke="var(--mute)" stroke-dasharray="3 3" opacity="0"/><circle class="xp" r="4" fill="var(--bar)" stroke="var(--card)" stroke-width="2" opacity="0"/><rect class="hit" x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent"/></svg><div class="tip"></div>
+    <table class="sr"><tr><th>Saat</th><th>Canlı</th><th>Tahmini</th></tr>${P2.map(q=>`<tr><td>${hhmm(q.t)}</td><td>${q.l}</td><td>${q.e}</td></tr>`).join("")}</table>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), xh = svg.querySelector(".xh"), xp = svg.querySelector(".xp");
+  const move = ev => { const r = svg.getBoundingClientRect(), k = r.width / W, mx = (ev.clientX - r.left) / k, t = t0 + (mx - P.l) / iw * (t1 - t0);
+    const q = P2.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a);
+    xh.setAttribute("x1", x(q.t)); xh.setAttribute("x2", x(q.t)); xh.setAttribute("opacity", 1);
+    if (q.v != null) { xp.setAttribute("cx", x(q.t)); xp.setAttribute("cy", y(q.v)); xp.setAttribute("opacity", 1); } else xp.setAttribute("opacity", 0);
+    tip.textContent = q.n ? `${hhmm(q.t)} · %${Math.round(q.v)} canlı (${q.l} canlı · ${q.e} tahmini)` : `${hhmm(q.t)} · yolda sefer yok`;
+    tip.style.left = (x(q.t) * k) + "px"; tip.style.top = ((q.v != null ? y(q.v) : P.t + ih / 2) * k) + "px"; tip.style.opacity = 1; };
+  const hit = svg.querySelector(".hit");
+  hit.addEventListener("mousemove", move); hit.addEventListener("click", move);
+  hit.addEventListener("mouseleave", () => { tip.style.opacity = 0; xh.setAttribute("opacity", 0); xp.setAttribute("opacity", 0); });
+}
 function stacked(el, hours){
   const W = Math.max(260, Math.round(el.clientWidth || 600)), H = W < 500 ? 180 : 220, P = { l: 34, r: 6, t: 8, b: 24 };
   const n = hours.length, max = Math.max(1, ...hours.map(h => h.ok + h.fail));
