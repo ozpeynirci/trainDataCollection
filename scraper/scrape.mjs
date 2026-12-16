@@ -523,6 +523,13 @@ async function runEvents(browser) {
         // siteye gönderim sonsuz döngüye giriyordu (11 Ara 2026: saniyede ~3 gönderim, günlük istek sınırının %75'i).
         // Geri dönüş her (i, sıradaki) çifti için bir kez yapılır: arada bilgi vermeyen ("-") durak varsa geri dönülen
         // durak boş çıkıp yine i'ye atlatıyordu; A→B→A→B döngüsü (13 Ara, 52019: günde milyonlarca tur).
+        // 16 Aralık 2026: ama aradaki duraklar TCDD'de "-" kalıyorsa (bilgi yok) sıradaki durak sonsuza dek geride kalıyordu
+        // (Konya Mavi: Eşme 00:55'te geçildi, sabah 08:44'te hâlâ "sıradaki Eşme"). Tarife + bu rötarla saati 10 dk'dan
+        // fazla geçmiş aradaki duraklar geçilmiş sayılır; i'nin ötesine geçilmez.
+        if (i > x.next) {
+          const est = Math.min(i, estimateIndex(T, (now2 - absMs(x.service, T.DEP)) / 60000 - 10, x.delay));
+          if (est > x.next) { log(`  ${T.stops[x.next].tcdd}${est - 1 > x.next ? " … " + T.stops[est - 1].tcdd : ""}: tarife + rötara göre geçilmiş sayıldı`); x.next = est; }
+        }
         if (i > x.next && i !== nextOpen(T, x.service, x.next) && x.backKey !== `${i}:${x.next}`) { x.backKey = `${i}:${x.next}`; toStation(x, x.next, now2); }
         else if (left > LEAD_MIN + 10) { x.target = i; x.due = midOr(now2, eAt - LEAD_MIN * 60000); }   // uzak: yaklaşınca (çok uzaksa arada da) tekrar sor
         else if (i >= T.LAST) { x.target = i; x.due = Math.max(now2 + 60000, eAt + 5 * 60000); }  // son durak: vardı mı
