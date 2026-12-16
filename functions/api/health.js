@@ -3,6 +3,7 @@
 // GET : yönetim paneli için özet (Authorization: Bearer gerekir).
 import { db, same } from "../../lib/db.js";
 import { requireAdmin } from "../../lib/auth.js";
+import { CATALOG } from "../../lib/catalog.js";
 
 const KEEP_MS = 7 * 86400000, KEEP_MACHINES_MS = 60 * 86400000;
 const clip = (v, n) => v == null || v === "" ? null : String(v).slice(0, n);
@@ -53,7 +54,35 @@ export async function onRequestPost({ request, env }) {
   stmts.push(D.prepare("DELETE FROM health WHERE ts < ?").bind(now - KEEP_MS));
   stmts.push(D.prepare("DELETE FROM machines WHERE ts < ?").bind(now - KEEP_MACHINES_MS));
   await D.batch(stmts);
+  try { await sampleLiveShare(D, now); } catch {}
   return Response.json({ saved: list.length });
+}
+
+// Canlı gösterim oranı (16 Aralık 2026): en çok 10 dakikada bir, toplayıcının sağlık gönderimi sırasında örneklenir.
+// Sitedeki kuralın sadeleştirilmişi: kalkış + rötar ile tarife süresi içinde olan, varmamış/kapanmamış seferler yolda;
+// TCDD verisi 100 dakikadan yeniyse "Canlı", değilse "Tahmini".
+const SAMPLE_MS = 10 * 60000;
+async function sampleLiveShare(D, now) {
+  const last = await D.prepare("SELECT MAX(ts) AS t FROM liveshare").first();
+  if (last?.t && now - last.t < SAMPLE_MS) return;
+  const { results } = await D.prepare("SELECT key, v FROM trains WHERE updated > ?").bind(now - 3 * 86400000).all();
+  const S = {}; for (const r of results) { try { S[r.key] = JSON.parse(r.v); } catch {} }
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now)).map(x => [x.type, x.value]));
+  const ymd = `${p.year}-${p.month}-${p.day}`, min = +p.hour * 60 + +p.minute;
+  const addD = (d, k) => new Date(Date.parse(d + "T12:00:00Z") + k * 86400000).toISOString().slice(0, 10);
+  let live = 0, est = 0;
+  for (const c of CATALOG) for (let k = Math.ceil((c.dep + c.dur) / 1440); k >= 0; k--) {
+    const sv = addD(ymd, -k);
+    if (c.wd && !c.wd.includes(new Date(sv + "T12:00:00Z").getUTCDay())) continue;
+    const L = S[c.no + "|" + sv], age = L && L.updatedAt ? (now - Date.parse(L.updatedAt)) / 60000 : Infinity, on = age < 100;
+    const d = on && Number.isFinite(L.delayMin) ? Math.max(0, L.delayMin) : 0, t = min + k * 1440 - c.dep - d;
+    if (t < 0 || t > c.dur || (L && (L.arrived || L.ended))) continue;
+    if (on) live++; else est++;
+  }
+  await D.batch([
+    D.prepare("INSERT OR IGNORE INTO liveshare (ts, live, est) VALUES (?, ?, ?)").bind(now, live, est),
+    D.prepare("DELETE FROM liveshare WHERE ts < ?").bind(now - 30 * 86400000),
+  ]);
 }
 
 // makineleri bir özelliğe göre grupla: tur sayısı, sorgu başarısı, engellenme
@@ -82,18 +111,20 @@ export async function onRequestGet({ request, env }) {
     const i = Math.floor((r.ts + TR) / H) - (curHour - hours + 1); if (i < 0 || i >= hours) continue;
     if (r.ok) { buckets[i].ok++; ok++; if (r.ms != null) { msSum += r.ms; msN++; } } else { buckets[i].fail++; fail++; }
   }
-  const [lastOk, lastFail, lastPush, recent, mach] = await Promise.all([
+  const [lastOk, lastFail, lastPush, recent, mach, ls] = await Promise.all([
     D.prepare("SELECT MAX(ts) AS t FROM health WHERE ok = 1 AND st NOT LIKE '(%'").first(),
     D.prepare("SELECT MAX(ts) AS t FROM health WHERE ok = 0 AND st NOT LIKE '(%'").first(),
     D.prepare("SELECT MAX(updated) AS t FROM trains").first(),
     D.prepare("SELECT ts, ok, ms, tr, st, err, run, rd FROM health ORDER BY ts DESC LIMIT 80").all(),
     D.prepare("SELECT * FROM machines ORDER BY ts DESC LIMIT 500").all(),
+    D.prepare("SELECT ts, live, est FROM liveshare WHERE ts >= ? ORDER BY ts").bind(from).all(),
   ]);
   const M = mach.results;
   return Response.json({
     now, hours: buckets, ok, fail, avgMs: msN ? Math.round(msSum / msN) : null,
     lastOk: lastOk?.t || null, lastFail: lastFail?.t || null, lastPush: lastPush?.t || null,
     recent: recent.results,
+    liveShare: ls.results.map(r => [r.ts, r.live, r.est]),
     machines: M.slice(0, 30),
     byLabel: groupBy(M, r => r.label), byRegion: groupBy(M, r => r.region || r.colo), byNet: groupBy(M, r => r.net), byCpu: groupBy(M, r => r.cpu),
   }, { headers: { "cache-control": "no-store" } });
