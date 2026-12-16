@@ -27,3 +27,8 @@ for x in trains:
 adm = open("build/admin_template.html").read().replace("__CATALOG__", json.dumps(cat, ensure_ascii=False))
 open("site/admin.html", "w").write(adm)
 print("admin.html", len(adm) // 1024, "KB")
+
+# sunucu tarafı (canlı gösterim oranı örneklemesi) için küçük katalog: tren no, kalkış dakikası, süre, haftalık günler
+with open("lib/catalog.js", "w") as f:
+    f.write("// build/build_site.py üretir; elle düzenlemeyin\nexport const CATALOG = " + json.dumps([{"no": c["no"], "dep": c["dep"], "dur": c["dur"], "wd": c["wd"]} for c in cat], separators=(",", ":")) + ";\n")
+print("lib/catalog.js")
