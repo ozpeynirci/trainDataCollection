@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Peronda · Yönetim</title>
 <style>
-  :root{ --bg:#f3f4f6; --card:#fff; --ink:#18212c; --ink2:#3d4752; --mute:#677283; --line:#e3e7ec; --grid:#eef1f4; --bar:#2a62c9; --barh:#1b4ea8; --err:#c0392b; --ok:#1f9d55; --warn:#d48806; }
-  @media (prefers-color-scheme:dark){ :root{ --bg:#0f1318; --card:#181e26; --ink:#e6eaf0; --ink2:#c3cad3; --mute:#95a0ad; --line:#2a323d; --grid:#222a33; --bar:#5b8ff0; --barh:#86acf5; --err:#ff7a6b; --ok:#3fbf7f; --warn:#f0b43c; } }
+  :root{ --bg:#f3f4f6; --card:#fff; --ink:#18212c; --ink2:#3d4752; --mute:#677283; --line:#e3e7ec; --grid:#eef1f4; --bar:#2a62c9; --barh:#1b4ea8; --err:#c0392b; --ok:#1f9d55; --warn:#d48806; --cum:#d9622b; }
+  @media (prefers-color-scheme:dark){ :root{ --bg:#0f1318; --card:#181e26; --ink:#e6eaf0; --ink2:#c3cad3; --mute:#95a0ad; --line:#2a323d; --grid:#222a33; --bar:#5b8ff0; --barh:#86acf5; --err:#ff7a6b; --ok:#3fbf7f; --warn:#f0b43c; --cum:#f08a54; } }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
   button,input{font:inherit;color:inherit}
@@ -88,6 +88,8 @@
   .gridl{stroke:var(--grid);stroke-width:1}
   .barr{fill:var(--bar)}
   .barr.hov{fill:var(--barh)}
+  .cuml{fill:none;stroke:var(--cum);stroke-width:2;stroke-linejoin:round} .cumd{fill:var(--cum);stroke:var(--card);stroke-width:2}
+  .lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--mute);margin:-4px 0 6px} .lg span{white-space:nowrap} .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--bar);margin:0 6px -1px 0} .lg i.c{width:14px;height:2px;border-radius:1px;background:var(--cum);margin-bottom:3px}
   .hit{cursor:default}
   .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);font-size:12.5px;padding:5px 8px;border-radius:7px;white-space:nowrap;transform:translate(-50%,-100%);margin-top:-8px;opacity:0;transition:opacity .1s}
   .rows{display:flex;flex-direction:column;gap:7px}
@@ -278,7 +280,7 @@
       <div class="card panel wide"><h3 id="dailyTitle">Günlük ziyaret</h3><div class="chart" id="daily"></div></div>
       <div class="card panel"><h3>En çok bakılan seferler</h3><div class="rows" id="trains"></div></div>
       <div class="card panel"><h3>Aramalar <small>en sık 15</small></h3><div class="rows" id="searches"></div></div>
-      <div class="card panel"><h3>Saatlere göre ziyaret <small>Türkiye saati</small></h3><div class="chart" id="hours"></div></div>
+      <div class="card panel"><h3>Saatlere göre ziyaret <small>Türkiye saati</small></h3><div class="lg"><span><i></i>ziyaret (sol)</span><span><i class="c"></i>kümülatif % (sağ)</span></div><div class="chart" id="hours"></div></div>
       <div class="card panel"><h3>Cihaz</h3><div class="rows" id="devices"></div></div>
       <div class="card panel"><h3>Ülke</h3><div class="rows" id="countries"></div></div>
       <div class="card panel"><h3>Nereden geldi</h3><div class="rows" id="refs"></div></div>
@@ -347,13 +349,16 @@ function trainLabel(slug){ const t=TRAINS[slug]; return t ? `${t.name} · ${t.fr
 
 // Tek seri sütun grafiği (SVG) + üzerine gelince ipucu
 function bars(el, labels, values, opts = {}){
-  const W = Math.max(260, Math.round(el.clientWidth || 600)), H = opts.h || (W < 500 ? 170 : 210), P = { l: 34, r: 6, t: 8, b: 24 };
+  const W = Math.max(260, Math.round(el.clientWidth || 600)), H = opts.h || (W < 500 ? 170 : 210), P = { l: 34, r: opts.cum ? 40 : 6, t: 8, b: 24 };
   const n = values.length, max = Math.max(1, ...values);
   const step = niceStep(max), top = Math.ceil(max/step)*step;
   const iw = W-P.l-P.r, ih = H-P.t-P.b, bw = iw/n, gap = Math.min(6, bw*0.25), w = Math.max(1, bw-gap);
   const y = v => P.t + ih - v/top*ih;
   let g = "";
   for (let v=0; v<=top; v+=step) g += `<line class="gridl" x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${P.l-6}" y="${y(v)+4}" text-anchor="end">${nf.format(v)}</text>`;
+  const tot = values.reduce((a, b) => a + b, 0); let run = 0; const cum = values.map(v => tot ? (run += v) / tot * 100 : 0);
+  const yc = v => P.t + ih - v / 100 * ih;
+  if (opts.cum) for (let v = 0; v <= 100; v += 25) g += `<text class="axis" x="${W - P.r + 6}" y="${yc(v) + 4}" text-anchor="start">%${v}</text>`;
   const every = Math.ceil(n / (opts.maxLabels || 12)); let hits = "";
   values.forEach((v,i) => {
     const x = P.l + i*bw + gap/2, h = Math.max(v>0?2:0, ih*v/top), r = Math.min(4, w/2, h);
@@ -362,13 +367,15 @@ function bars(el, labels, values, opts = {}){
     if (d) g += `<path class="barr" data-i="${i}" d="${d}"/>`;
     if (i % every === 0) g += `<text class="axis" x="${x+w/2}" y="${H-6}" text-anchor="middle">${esc(labels[i])}</text>`;
   });
+  if (opts.cum && tot) { const cx = i => P.l + i*bw + bw/2;
+    g += `<path class="cuml" d="${cum.map((c, i) => (i ? "L" : "M") + cx(i).toFixed(1) + "," + yc(c).toFixed(1)).join("")}"/>` + cum.map((c, i) => (bw >= 16 ? `<circle class="cumd" cx="${cx(i).toFixed(1)}" cy="${yc(c).toFixed(1)}" r="3"/>` : "")).join(""); }
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.aria||"")}">${g}${hits}</svg><div class="tip"></div>
     <table class="sr"><tr>${labels.map(l=>`<th>${esc(l)}</th>`).join("")}</tr><tr>${values.map(v=>`<td>${v}</td>`).join("")}</tr></table>`;
   const tip = el.querySelector(".tip"), svg = el.querySelector("svg");
   el.querySelectorAll(".hit").forEach(h => {
     const show = () => { const i=+h.dataset.i; const r=svg.getBoundingClientRect(), k=r.width/W;
       el.querySelectorAll(".barr").forEach(b=>b.classList.toggle("hov", +b.dataset.i===i));
-      tip.textContent = `${opts.tipLabel ? opts.tipLabel(i) : labels[i]}: ${nf.format(values[i])} ${opts.unit||""}`;
+      tip.textContent = `${opts.tipLabel ? opts.tipLabel(i) : labels[i]}: ${nf.format(values[i])} ${opts.unit||""}${opts.cum && tot ? ` · kümülatif %${Math.round(cum[i])}` : ""}`;
       tip.style.left = ((P.l+i*bw+bw/2)*k)+"px"; tip.style.top = (y(values[i])*k)+"px"; tip.style.opacity = 1; };
     h.addEventListener("mouseenter", show); h.addEventListener("click", show);
     h.addEventListener("mouseleave", () => { tip.style.opacity = 0; el.querySelectorAll(".barr").forEach(b=>b.classList.remove("hov")); });
@@ -400,7 +407,7 @@ function render(){
     bars($("daily"), ds.map(d=>dayLbl(d.day)), ds.map(d=>d.visits), { aria:"Günlük ziyaret", unit:"ziyaret", maxLabels: Math.max(4, Math.floor(($("daily").clientWidth||600)/70)) }); }
 
   const hours = Array(24).fill(0); ds.forEach(d => (d.hours||[]).forEach((v,i)=>hours[i]+=v));
-  bars($("hours"), hours.map((_,i)=>String(i).padStart(2,"0")), hours, { h: 160, aria:"Saatlere göre ziyaret", unit:"ziyaret", tipLabel:i=>`${String(i).padStart(2,"0")}:00–${String(i).padStart(2,"0")}:59`, maxLabels: 8 });
+  bars($("hours"), hours.map((_,i)=>String(i).padStart(2,"0")), hours, { h: 160, aria:"Saatlere göre ziyaret", unit:"ziyaret", cum: true, tipLabel:i=>`${String(i).padStart(2,"0")}:00–${String(i).padStart(2,"0")}:59`, maxLabels: 8 });
 
   rows($("trains"), topN(trains, 10), trainLabel);
   rows($("searches"), topN(searches, 15));
