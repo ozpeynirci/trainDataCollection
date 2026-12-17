@@ -5,12 +5,23 @@ import { db, same } from "../../lib/db.js";
 import { requireAdmin } from "../../lib/auth.js";
 import { CATALOG } from "../../lib/catalog.js";
 
-const KEEP_MS = 7 * 86400000, KEEP_MACHINES_MS = 60 * 86400000;
+const KEEP_MS = 7 * 86400000, KEEP_MACHINES_MS = 60 * 86400000, KEEP_HOURLY_MS = 120 * 86400000, HR = 3600000;
 const clip = (v, n) => v == null || v === "" ? null : String(v).slice(0, n);
 const int = v => Number.isFinite(+v) ? Math.round(+v) : null;
 const isSys = st => typeof st === "string" && st.startsWith("(");
 // IP bloğu: IPv4 için ilk iki sekizli (a.b.x.x), IPv6 için ilk dört grup
 const netOf = ip => !ip ? null : ip.includes(":") ? ip.split(":").slice(0, 4).join(":") + "::/64" : ip.split(".").slice(0, 2).join(".") + ".x.x";
+
+// Saatlik özet (healthh, 17 Aralık 2026): ham kayıtlar 7 gün tutulur, saat başına başarılı/hatalı sayıları 120 gün.
+// İlk kez boşsa eldeki ham kayıtlardan bir kez doldurulur (INSERT OR IGNORE: eşzamanlı istekler çift saymaz).
+let hhReady = false;
+async function fillHourly(D) {
+  if (hhReady) return;
+  const c = await D.prepare("SELECT COUNT(*) AS n FROM healthh").first();
+  if (!c?.n) await D.prepare(`INSERT OR IGNORE INTO healthh (h, ok, fail) SELECT (ts / ${HR}) * ${HR}, SUM(ok = 1), SUM(ok = 0)
+    FROM health WHERE st IS NULL OR st NOT LIKE '(%' GROUP BY 1`).run();
+  hhReady = true;
+}
 
 // "Okunan" sütunu (TCDD'nin gösterdiği satır ve yorumu) sonradan eklendi: yoksa bir kez ekle
 let rdReady = false;
@@ -26,7 +37,7 @@ export async function onRequestPost({ request, env }) {
   let body; try { body = await request.json(); } catch { return new Response("Bad JSON", { status: 400 }); }
   const list = (Array.isArray(body?.events) ? body.events : []).slice(0, 100).filter(e => e && Number.isFinite(+e.ts));
   const run = clip(body?.run, 40), now = Date.now();
-  const D = await db(env), stmts = []; await addRd(D);
+  const D = await db(env), stmts = []; await addRd(D); await fillHourly(D);
   const m = body?.machine;
   if (run && m && typeof m === "object") stmts.push(D.prepare(
     `INSERT INTO machines (run, ts, last, label, hop, os, image, cpu, cores, mem, ip, net, colo, cc, region, vm) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
@@ -34,14 +45,16 @@ export async function onRequestPost({ request, env }) {
        mem=excluded.mem, ip=excluded.ip, net=excluded.net, colo=excluded.colo, cc=excluded.cc, region=excluded.region, vm=excluded.vm`)
     .bind(run, now, now, clip(m.label, 40), int(m.hop), clip(m.os, 40), clip(m.image, 60), clip(m.cpu, 80), int(m.cores), int(m.mem),
       clip(m.ip, 45), netOf(clip(m.ip, 45)), clip(m.colo, 8), clip(m.cc, 4), clip(m.region, 40), clip(m.vm, 40)));
-  let ok = 0, fail = 0, ms = 0, blocked = 0;
+  let ok = 0, fail = 0, ms = 0, blocked = 0; const hh = new Map();
   for (const e of list) {
     stmts.push(D.prepare("INSERT INTO health (ts, ok, ms, tr, st, err, run, rd) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(Math.min(+e.ts, now), e.ok ? 1 : 0, int(e.ms), clip(e.tr, 60), clip(e.st, 60), clip(e.err, 200), run, clip(e.rd, 80)));
     if (e.st === "(makine engelli)") blocked = 1;
     if (isSys(e.st)) continue;
     if (e.ok) { ok++; ms += int(e.ms) || 0; } else fail++;
+    const h = Math.floor(Math.min(+e.ts, now) / HR) * HR, c = hh.get(h) || [0, 0]; c[e.ok ? 0 : 1]++; hh.set(h, c);
   }
+  for (const [h, [o, f]] of hh) stmts.push(D.prepare("INSERT INTO healthh (h, ok, fail) VALUES (?, ?, ?) ON CONFLICT(h) DO UPDATE SET ok = ok + excluded.ok, fail = fail + excluded.fail").bind(h, o, f));
   // olay listesi (gölge) planları: olay zamanı gelene kadar en son plan geçerli; zamanı geçince plan donar
   for (const e of (Array.isArray(body?.shadow) ? body.shadow : []).slice(0, 300)) {
     if (!e || !Number.isFinite(+e.due) || !Number.isFinite(+e.made) || !e.tn || !e.svc || +e.due <= now) continue;
@@ -53,6 +66,7 @@ export async function onRequestPost({ request, env }) {
   if (run) stmts.push(D.prepare("UPDATE machines SET ok = ok + ?, fail = fail + ?, ms = ms + ?, blocked = MAX(blocked, ?), last = ? WHERE run = ?").bind(ok, fail, ms, blocked, now, run));
   stmts.push(D.prepare("DELETE FROM health WHERE ts < ?").bind(now - KEEP_MS));
   stmts.push(D.prepare("DELETE FROM machines WHERE ts < ?").bind(now - KEEP_MACHINES_MS));
+  stmts.push(D.prepare("DELETE FROM healthh WHERE h < ?").bind(now - KEEP_HOURLY_MS));
   await D.batch(stmts);
   try { await sampleLiveShare(D, now); } catch {}
   return Response.json({ saved: list.length });
@@ -101,19 +115,23 @@ export async function onRequestGet({ request, env }) {
   const deny = await requireAdmin(request, env); if (deny) return deny;
   const sp = new URL(request.url).searchParams;
   const hours = Math.max(6, Math.min(168, parseInt(sp.get("hours") || "24", 10) || 24));
-  const qHours = Math.max(hours, Math.min(168, parseInt(sp.get("qh") || "0", 10) || 0));   // sorgu grafiği aralığı (ham veri 7 gün)
+  const qHours = Math.max(hours, Math.min(720, parseInt(sp.get("qh") || "0", 10) || 0));   // sorgu grafiği aralığı (saatlik özetten, en çok 30 gün)
   const lsHours = Math.max(hours, Math.min(720, parseInt(sp.get("ls") || "0", 10) || 0));   // canlı gösterim geçmişi (en çok 30 gün)
-  const D = await db(env), now = Date.now(), H = 3600000, TR = 3 * H; await addRd(D);
+  const D = await db(env), now = Date.now(), H = 3600000, TR = 3 * H; await addRd(D); await fillHourly(D);
   const curHour = Math.floor((now + TR) / H);                 // Türkiye saatine göre saat dilimi
   const from = (curHour - hours + 1) * H - TR;
   const qFrom = (curHour - qHours + 1) * H - TR;
-  const { results } = await D.prepare("SELECT ts, ok, ms, st FROM health WHERE ts >= ?").bind(Math.min(from, qFrom)).all();
-  const qb = qHours > hours ? Array.from({ length: qHours }, (_, i) => ({ t: (curHour - qHours + 1 + i) * H - TR, ok: 0, fail: 0 })) : null;
+  const { results } = await D.prepare("SELECT ts, ok, ms, st FROM health WHERE ts >= ?").bind(from).all();
+  let qb = null;
+  if (qHours > hours) {
+    qb = Array.from({ length: qHours }, (_, i) => ({ t: (curHour - qHours + 1 + i) * H - TR, ok: 0, fail: 0 }));
+    const hr = await D.prepare("SELECT h, ok, fail FROM healthh WHERE h >= ?").bind(qFrom).all();
+    for (const r of hr.results) { const j = Math.floor((r.h + TR) / H) - (curHour - qHours + 1); if (j >= 0 && j < qHours) { qb[j].ok += r.ok; qb[j].fail += r.fail; } }
+  }
   const buckets = Array.from({ length: hours }, (_, i) => ({ t: (curHour - hours + 1 + i) * H - TR, ok: 0, fail: 0 }));
   let ok = 0, fail = 0, msSum = 0, msN = 0;
   for (const r of results) {
     if (isSys(r.st)) continue;
-    if (qb) { const j = Math.floor((r.ts + TR) / H) - (curHour - qHours + 1); if (j >= 0 && j < qHours) r.ok ? qb[j].ok++ : qb[j].fail++; }
     const i = Math.floor((r.ts + TR) / H) - (curHour - hours + 1); if (i < 0 || i >= hours) continue;
     if (r.ok) { buckets[i].ok++; ok++; if (r.ms != null) { msSum += r.ms; msN++; } } else { buckets[i].fail++; fail++; }
   }
