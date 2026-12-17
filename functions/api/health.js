@@ -99,15 +99,21 @@ function groupBy(rows, key) {
 
 export async function onRequestGet({ request, env }) {
   const deny = await requireAdmin(request, env); if (deny) return deny;
-  const hours = Math.max(6, Math.min(168, parseInt(new URL(request.url).searchParams.get("hours") || "24", 10) || 24));
+  const sp = new URL(request.url).searchParams;
+  const hours = Math.max(6, Math.min(168, parseInt(sp.get("hours") || "24", 10) || 24));
+  const qHours = Math.max(hours, Math.min(168, parseInt(sp.get("qh") || "0", 10) || 0));   // sorgu grafiği aralığı (ham veri 7 gün)
+  const lsHours = Math.max(hours, Math.min(720, parseInt(sp.get("ls") || "0", 10) || 0));   // canlı gösterim geçmişi (en çok 30 gün)
   const D = await db(env), now = Date.now(), H = 3600000, TR = 3 * H; await addRd(D);
   const curHour = Math.floor((now + TR) / H);                 // Türkiye saatine göre saat dilimi
   const from = (curHour - hours + 1) * H - TR;
-  const { results } = await D.prepare("SELECT ts, ok, ms, st FROM health WHERE ts >= ?").bind(from).all();
+  const qFrom = (curHour - qHours + 1) * H - TR;
+  const { results } = await D.prepare("SELECT ts, ok, ms, st FROM health WHERE ts >= ?").bind(Math.min(from, qFrom)).all();
+  const qb = qHours > hours ? Array.from({ length: qHours }, (_, i) => ({ t: (curHour - qHours + 1 + i) * H - TR, ok: 0, fail: 0 })) : null;
   const buckets = Array.from({ length: hours }, (_, i) => ({ t: (curHour - hours + 1 + i) * H - TR, ok: 0, fail: 0 }));
   let ok = 0, fail = 0, msSum = 0, msN = 0;
   for (const r of results) {
     if (isSys(r.st)) continue;
+    if (qb) { const j = Math.floor((r.ts + TR) / H) - (curHour - qHours + 1); if (j >= 0 && j < qHours) r.ok ? qb[j].ok++ : qb[j].fail++; }
     const i = Math.floor((r.ts + TR) / H) - (curHour - hours + 1); if (i < 0 || i >= hours) continue;
     if (r.ok) { buckets[i].ok++; ok++; if (r.ms != null) { msSum += r.ms; msN++; } } else { buckets[i].fail++; fail++; }
   }
@@ -117,11 +123,11 @@ export async function onRequestGet({ request, env }) {
     D.prepare("SELECT MAX(updated) AS t FROM trains").first(),
     D.prepare("SELECT ts, ok, ms, tr, st, err, run, rd FROM health ORDER BY ts DESC LIMIT 80").all(),
     D.prepare("SELECT * FROM machines ORDER BY ts DESC LIMIT 500").all(),
-    D.prepare("SELECT ts, live, est FROM liveshare WHERE ts >= ? ORDER BY ts").bind(from).all(),
+    D.prepare("SELECT ts, live, est FROM liveshare WHERE ts >= ? ORDER BY ts").bind((curHour - lsHours + 1) * H - TR).all(),
   ]);
   const M = mach.results;
   return Response.json({
-    now, hours: buckets, ok, fail, avgMs: msN ? Math.round(msSum / msN) : null,
+    now, hours: buckets, qhours: qb || buckets, ok, fail, avgMs: msN ? Math.round(msSum / msN) : null,
     lastOk: lastOk?.t || null, lastFail: lastFail?.t || null, lastPush: lastPush?.t || null,
     recent: recent.results,
     liveShare: ls.results.map(r => [r.ts, r.live, r.est]),
