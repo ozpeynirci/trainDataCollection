@@ -202,7 +202,7 @@
         <div class="card kpi" title="Ana sayfada şu an yolda görünen seferlerden kaçında Canlı, kaçında Tahmini yazıyor"><div class="k">Canlı gösterim · şimdi</div><div class="v" id="hLive">–</div><div class="d" id="hLiveD"></div></div>
       </div>
       <div class="grid">
-        <div class="card panel wide"><h3>TCDD sorguları <small>saat başına · Türkiye saati · <span id="hQSub">son 24 saat</span></small><span class="seg" id="qRange"><button data-h="24">24 saat</button><button data-h="168">7 gün</button></span></h3>
+        <div class="card panel wide"><h3>TCDD sorguları <small>saat başına · Türkiye saati · <span id="hQSub">son 24 saat</span></small><span class="seg" id="qRange"><button data-h="24">24 saat</button><button data-h="168">7 gün</button><button data-h="720">30 gün</button></span></h3>
           <div class="legend"><span><i style="background:var(--ok)"></i>başarılı</span><span><i style="background:var(--err)"></i>başarısız</span></div>
           <div class="chart" id="hChart"></div>
           <div id="hQProfW" hidden><h4 class="sub4">Günün saatine göre ortalama <small id="hQProfS"></small></h4><div class="chart" id="hQProf"></div></div></div>
@@ -508,7 +508,7 @@ let QR = 24; try { QR = +localStorage.getItem("pr_qr") || 24; } catch (_) {}
 function renderQueries(hs){
   document.querySelectorAll("#qRange button").forEach(b => b.classList.toggle("on", +b.dataset.h === QR));
   const long = QR > 24, firstD = hs.find(h => h.ok + h.fail);
-  $("hQSub").textContent = long ? `son 7 gün${firstD && (hs.at(-1).t - firstD.t) / 86400000 < 6.5 ? ` (veri ${dLab(firstD.t)} tarihinden beri)` : ""}` : "son 24 saat";
+  $("hQSub").textContent = long ? `son ${QR / 24} gün${firstD && (hs.at(-1).t - firstD.t) / 86400000 < QR / 24 - 0.5 ? ` (veri ${dLab(firstD.t)} tarihinden beri)` : ""}` : "son 24 saat";
   stacked($("hChart"), hs, { long });
   $("hQProfW").hidden = !long;
   if (long) {
