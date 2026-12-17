@@ -31,6 +31,10 @@
   .login{max-width:360px;margin:12vh auto 0;padding:22px}
   .login h2{margin:0 0 6px;font-size:18px}
   .login input{width:100%;margin:12px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+  .pwbox{position:relative} .pwbox input{padding-right:44px}
+  .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);margin-top:1px;width:38px;height:38px;border:0;background:none;color:var(--mute);cursor:pointer;border-radius:8px;display:grid;place-items:center}
+  .eye:hover{color:var(--ink)} .eye svg{width:20px;height:20px} .eye .off{display:none} .eye.on .on{display:none} .eye.on .off{display:block}
+  .rem{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px;color:var(--ink);cursor:pointer;user-select:none} .login .rem input{width:16px;height:16px;margin:0;padding:0;accent-color:var(--bar)}
   .btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer}
   .btn.primary{background:var(--bar);border-color:var(--bar);color:#fff;width:100%;padding:10px}
   .err{color:var(--err);font-size:13px;min-height:18px}
@@ -177,7 +181,9 @@
     <h2>Yönetim</h2>
     <div class="sub">Devam etmek için giriş yapın.</div>
     <form id="lf"><input id="un" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Kullanıcı adı" required style="margin-bottom:0">
-    <input id="pw" type="password" autocomplete="current-password" placeholder="Şifre" required>
+    <div class="pwbox"><input id="pw" type="password" autocomplete="current-password" placeholder="Şifre" required>
+      <button type="button" class="eye" id="eye" aria-label="Şifreyi göster" title="Şifreyi göster"><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.6M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg></button></div>
+    <label class="rem"><input type="checkbox" id="rem"> Beni hatırla <span style="color:var(--mute)">(30 gün)</span></label>
     <div class="err" id="lerr"></div><button class="btn primary" type="submit">Giriş</button></form>
   </div>
 
@@ -304,7 +310,11 @@ const TRAINS = Object.fromEntries(CATALOG.map(t => [t.slug, t]));
 const $ = id => document.getElementById(id);
 const nf = new Intl.NumberFormat("tr-TR");
 let TOK = null, DAYS = 7, DATA = null, TAB = "dash";
-try { const t = JSON.parse(sessionStorage.getItem("rayda_tok") || "null"); if (t && t.exp > Date.now() + 60000) TOK = t.token; } catch (_) {}
+// Oturum: "beni hatırla" seçiliyse localStorage'da (30 gün), değilse sekme oturumunda (12 saat)
+try { const t = JSON.parse(sessionStorage.getItem("rayda_tok") || localStorage.getItem("rayda_tok") || "null"); if (t && t.exp > Date.now() + 60000) TOK = t.token; } catch (_) {}
+try { $("rem").checked = localStorage.getItem("pr_rem") === "1"; } catch (_) {}
+$("eye").onclick = () => { const p = $("pw"), show = p.type === "password"; p.type = show ? "text" : "password"; $("eye").classList.toggle("on", show);
+  $("eye").title = $("eye").ariaLabel = show ? "Şifreyi gizle" : "Şifreyi göster"; p.focus(); };
 const authH = () => ({ authorization: "Bearer " + TOK });
 
 async function load(){
@@ -318,16 +328,18 @@ async function load(){
   DATA = await r.json(); render();
   $("updated").textContent = "Güncellendi: " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
 }
-function logout(msg){ sessionStorage.removeItem("rayda_tok"); TOK=null; $("app").hidden=true; $("login").hidden=false; $("lerr").textContent=msg||""; $("pw").value=""; }
+function logout(msg){ sessionStorage.removeItem("rayda_tok"); try { localStorage.removeItem("rayda_tok"); } catch (_) {} $("pw").type = "password"; $("eye").classList.remove("on"); TOK=null; $("app").hidden=true; $("login").hidden=false; $("lerr").textContent=msg||""; $("pw").value=""; }
 function enter(){ try{ if(localStorage.getItem("tt_admin")===null) localStorage.setItem("tt_admin","1"); }catch(_){}
   $("login").hidden=true; $("app").hidden=false; syncNotrack(); load(); loadConfig(); $("range").style.visibility = TAB==="stats" ? "" : "hidden"; if (TAB==="dash") loadDash(); }
 $("lf").onsubmit = async e => { e.preventDefault(); $("lerr").textContent="";
   const btn=$("lf").querySelector("button"); btn.disabled=true;
-  let r; try { r = await fetch("/api/login", { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify({ user:$("un").value, pass:$("pw").value }) }); }
+  let r; try { r = await fetch("/api/login", { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify({ user:$("un").value, pass:$("pw").value, remember:$("rem").checked }) }); }
   catch(_) { $("lerr").textContent="Sunucuya ulaşılamadı."; btn.disabled=false; return; }
   btn.disabled=false;
   if (!r.ok) { $("lerr").textContent = r.status===401 ? "Kullanıcı adı ya da şifre hatalı." : (await r.text()) || "Giriş yapılamadı."; return; }
-  const t = await r.json(); TOK=t.token; sessionStorage.setItem("rayda_tok", JSON.stringify(t)); $("pw").value=""; enter(); };
+  const t = await r.json(); TOK=t.token; const rem = $("rem").checked;
+  try { localStorage.setItem("pr_rem", rem ? "1" : "0"); (rem ? localStorage : sessionStorage).setItem("rayda_tok", JSON.stringify(t)); (rem ? sessionStorage : localStorage).removeItem("rayda_tok"); } catch (_) { sessionStorage.setItem("rayda_tok", JSON.stringify(t)); }
+  $("pw").value=""; $("pw").type="password"; $("eye").classList.remove("on"); enter(); };
 $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { TAB=b.dataset.t;
   $("tabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
   $("dashTab").hidden = TAB!=="dash"; $("statsTab").hidden = TAB!=="stats"; $("trainsTab").hidden = TAB!=="health"; $("healthTab").hidden = TAB!=="health"; $("delayTab").hidden = TAB!=="delay"; $("logTab").hidden = TAB!=="log";
