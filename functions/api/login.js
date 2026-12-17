@@ -1,4 +1,4 @@
-// Yönetim girişi. 15 dakikada aynı adresten 5 hatalı denemeden sonra geçici olarak kilitlenir.
+// Yönetim girişi ("beni hatırla" ile 30 gün). 15 dakikada aynı adresten 5 hatalı denemeden sonra geçici olarak kilitlenir.
 import { db, same } from "../../lib/db.js";
 import { adminUser, makeToken } from "../../lib/auth.js";
 
@@ -24,5 +24,6 @@ export async function onRequestPost({ request, env }) {
     return new Response("Kullanıcı adı ya da şifre hatalı", { status: 401 });
   }
   await D.prepare("DELETE FROM login_fail WHERE who = ?").bind(w).run();
-  return Response.json(await makeToken(env), { headers: { "cache-control": "no-store" } });
+  // "Beni hatırla": 30 gün, değilse 12 saat
+  return Response.json(await makeToken(env, b?.remember ? 720 : 12), { headers: { "cache-control": "no-store" } });
 }
