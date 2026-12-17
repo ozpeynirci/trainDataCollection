@@ -80,7 +80,7 @@
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .panel{padding:14px 16px;min-width:0}
   .panel.wide{grid-column:1 / -1}
-  .panel h3{margin:0 0 10px;font-size:14.5px;font-weight:600}
+  .panel h3{margin:0 0 10px;font-size:14.5px;font-weight:600} .panel h3:has(.seg){display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
   .panel h3 small{color:var(--mute);font-weight:400;margin-left:6px}
   .chart{position:relative}
   .chart svg{display:block;width:100%;height:auto;overflow:visible}
@@ -88,6 +88,8 @@
   .gridl{stroke:var(--grid);stroke-width:1}
   .barr{fill:var(--bar)}
   .barr.hov{fill:var(--barh)}
+  .seg{display:inline-flex;margin-left:auto;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:12px} .seg button{border:0;background:none;color:var(--mute);padding:3px 9px;cursor:pointer;font:inherit} .seg button+button{border-left:1px solid var(--line)} .seg button.on{background:var(--grid);color:var(--ink);font-weight:600}
+  .sub4{font-size:13px;font-weight:600;margin:14px 0 6px} .sub4 small{font-weight:400;color:var(--mute)}
   .cuml{fill:none;stroke:var(--cum);stroke-width:2;stroke-linejoin:round} .cumd{fill:var(--cum);stroke:var(--card);stroke-width:2}
   .lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--mute);margin:-4px 0 6px} .lg span{white-space:nowrap} .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--bar);margin:0 6px -1px 0} .lg i.c{width:14px;height:2px;border-radius:1px;background:var(--cum);margin-bottom:3px}
   .hit{cursor:default}
@@ -200,11 +202,13 @@
         <div class="card kpi" title="Ana sayfada şu an yolda görünen seferlerden kaçında Canlı, kaçında Tahmini yazıyor"><div class="k">Canlı gösterim · şimdi</div><div class="v" id="hLive">–</div><div class="d" id="hLiveD"></div></div>
       </div>
       <div class="grid">
-        <div class="card panel wide"><h3>TCDD sorguları <small>saat başına · Türkiye saati · son 24 saat</small></h3>
+        <div class="card panel wide"><h3>TCDD sorguları <small>saat başına · Türkiye saati · <span id="hQSub">son 24 saat</span></small><span class="seg" id="qRange"><button data-h="24">24 saat</button><button data-h="168">7 gün</button></span></h3>
           <div class="legend"><span><i style="background:var(--ok)"></i>başarılı</span><span><i style="background:var(--err)"></i>başarısız</span></div>
-          <div class="chart" id="hChart"></div></div>
-        <div class="card panel wide"><h3>Canlı gösterim oranı <small>ana sayfada yolda görünen seferlerden "Canlı" olanların payı · 10 dk'da bir örnek · son 24 saat</small></h3>
-          <div class="chart" id="hLiveChart"></div></div>
+          <div class="chart" id="hChart"></div>
+          <div id="hQProfW" hidden><h4 class="sub4">Günün saatine göre ortalama <small id="hQProfS"></small></h4><div class="chart" id="hQProf"></div></div></div>
+        <div class="card panel wide"><h3>Canlı gösterim oranı <small>ana sayfada yolda görünen seferlerden "Canlı" olanların payı · <span id="hLiveSub">10 dk'da bir örnek · son 24 saat</span></small><span class="seg" id="lsRange"><button data-h="24">24 saat</button><button data-h="168">7 gün</button><button data-h="720">30 gün</button></span></h3>
+          <div class="chart" id="hLiveChart"></div>
+          <div id="hLiveProfW" hidden><h4 class="sub4">Günün saatine göre ortalama <small id="hLiveProfS"></small></h4><div class="chart" id="hLiveProf"></div></div></div>
       </div>
       <details class="acc" id="accMach"><summary><b>Veri toplayan makineler</b><span class="sub" id="accMachS">makine listesi, makine tipi / bölge / IP / işlemciye göre başarı, son sorgu kayıtları</span></summary>
       <div class="grid">
@@ -351,11 +355,11 @@ function trainLabel(slug){ const t=TRAINS[slug]; return t ? `${t.name} · ${t.fr
 function bars(el, labels, values, opts = {}){
   const W = Math.max(260, Math.round(el.clientWidth || 600)), H = opts.h || (W < 500 ? 170 : 210), P = { l: 34, r: opts.cum ? 40 : 6, t: 8, b: 24 };
   const n = values.length, max = Math.max(1, ...values);
-  const step = niceStep(max), top = Math.ceil(max/step)*step;
+  const step = opts.pct ? 25 : niceStep(max), top = opts.pct ? 100 : Math.ceil(max/step)*step;
   const iw = W-P.l-P.r, ih = H-P.t-P.b, bw = iw/n, gap = Math.min(6, bw*0.25), w = Math.max(1, bw-gap);
   const y = v => P.t + ih - v/top*ih;
   let g = "";
-  for (let v=0; v<=top; v+=step) g += `<line class="gridl" x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${P.l-6}" y="${y(v)+4}" text-anchor="end">${nf.format(v)}</text>`;
+  for (let v=0; v<=top; v+=step) g += `<line class="gridl" x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${P.l-6}" y="${y(v)+4}" text-anchor="end">${opts.pct ? "%" + v : nf.format(v)}</text>`;
   const tot = values.reduce((a, b) => a + b, 0); let run = 0; const cum = values.map(v => tot ? (run += v) / tot * 100 : 0);
   const yc = v => P.t + ih - v / 100 * ih;
   if (opts.cum) for (let v = 0; v <= 100; v += 25) g += `<text class="axis" x="${W - P.r + 6}" y="${yc(v) + 4}" text-anchor="start">%${v}</text>`;
@@ -375,7 +379,7 @@ function bars(el, labels, values, opts = {}){
   el.querySelectorAll(".hit").forEach(h => {
     const show = () => { const i=+h.dataset.i; const r=svg.getBoundingClientRect(), k=r.width/W;
       el.querySelectorAll(".barr").forEach(b=>b.classList.toggle("hov", +b.dataset.i===i));
-      tip.textContent = `${opts.tipLabel ? opts.tipLabel(i) : labels[i]}: ${nf.format(values[i])} ${opts.unit||""}${opts.cum && tot ? ` · kümülatif %${Math.round(cum[i])}` : ""}`;
+      tip.textContent = `${opts.tipLabel ? opts.tipLabel(i) : labels[i]}: ${opts.pct ? "%" + values[i] : nf.format(values[i]) + " " + (opts.unit||"")}${opts.cum && tot ? ` · kümülatif %${Math.round(cum[i])}` : ""}`;
       tip.style.left = ((P.l+i*bw+bw/2)*k)+"px"; tip.style.top = (y(values[i])*k)+"px"; tip.style.opacity = 1; };
     h.addEventListener("mouseenter", show); h.addEventListener("click", show);
     h.addEventListener("mouseleave", () => { tip.style.opacity = 0; el.querySelectorAll(".barr").forEach(b=>b.classList.remove("hov")); });
@@ -448,7 +452,7 @@ async function liveShare(){
   $("hLiveD").title = estL.length ? "Tahmini: " + estL.join(", ") : "";
 }
 async function loadHealth(){
-  let r; try { r = await fetch("/api/health?hours=24", { headers: authH(), cache: "no-store" }); } catch (_) { $("hTitle").textContent = "Sunucuya ulaşılamadı"; return; }
+  let r; try { r = await fetch("/api/health?hours=24&ls=" + LSR + "&qh=" + QR, { headers: authH(), cache: "no-store" }); } catch (_) { $("hTitle").textContent = "Sunucuya ulaşılamadı"; return; }
   if (r.status === 401) { logout("Oturumun süresi doldu, yeniden giriş yapın."); return; }
   if (!r.ok) { $("hTitle").textContent = "Sağlık verisi alınamadı"; return; }
   HDATA = await r.json(); liveShare(); renderHealth();
@@ -472,10 +476,10 @@ function renderHealth(){
   $("hRate").textContent = tot ? "%" + Math.round(d.ok / tot * 100) : "–";
   $("hRateD").textContent = tot ? `${nf.format(d.ok)} başarılı · ${nf.format(d.fail)} hatalı` : "son 24 saatte sorgu yok";
   $("hMs").textContent = d.avgMs != null ? (d.avgMs / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " sn" : "–";
-  stacked($("hChart"), d.hours);
+  renderQueries(d.qhours || d.hours);
   { const m = (d.machines || [])[0], nb = (d.machines || []).filter(x => x.blocked).length;
     $("accMachS").textContent = m ? `son tur ${m.label || "?"}${m.region ? " · " + m.region : ""} · son ${(d.machines || []).length} turda ${nb} engel` : "makine kaydı yok"; }
-  liveChart($("hLiveChart"), d.liveShare || [], d.hours[0]?.t ?? now - 86400000, now);
+  renderLiveShare(d.liveShare || [], now);
   renderMachines(d);
   const rowsH = d.recent.map(e => { const sys = String(e.st||"").startsWith("(");
     const res = e.ok ? (sys ? "" : "✓ tamam") : "✕ hata";
@@ -500,59 +504,108 @@ function renderMachines(d){
 }
 // iki serili yığılmış sütun grafiği: başarılı (alt) + başarısız (üst)
 // canlı gösterim oranı: tek seri çizgi; yolda sefer yoksa (n = 0) çizgi kesilir; üzerine gelince en yakın örnek
-function liveChart(el, pts, t0, t1){
+let QR = 24; try { QR = +localStorage.getItem("pr_qr") || 24; } catch (_) {}
+function renderQueries(hs){
+  document.querySelectorAll("#qRange button").forEach(b => b.classList.toggle("on", +b.dataset.h === QR));
+  const long = QR > 24, firstD = hs.find(h => h.ok + h.fail);
+  $("hQSub").textContent = long ? `son 7 gün${firstD && (hs.at(-1).t - firstD.t) / 86400000 < 6.5 ? ` (veri ${dLab(firstD.t)} tarihinden beri)` : ""}` : "son 24 saat";
+  stacked($("hChart"), hs, { long });
+  $("hQProfW").hidden = !long;
+  if (long) {
+    const ok = Array(24).fill(0), fail = Array(24).fill(0), days = Array.from({ length: 24 }, () => new Set());
+    for (const h of hs) { if (!(h.ok + h.fail)) continue; const i = new Date(h.t + IST).getUTCHours(); ok[i] += h.ok; fail[i] += h.fail; days[i].add(Math.floor((h.t + IST) / 86400000)); }
+    const prof = ok.map((o, i) => { const n = days[i].size || 1; return { t: i, ok: Math.round(o / n), fail: Math.round(fail[i] / n), days: days[i].size, rate: o + fail[i] ? Math.round(o / (o + fail[i]) * 100) : null }; });
+    $("hQProfS").textContent = `Türkiye saati · gün başına ortalama · ${Math.max(...days.map(s => s.size))} günün verisi`;
+    stacked($("hQProf"), prof, { prof: true });
+  }
+}
+document.querySelectorAll("#qRange button").forEach(b => b.onclick = () => { QR = +b.dataset.h; try { localStorage.setItem("pr_qr", QR); } catch (_) {} loadHealth(); });
+let LSR = 24; try { LSR = +localStorage.getItem("pr_lsr") || 24; } catch (_) {}
+const IST = 3 * 3600000, dLab = t => new Date(t).toLocaleDateString("tr-TR", { day: "numeric", month: "short", timeZone: "Europe/Istanbul" });
+function lsHourly(pts){   // 10 dk'lık örnekleri Türkiye saatine göre saatlik kovalara topla
+  const m = new Map();
+  for (const [t, l, e] of pts) { const h = Math.floor((t + IST) / 3600000) * 3600000 - IST, o = m.get(h) || [h, 0, 0]; o[1] += l; o[2] += e; m.set(h, o); }
+  return [...m.values()].sort((a, b) => a[0] - b[0]);
+}
+function renderLiveShare(pts, now){
+  document.querySelectorAll("#lsRange button").forEach(b => b.classList.toggle("on", +b.dataset.h === LSR));
+  const long = LSR > 24, first = pts.length ? pts[0][0] : now, span = (now - first) / 86400000;
+  $("hLiveSub").textContent = long ? `saatlik ortalama · son ${LSR / 24} gün${pts.length && span < LSR / 24 - 0.5 ? ` (veri ${dLab(first)} tarihinden beri)` : ""}` : "10 dk'da bir örnek · son 24 saat";
+  liveChart($("hLiveChart"), long ? lsHourly(pts) : pts, now - LSR * 3600000, now, long);
+  $("hLiveProfW").hidden = !long;
+  if (long) {   // günün saatine göre: tüm günlerin aynı saatindeki örnekler birlikte
+    const L = Array(24).fill(0), E = Array(24).fill(0), days = Array.from({ length: 24 }, () => new Set());
+    for (const [t, l, e] of pts) { const h = new Date(t + IST).getUTCHours(); L[h] += l; E[h] += e; if (l + e) days[h].add(Math.floor((t + IST) / 86400000)); }
+    const v = L.map((l, h) => l + E[h] ? Math.round(l / (l + E[h]) * 100) : 0);
+    $("hLiveProfS").textContent = `Türkiye saati · ${Math.max(...days.map(s => s.size))} günün verisi`;
+    bars($("hLiveProf"), v.map((_, i) => String(i).padStart(2, "0")), v, { h: 150, aria: "Günün saatine göre canlı oranı", pct: true, maxLabels: 8,
+      tipLabel: i => `${String(i).padStart(2, "0")}:00–${String(i).padStart(2, "0")}:59 · ${days[i].size} gün · ${L[i]} canlı / ${E[i]} tahmini örnek` });
+  }
+}
+document.querySelectorAll("#lsRange button").forEach(b => b.onclick = () => { LSR = +b.dataset.h; try { localStorage.setItem("pr_lsr", LSR); } catch (_) {} loadHealth(); });
+function liveChart(el, pts, t0, t1, long){
   if (!pts.length) { el.innerHTML = '<div class="empty">Henüz örnek yok. Toplayıcı çalıştıkça 10 dakikada bir eklenir.</div>'; return; }
   const W = Math.max(260, Math.round(el.clientWidth || 600)), H = W < 500 ? 150 : 170, P = { l: 40, r: 8, t: 10, b: 24 };
   const iw = W - P.l - P.r, ih = H - P.t - P.b;
   const x = t => P.l + (t - t0) / (t1 - t0) * iw, y = v => P.t + ih - v / 100 * ih;
   let g = "";
   for (const v of [0, 50, 100]) g += `<line class="gridl" x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${P.l-6}" y="${y(v)+4}" text-anchor="end">%${v}</text>`;
-  for (let h = Math.ceil(t0 / 3600000) * 3600000; h <= t1; h += 3600000) { const hh = +hhmm(h).slice(0, 2); if (hh % 2 === 0) g += `<text class="axis" x="${x(h)}" y="${H-6}" text-anchor="middle">${hhmm(h).slice(0,2)}</text>`; }
+  if (long) { const nd = Math.round((t1 - t0) / 86400000), every = Math.ceil(nd / (W < 500 ? 4 : 10));
+    let k = 0; for (let d = Math.ceil((t0 + IST) / 86400000) * 86400000 - IST; d <= t1; d += 86400000, k++) {
+      g += `<line class="gridl" x1="${x(d)}" x2="${x(d)}" y1="${P.t}" y2="${P.t + ih}"/>`;
+      if (k % every === 0) g += `<text class="axis" x="${x(d)}" y="${H-6}" text-anchor="middle">${dLab(d)}</text>`; } }
+  else for (let h = Math.ceil(t0 / 3600000) * 3600000; h <= t1; h += 3600000) { const hh = +hhmm(h).slice(0, 2); if (hh % 2 === 0) g += `<text class="axis" x="${x(h)}" y="${H-6}" text-anchor="middle">${hhmm(h).slice(0,2)}</text>`; }
   const P2 = pts.map(([t, l, e]) => ({ t, l, e, n: l + e, v: l + e ? l / (l + e) * 100 : null }));
   let path = "", pen = false, prevT = null;
   for (const q of P2) {
-    if (q.v == null || (prevT != null && q.t - prevT > 40 * 60000)) pen = false;      // boşluk: 40 dk'dan uzun örnek yoksa çizgiyi kes
+    if (q.v == null || (prevT != null && q.t - prevT > (long ? 150 : 40) * 60000)) pen = false;      // boşluk: 40 dk'dan uzun örnek yoksa çizgiyi kes
     if (q.v != null) { path += `${pen ? "L" : "M"}${x(q.t).toFixed(1)},${y(q.v).toFixed(1)}`; pen = true; }
     prevT = q.t;
   }
   g += `<path d="${path}" fill="none" stroke="var(--bar)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
   const lastQ = [...P2].reverse().find(q => q.v != null);
   if (lastQ) g += `<circle cx="${x(lastQ.t)}" cy="${y(lastQ.v)}" r="3.5" fill="var(--bar)" stroke="var(--card)" stroke-width="2"/>`;
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Canlı gösterim oranı, son 24 saat">${g}<line class="xh" x1="0" x2="0" y1="${P.t}" y2="${P.t+ih}" stroke="var(--mute)" stroke-dasharray="3 3" opacity="0"/><circle class="xp" r="4" fill="var(--bar)" stroke="var(--card)" stroke-width="2" opacity="0"/><rect class="hit" x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent"/></svg><div class="tip"></div>
-    <table class="sr"><tr><th>Saat</th><th>Canlı</th><th>Tahmini</th></tr>${P2.map(q=>`<tr><td>${hhmm(q.t)}</td><td>${q.l}</td><td>${q.e}</td></tr>`).join("")}</table>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Canlı gösterim oranı">${g}<line class="xh" x1="0" x2="0" y1="${P.t}" y2="${P.t+ih}" stroke="var(--mute)" stroke-dasharray="3 3" opacity="0"/><circle class="xp" r="4" fill="var(--bar)" stroke="var(--card)" stroke-width="2" opacity="0"/><rect class="hit" x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent"/></svg><div class="tip"></div>
+    <table class="sr"><tr><th>Saat</th><th>Canlı</th><th>Tahmini</th></tr>${P2.map(q=>`<tr><td>${long ? dLab(q.t) + " " : ""}${hhmm(q.t)}</td><td>${q.l}</td><td>${q.e}</td></tr>`).join("")}</table>`;
   const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), xh = svg.querySelector(".xh"), xp = svg.querySelector(".xp");
   const move = ev => { const r = svg.getBoundingClientRect(), k = r.width / W, mx = (ev.clientX - r.left) / k, t = t0 + (mx - P.l) / iw * (t1 - t0);
     const q = P2.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a);
     xh.setAttribute("x1", x(q.t)); xh.setAttribute("x2", x(q.t)); xh.setAttribute("opacity", 1);
     if (q.v != null) { xp.setAttribute("cx", x(q.t)); xp.setAttribute("cy", y(q.v)); xp.setAttribute("opacity", 1); } else xp.setAttribute("opacity", 0);
-    tip.textContent = q.n ? `${hhmm(q.t)} · %${Math.round(q.v)} canlı (${q.l} canlı · ${q.e} tahmini)` : `${hhmm(q.t)} · yolda sefer yok`;
+    const tl = long ? `${dLab(q.t)} ${hhmm(q.t)}–${hhmm(q.t + 3599000)}` : hhmm(q.t);
+    tip.textContent = q.n ? `${tl} · %${Math.round(q.v)} canlı (${q.l} canlı · ${q.e} tahmini${long ? " örnek" : ""})` : `${tl} · yolda sefer yok`;
     tip.style.left = (x(q.t) * k) + "px"; tip.style.top = ((q.v != null ? y(q.v) : P.t + ih / 2) * k) + "px"; tip.style.opacity = 1; };
   const hit = svg.querySelector(".hit");
   hit.addEventListener("mousemove", move); hit.addEventListener("click", move);
   hit.addEventListener("mouseleave", () => { tip.style.opacity = 0; xh.setAttribute("opacity", 0); xp.setAttribute("opacity", 0); });
 }
-function stacked(el, hours){
-  const W = Math.max(260, Math.round(el.clientWidth || 600)), H = W < 500 ? 180 : 220, P = { l: 34, r: 6, t: 8, b: 24 };
+function stacked(el, hours, o = {}){
+  const W = Math.max(260, Math.round(el.clientWidth || 600)), H = o.prof ? 150 : W < 500 ? 180 : 220, P = { l: 34, r: 6, t: 8, b: 24 };
   const n = hours.length, max = Math.max(1, ...hours.map(h => h.ok + h.fail));
   const step = niceStep(max), top = Math.ceil(max / step) * step;
   const iw = W - P.l - P.r, ih = H - P.t - P.b, bw = iw / n, gap = Math.min(6, bw * 0.25), w = Math.max(1, bw - gap);
   const y = v => P.t + ih - v / top * ih;
+  const lab = h => o.prof ? String(h.t).padStart(2, "0") : hhmm(h.t).slice(0, 2), hr = h => String(h.t).padStart(2, "0");
   let g = "", hits = "";
   for (let v = 0; v <= top; v += step) g += `<line class="gridl" x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${P.l-6}" y="${y(v)+4}" text-anchor="end">${nf.format(v)}</text>`;
-  const every = Math.ceil(n / 12);
+  const every = o.prof ? 3 : Math.ceil(n / 12);
+  if (o.long) { let k = 0; const nd = Math.round(n / 24), ev = Math.ceil(nd / (W < 500 ? 4 : 10));
+    hours.forEach((h, i) => { if (hhmm(h.t).slice(0, 2) === "00") { const xx = P.l + i * bw;
+      g += `<line class="gridl" x1="${xx}" x2="${xx}" y1="${P.t}" y2="${P.t + ih}"/>`; if (k++ % ev === 0) g += `<text class="axis" x="${xx}" y="${H-6}" text-anchor="middle">${dLab(h.t)}</text>`; } }); }
   hours.forEach((h, i) => {
     const x = P.l + i * bw + gap / 2, hOk = ih * h.ok / top, hF = ih * h.fail / top;
     if (h.ok) g += `<rect class="seg-ok" x="${x}" y="${y(h.ok)}" width="${w}" height="${Math.max(1.5,hOk)}" rx="${Math.min(3,w/2)}"/>`;
     if (h.fail) g += `<rect class="seg-fail" x="${x}" y="${y(h.ok + h.fail) + (h.ok?2:0)}" width="${w}" height="${Math.max(1.5,hF-(h.ok?2:0))}" rx="${Math.min(3,w/2)}"/>`;
     hits += `<rect class="hit" x="${P.l+i*bw}" y="${P.t}" width="${bw}" height="${ih}" fill="transparent" data-i="${i}"/>`;
-    if (i % every === 0) g += `<text class="axis" x="${x+w/2}" y="${H-6}" text-anchor="middle">${hhmm(h.t).slice(0,2)}</text>`;
+    if (!o.long && i % every === 0) g += `<text class="axis" x="${x+w/2}" y="${H-6}" text-anchor="middle">${lab(h)}</text>`;
   });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Saat başına TCDD sorguları">${g}${hits}</svg><div class="tip"></div>
-    <table class="sr"><tr><th>Saat</th><th>Başarılı</th><th>Başarısız</th></tr>${hours.map(h=>`<tr><td>${hhmm(h.t)}</td><td>${h.ok}</td><td>${h.fail}</td></tr>`).join("")}</table>`;
+    <table class="sr"><tr><th>Saat</th><th>Başarılı</th><th>Başarısız</th></tr>${hours.map(h=>`<tr><td>${o.prof ? hr(h) + ":00" : (o.long ? dLab(h.t) + " " : "") + hhmm(h.t)}</td><td>${h.ok}</td><td>${h.fail}</td></tr>`).join("")}</table>`;
   const tip = el.querySelector(".tip"), svg = el.querySelector("svg");
   el.querySelectorAll(".hit").forEach(hz => {
     const show = () => { const i = +hz.dataset.i, h = hours[i], r = svg.getBoundingClientRect(), k = r.width / W;
-      tip.textContent = `${hhmm(h.t)}–${hhmm(h.t + 3599000)}: ${h.ok} başarılı · ${h.fail} hatalı`;
+      tip.textContent = o.prof ? `${hr(h)}:00–${hr(h)}:59 · ${h.days} gün ortalaması: ${h.ok} başarılı · ${h.fail} hatalı${h.rate != null ? ` · %${h.rate} başarı` : ""}`
+        : `${o.long ? dLab(h.t) + " " : ""}${hhmm(h.t)}–${hhmm(h.t + 3599000)}: ${h.ok} başarılı · ${h.fail} hatalı`;
       tip.style.left = ((P.l + i * bw + bw / 2) * k) + "px"; tip.style.top = (y(h.ok + h.fail) * k) + "px"; tip.style.opacity = 1; };
     hz.addEventListener("mouseenter", show); hz.addEventListener("click", show);
     hz.addEventListener("mouseleave", () => { tip.style.opacity = 0; });
